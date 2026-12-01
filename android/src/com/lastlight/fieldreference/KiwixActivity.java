@@ -33,8 +33,11 @@ public final class KiwixActivity extends Activity {
     private LinearLayout readerControls;
     private FrameLayout readerFrame;
     private Button restoreControls;
-    private boolean fullScreen=false, darkReading=false;
+    private boolean fullScreen=false;
+    private volatile boolean darkReading=false;
     private String homePath;
+    private boolean resetHomeScroll=false;
+    private int navigationGeneration=0;
     private LinearLayout root, bar, list;
     private TextView status, heading;
     private WebView viewer;
@@ -293,7 +296,8 @@ public final class KiwixActivity extends Activity {
                 Map<String,String> h=new HashMap<>();
                 h.put("Content-Security-Policy","default-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; connect-src 'self'; worker-src 'none'; form-action 'none'; base-uri 'self'");
                 h.put("X-Content-Type-Options","nosniff");h.put("Cache-Control","no-store");
-                return new WebResourceResponse(mime,(mime.startsWith("text/")||mime.equals("application/javascript")||mime.endsWith("json")||mime.endsWith("xml"))?"UTF-8":null,200,"OK",h,new ByteArrayInputStream(entry[1]));
+                byte[] body=mime.equals("text/html")&&req.isForMainFrame()?themedHtml(entry[1]):entry[1];
+                return new WebResourceResponse(mime,(mime.startsWith("text/")||mime.equals("application/javascript")||mime.endsWith("json")||mime.endsWith("xml"))?"UTF-8":null,200,"OK",h,new ByteArrayInputStream(body));
             }catch(Exception e){return blocked(404,"Article or resource unavailable");}
         }
     }
@@ -367,7 +371,14 @@ public final class KiwixActivity extends Activity {
         if(searching||viewer==null)return;
         Uri home;
         synchronized(archiveLock){if(handle==0||homePath==null)return;home=address(homePath);}
-        viewer.loadUrl(home.toString());
+        navigationGeneration++;
+        resetHomeScroll=true;
+        viewer.stopLoading();
+        viewer.scrollTo(0,0);
+        viewer.evaluateJavascript("window.scrollTo(0,0)",null);
+        if(home.toString().equals(viewer.getUrl()))viewer.reload();
+        else viewer.loadUrl(home.toString());
+        Toast.makeText(this,"Book home",Toast.LENGTH_SHORT).show();
     }
     private void setReadingFullScreen(boolean enable){
         fullScreen=enable;
@@ -377,25 +388,54 @@ public final class KiwixActivity extends Activity {
         View decor=getWindow().getDecorView();
         decor.setSystemUiVisibility(enable?(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY):0);
     }
+    private static String readingCss(boolean dark){
+        String bg=dark?"#14191c":"#ffffff",fg=dark?"#e7e8e9":"#202428";
+        String panel=dark?"#242b30":"#f3f5f7",border=dark?"#65717a":"#c7cdd2";
+        String link=dark?"#8bbdff":"#0645ad",visited=dark?"#c1a9f5":"#663399";
+        // Explicit page colors, including common MediaWiki wrappers. Avoid inversion of photographs or medical diagrams.
+        return "html,body{color-scheme:"+(dark?"dark":"light")+"!important;background:"+bg+"!important;color:"+fg+"!important;}"+
+            "#content,#bodyContent,#mw-content-text,.mw-parser-output,.mw-body,.mw-body-content,main,article{background-color:"+bg+"!important;color:"+fg+"!important;}"+
+            "a,a:link,a *{color:"+link+"!important;}a:visited,a:visited *{color:"+visited+"!important;}"+
+            "input,textarea,select{background-color:"+panel+"!important;color:"+fg+"!important;border-color:"+border+"!important;}"+
+            "h1,h2,h3,h4,h5,h6,p,li,dt,dd{color:"+fg+"!important;}"+
+            "table.infobox,table.wikitable,.navbox,.thumbinner{background-color:"+panel+"!important;color:"+fg+"!important;}";
+    }
+    private byte[] themedHtml(byte[] body){
+        String html=new String(body,StandardCharsets.UTF_8);
+        String style="<style id=\"ll-native-reading-theme\">"+readingCss(darkReading)+"</style>";
+        java.util.regex.Matcher head=java.util.regex.Pattern.compile("(?i)</head\\s*>").matcher(html);
+        if(head.find())html=html.substring(0,head.start())+style+html.substring(head.start());
+        else{
+            java.util.regex.Matcher bodyTag=java.util.regex.Pattern.compile("(?i)<body\\b[^>]*>").matcher(html);
+            if(bodyTag.find())html=html.substring(0,bodyTag.end())+style+html.substring(bodyTag.end());
+            else html=style+html;
+        }
+        return html.getBytes(StandardCharsets.UTF_8);
+    }
     private void applyReadingTheme(WebView web){
         if(web!=viewer||closed)return;
-        // This is app-owned display-only JS; it neither exports a Java interface nor reads private files.
-        final String css="html,body{background-color:#14191c!important;color:#e7e8e9!important;color-scheme:dark!important}"+
-            "a:link{color:#8bbdff!important}a:visited{color:#c1a9f5!important}"+
-            "input,textarea,select{background-color:#242b30!important;color:#f4f4f4!important;border-color:#65717a!important}";
-        String script="(function(){var s=document.getElementById('ll-native-reading-theme');if(s)s.remove();"+
-            (darkReading?"s=document.createElement('style');s.id='ll-native-reading-theme';s.textContent="+JSONObject.quote(css)+";(document.head||document.documentElement).appendChild(s);":"")+
-            "})()";
+        web.setBackgroundColor(darkReading?0xff14191c:Color.WHITE);
+        String script="(function(){var s=document.getElementById('ll-native-reading-theme');if(!s){s=document.createElement('style');s.id='ll-native-reading-theme';}s.textContent="+
+            JSONObject.quote(readingCss(darkReading))+";(document.head||document.documentElement).appendChild(s);})()";
         web.evaluateJavascript(script,null);
+    }
+    private void setReadingTheme(boolean dark){
+        darkReading=dark;
+        readerPrefs.edit().putBoolean("dark-reading",dark).apply();
+        if(viewer!=null)applyReadingTheme(viewer);
+        Toast.makeText(this,dark?"Dark reading mode":"Light reading mode",Toast.LENGTH_SHORT).show();
     }
     private void readerMenu(View anchor){
         PopupMenu menu=new PopupMenu(this,anchor);
         menu.getMenu().add(0,1,0,"Full screen");
-        menu.getMenu().add(0,2,1,darkReading?"Original page colors":"Dark reading mode");
-        menu.getMenu().add(0,3,2,"Reload article");
+        menu.getMenu().add(1,2,1,"Light reading mode").setCheckable(true).setChecked(!darkReading);
+        menu.getMenu().add(1,4,2,"Dark reading mode").setCheckable(true).setChecked(darkReading);
+        menu.getMenu().setGroupCheckable(1,true,true);
+        menu.getMenu().add(0,3,3,"Reload article");
         menu.setOnMenuItemClickListener(item->{
             if(item.getItemId()==1)setReadingFullScreen(true);
-            else if(item.getItemId()==2){darkReading=!darkReading;readerPrefs.edit().putBoolean("dark-reading",darkReading).apply();if(viewer!=null)applyReadingTheme(viewer);}
+            else if(item.getItemId()==2)setReadingTheme(false);
+            else if(item.getItemId()==4)setReadingTheme(true);
             else if(item.getItemId()==3&&viewer!=null)viewer.reload();
             return true;
         });
@@ -418,9 +458,12 @@ public final class KiwixActivity extends Activity {
         more.setContentDescription("Reading options");more.setOnClickListener(this::readerMenu);
         readerControls.addView(more,new LinearLayout.LayoutParams(dp(48),dp(48)));
         root.addView(readerControls);
-        viewer=new WebView(this);
-        viewer.setBackgroundColor(0xff101a14);
-        WebSettings s=viewer.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
+        resetHomeScroll=false;navigationGeneration++;
+        viewer=new WebView(new android.view.ContextThemeWrapper(this,android.R.style.Theme_Material_Light_NoActionBar));
+        viewer.setBackgroundColor(darkReading?0xff14191c:Color.WHITE);
+        WebSettings s=viewer.getSettings();
+        if(android.os.Build.VERSION.SDK_INT>=33)s.setAlgorithmicDarkeningAllowed(false);
+        s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
         // This separate WebView deliberately exposes NO JavascriptInterface. Every HTTP(S) request is served or denied by serve().
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);
@@ -431,20 +474,28 @@ public final class KiwixActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){
                 if(!allowed(req.getUrl())||!req.isForMainFrame()){if(req.isForMainFrame())Toast.makeText(KiwixActivity.this,"External links are disabled offline",Toast.LENGTH_SHORT).show();return true;}
                 final Uri requested=req.getUrl();
+                final int generation=++navigationGeneration;resetHomeScroll=false;
                 worker.execute(()->{
                     try{
                         Uri canonical;
                         synchronized(archiveLock){if(!allowed(requested)||handle==0)return;canonical=address(ZimArchive.decode(ZimArchive.canonical(handle,ZimArchive.encode(path(requested)))));}
                         if(requested.getEncodedQuery()!=null)canonical=canonical.buildUpon().encodedQuery(requested.getEncodedQuery()).build();
                         if(requested.getFragment()!=null)canonical=canonical.buildUpon().fragment(requested.getFragment()).build();
-                        String next=canonical.toString();runOnUiThread(()->{if(!closed&&viewer==v&&allowed(Uri.parse(next)))v.loadUrl(next);});
+                        String next=canonical.toString();runOnUiThread(()->{if(!closed&&viewer==v&&generation==navigationGeneration&&allowed(Uri.parse(next)))v.loadUrl(next);});
                     }catch(Exception e){runOnUiThread(()->Toast.makeText(KiwixActivity.this,"Article not found in this book",Toast.LENGTH_SHORT).show());}
                 });return true;
             }
             @Override public void onPageFinished(WebView v,String url){
                 if(v!=viewer||closed)return;
                 try{Uri u=Uri.parse(url);synchronized(archiveLock){if(allowed(u)&&currentId!=null)positions.edit().putString(currentId,path(u)).apply();}}catch(Exception ignored){}
-                if(allowed(Uri.parse(url)))applyReadingTheme(v);
+                if(allowed(Uri.parse(url))){
+                    applyReadingTheme(v);
+                    if(resetHomeScroll){
+                        Uri expected;
+                        synchronized(archiveLock){expected=homePath==null?null:address(homePath);}
+                        if(expected!=null&&expected.toString().equals(url)){resetHomeScroll=false;v.scrollTo(0,0);v.evaluateJavascript("window.scrollTo(0,0)",null);}
+                    }
+                }
             }
         });
         viewer.setDownloadListener((url,agent,disposition,mime,length)->Toast.makeText(this,"Archive downloads are disabled in this preview",Toast.LENGTH_SHORT).show());

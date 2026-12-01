@@ -42,3 +42,7 @@ Device-confirmed v0.5.2 retained at baseline-v0.5.2. Multi-select and user-autho
 ## 0.5.4 Reader controls and warm switching
 
 Preserve device-confirmed v0.5.3 at baseline-v0.5.3. Keep at most two native archives open in the activity's bounded LRU (release on unlink/relink, memory pressure, or activity destruction); no disk duplication. Dedicated Home, Search, Library and back controls, optional immersive full-screen with visible exit button and Android back escape, persistent optional dark reading CSS with brighter links. Original page colors remain default to avoid changing archive appearance unexpectedly. No native bridge or changes to archive serving policy, PDF code, signing or stored links. Cold launch still reopens original archives; actual speed and rendering require device verification.
+
+## 0.5.5 Theme and Home correction
+
+Device report: WikiMed looked dark in original mode, toggling dark mode made no visible change, and Home did not visibly navigate. Give the isolated reader an explicit light WebView context, disable algorithmic darkening on API 33+, inject the chosen palette into the main HTML response and reapply after navigation or mode selection. Both modes are explicit, with contrasting link colors and no image inversion. Home cancels queued navigation callbacks, reloads the canonical main entry when already there, resets scroll and shows confirmation. Native archive access, offline restrictions, signing, stored books, and PDF reader unchanged. Physical-device testing still required; individual archive inline styles may still vary.
