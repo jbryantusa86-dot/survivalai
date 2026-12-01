@@ -17,12 +17,41 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Install Android SDK
+        shell: bash
         run: |
-          echo "Android SDK: ${ANDROID_HOME:-${ANDROID_SDK_ROOT:-unset}}"
-          command -v sdkmanager
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
-          test -f "$ANDROID_HOME/platforms/android-34/android.jar"
-          test -x "$ANDROID_HOME/build-tools/34.0.0/aapt2"
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
+          mkdir -p "$SDK"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          # Use installed platform/build tools directly if available.
+          if [[ -f "$SDK/platforms/android-34/android.jar" && -x "$SDK/build-tools/34.0.0/aapt2" && -x "$SDK/build-tools/34.0.0/d8" && -x "$SDK/build-tools/34.0.0/apksigner" && -x "$SDK/build-tools/34.0.0/zipalign" && -x "$SDK/build-tools/34.0.0/aapt" ]]; then
+            echo "Required SDK components already installed."
+            exit 0
+          fi
+          MANAGER="$(command -v sdkmanager || true)"
+          if [[ -z "$MANAGER" && -d "$SDK/cmdline-tools" ]]; then
+            MANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          fi
+          if [[ -z "$MANAGER" ]]; then
+            echo "Installing pinned Android command-line tools."
+            TMP="$(mktemp -d)"
+            curl --fail --location --retry 3 --output "$TMP/tools.zip" https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q "$TMP/tools.zip" -d "$TMP"
+            mkdir -p "$SDK/cmdline-tools"
+            mv "$TMP/cmdline-tools" "$SDK/cmdline-tools/last-light-ci"
+            MANAGER="$SDK/cmdline-tools/last-light-ci/bin/sdkmanager"
+            rm -rf "$TMP"
+          fi
+          echo "SDK manager: $MANAGER"
+          "$MANAGER" --sdk_root="$SDK" --version
+          # yes exits with SIGPIPE after sdkmanager consumes its input.
+          set +o pipefail
+          yes | "$MANAGER" --sdk_root="$SDK" --licenses
+          set -o pipefail
+          "$MANAGER" --sdk_root="$SDK" --install "platforms;android-34" "build-tools;34.0.0"
+          test -f "$SDK/platforms/android-34/android.jar"
+          test -x "$SDK/build-tools/34.0.0/aapt2"
       - name: Build and verify offline preview
         run: bash android/build-preview.sh
       - uses: actions/upload-artifact@v4
