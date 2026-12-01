@@ -19,3 +19,7 @@ Use the existing PDF Library and select Read, or open a PDF from this device. Th
 ## Personal PDF library prototype
 
 My PDFs offers an explicit save-copy action using IndexedDB, with metadata and file blobs in separate stores. Open, remove, and request persistent browser storage. Browser permission may be denied or storage cleared; this is not a native Android storage implementation. Original files are untouched and reading without saving is still supported. Large file limits depend on browser quota and device memory; test with real large PDFs before relying on it. Native Android URI-based access remains the preferred non-copy approach for large libraries.
+
+## Android preview 0.1
+
+Native Android WebView wrapper with a separate application ID, no INTERNET permission, local packaged HTML/CSS/JS and PDF.js, and Android document selection. The guide is read directly from packaged assets rather than a service-worker cache. The original browser version remains available. The fork contains no actual bundled PDF books or regional map data; this APK does not pretend to contain them. The original AI UI is not enhanced and its network/model endpoints are blocked by the offline wrapper. The preview is not yet an Android device-tested release. Its CI-generated test signing key is different on each run; stable user-owned signing is required before regular upgrades. Do not store irreplaceable data in the preview. Native persistent document URIs, actual large-file testing and Kiwix remain next.

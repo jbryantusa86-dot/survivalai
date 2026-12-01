@@ -1,0 +1,26 @@
+name: Android preview
+on:
+  push:
+    branches: [offline-library-development]
+    paths: ['android/**', '.github/workflows/android-preview.yml', 'assets/**', 'pdfs/**', 'sections/**', '*.html']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Build and verify offline preview
+        run: bash android/build-preview.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Last-Light-Android-Preview
+          path: dist/Last-Light-Preview.apk

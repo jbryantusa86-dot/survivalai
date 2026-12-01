@@ -2013,6 +2013,7 @@
     /* Only meaningful over http(s); the SW + its precache list live at the site
        root, so register with a root-absolute path that works from any page
        depth (/, /sections/, /pdfs/). Silently skipped on file://. */
+    if (location.hostname === 'last-light.reference.local') return; // Native APK assets are already local.
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
     }
@@ -2230,7 +2231,7 @@
      viewed, or all at once from here. */
   function setupSaveMedia() {
     const box = document.querySelector('[data-save-media]');
-    if (!box || location.protocol === 'file:' || !('serviceWorker' in navigator)) return;
+    if (!box || location.hostname === 'last-light.reference.local' || location.protocol === 'file:' || !('serviceWorker' in navigator)) return;
     const btn = box.querySelector('[data-save-media-btn]'), out = box.querySelector('[data-media-status]');
     const send = type => navigator.serviceWorker.ready.then(reg => { const sw = navigator.serviceWorker.controller || reg.active; if (sw) sw.postMessage({ type }); });
     navigator.serviceWorker.addEventListener('message', e => {
@@ -2259,6 +2260,7 @@
       });
       document.dispatchEvent(new CustomEvent('ll-offline-status', { detail: { text, state } }));
     };
+    if (location.hostname === 'last-light.reference.local') { set('Guide bundled in Android app · books and maps separate', 'ready'); return; }
     if (location.protocol === 'file:') { set('Running from files · works offline', 'ready'); return; }
     if (!('serviceWorker' in navigator) || !('caches' in window)) { set('This browser can’t save the guide for offline use', 'warn'); return; }
 
