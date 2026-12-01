@@ -36,3 +36,7 @@ Sources reviewed: 47 CFR Parts 95 and 97 (eCFR), Baofeng and Wouxun product/supp
 ## 0.6.3 US Signals & Radio
 
 Sources checked: 47 CFR Part 95 (GMRS/FRS channel designations), ARRL band plan, NWS Memphis WXK49 and Oxford KIH52, NOAA 406 MHz beacon registration. Replaced UK-specific field guidance; preserve all section anchors and relevant media. Omitted outdated UK purchasing prices and unsafe signal fire instructions. Static offline references only. Other pages and radio frequency tool still require review.
+
+## 0.6.4 US navigation
+
+Verified references: USGS topo map access, FGDC USNG instructions, NOAA magnetic declination, 47 CFR 95.563 and 95.1763. Replaced UK field map instructions, preserved anchors and main navigation figures. US topo PDFs can be linked in existing library; no US PMTiles file or GPS implementation added. Radio tool is static reference only; existing saved custom entries preserved. Other UK pages remain to be audited.

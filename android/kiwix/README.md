@@ -78,3 +78,7 @@ User requested references only: offline radio quick reference for UV-5R, UV-9G a
 ## 0.6.3 US Signals & Radio field reference
 
 Replace UK-specific service rules, frequencies, price lists, distress guidance and legacy collapse text with US radio references, FRS/GMRS channel and repeater tables, MURS, CB, NOAA and amateur references, PACE, equipment checklists and extended outage planning. Preserve existing anchors, Morse animation, rotating antenna model, signal mirror and ground-to-air assets. Remove the misleading UK radio kit image and unsafe smoke/fire tutorial from this page (assets retained). Use new checklist storage keys so checked UK items do not transfer to different US requirements. Update search index. No native programming or other permissions. Separate tools/frequency calculator and other legacy pages still require audit. Device test pending.
+
+## 0.6.4 US navigation and frequency reference
+
+Localize Map & Compass with USGS, USNG/MGRS, UTM and lat/lon references; correct navigation and declination guidance; keep illustrations and anchor IDs. Add US offline map preparation instructions and clarify Android PMTiles/GPS limitations. Existing UK prototype data retained, no US tiles bundled. Expand radio reference tool with US frequencies and preserve custom entries. No native permissions, PDF/Kiwix changes or radio programming. Device verification pending.

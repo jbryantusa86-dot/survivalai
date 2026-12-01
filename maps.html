@@ -60,9 +60,10 @@
 
   <div class="section-header">
     <h1>Offline Maps — In Your Browser, No Internet</h1>
-    <p class="section-desc">This renders real OpenStreetMap data from a single <strong>.pmtiles</strong> file, drawn live in your browser — no map server, no tiles to download per view, no internet. It runs on a Raspberry Pi or any minimal static host. <strong>Prototype region: Northern England &amp; Yorkshire</strong> (Liverpool, Manchester, Leeds, Sheffield, York, Hull, Newcastle, the Dales, Moors and Lake District).</p>
+    <p class="section-desc">Offline map viewer for compatible local PMTiles files. The original Northern England prototype is legacy content; US map tiles are not bundled. The Android preview has not yet gained an external PMTiles file picker or verified GPS access. Use the preparation guide below for American offline maps.</p>
   </div>
 
+  <div class="callout callout-info"><div class="callout-content"><strong>American offline maps — prepare before an outage</strong><ol><li>Download USGS topographic PDF maps for Memphis, Olive Branch and your travel areas from <a href="https://www.usgs.gov/the-national-map-data-delivery/topographic-map-access-points">USGS Map Access Points</a>.</li><li>Link those PDFs through the <a href="literature.html">Reference Library</a>. They are readable offline but are not a live GPS layer.</li><li>Download street maps in a dedicated offline navigation app and test in airplane mode; keep paper backup maps.</li><li>For desktop builds, prepare PMTiles using the existing extract-map.sh workflow. The example below is a broad Mid-South bounding box, not a preloaded map.</li></ol><p>See <a href="sections/navigation-no-gps.html">US map and compass guide</a> and <a href="sections/regions.html">Mid-South planning</a>.</p></div></div>
   <div id="ll-globe" style="margin:.5rem auto 1.7rem"></div>
   <script src="assets/js/globe.js"></script>
   <script>LastLightGlobe('#ll-globe',{mode:'intro-drag', caption:'drag to spin — then download a map of anywhere on it'});</script>
@@ -120,13 +121,13 @@
   <div class="callout callout-tip" style="margin-top:1rem">
     <span class="callout-icon">📡</span>
     <div class="callout-content">
-      <strong>Your GPS works with no signal.</strong> Tap “Locate me” — the phone/tablet GPS chip fixes your position directly from satellites, even fully offline, and pins it on this map. Download more regions (any country, any city) from the <a href="expansion.html">Expansion Library → Offline Maps</a>; each is one self-contained <code>.pmtiles</code> file you drop in the <code>maps/</code> folder.
+      <strong>Satellite GPS can work without cellular service.</strong> A compatible device, location permission, local map and usable satellite reception are required. The original browser viewer’s Locate me control may be unavailable in the Android preview. Test beforehand; do not depend on it for emergency navigation.
     </div>
   </div>
 
   <h2>Add more regions</h2>
-  <p style="font-size:.85rem;color:var(--text-2)">Run <code>sh extract-map.sh "Region Name" minLon minLat maxLon maxLat [maxzoom]</code> to carve any area of the world out of the global map into its own small file. Example — Greater London:</p>
-  <pre style="font-size:.8rem"><code>sh extract-map.sh london -0.55 51.25 0.30 51.70 14</code></pre>
+  <p style="font-size:.85rem;color:var(--text-2)">Run <code>sh extract-map.sh "Region Name" minLon minLat maxLon maxLat [maxzoom]</code> to carve any area of the world out of the global map into its own small file. Example — Memphis / North Mississippi area (desktop preparation):</p>
+  <pre style="font-size:.8rem"><code>sh extract-map.sh mid-south -90.50 34.70 -89.30 35.50 12</code></pre>
   <p style="font-size:.78rem;color:var(--text-3)">Map data © OpenStreetMap contributors (ODbL). Rendered with Leaflet + protomaps-leaflet, both bundled — nothing is fetched from the internet.</p>
 
   <nav class="section-pagination no-print" aria-label="Section navigation">

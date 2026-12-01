@@ -68,7 +68,7 @@
       <li><a href="#charts">Compass Rose &amp; Star Charts</a></li>
     </ol>
   </nav>
-  <p class="see-also no-print"><span>See also:</span> <a href="navigation-no-gps.html">Map &amp; Compass (UK)</a></p>
+  <p class="see-also no-print"><span>See also:</span> <a href="navigation-no-gps.html">Map &amp; Compass (US)</a></p>
 
   <div class="callout callout-amber">
     <span class="callout-icon">⏱️</span>
@@ -98,10 +98,10 @@
   • Lines NEVER cross (except in caves — ignore this case)
   • Lines close together = steep slope
   • Lines far apart = gentle slope or flat land
-  • V-shapes pointing uphill = valleys / drainages (water flows into V)
+  • V-shapes pointing uphill = valleys / drainages (water flows opposite the V point)
   • V-shapes pointing downhill = ridges / spurs
   • Circles = hilltops (innermost circle is the summit) or depressions (marked with hachures — short tick marks pointing inward)
-  • Index contours (bolder, labeled) = every 5th contour line
+  • Index contours (bolder, labeled) = often every 5th contour line
   • Contour interval (CI) = elevation difference between adjacent lines
 
   Example — reading a 40-foot CI map:
@@ -137,11 +137,11 @@
     </ul>
 
     <h3>UTM Grid System</h3>
-    <p>UTM (Universal Transverse Mercator) divides the Earth into 60 zones. Each zone is a 6°-wide strip. Coordinates are given in meters east (Easting) and north (Northing) within the zone. This is the standard used by military, search-and-rescue, and GPS devices.</p>
+    <p>UTM (Universal Transverse Mercator) divides the Earth into 60 zones. Each zone is a 6°-wide strip. Coordinates are given in meters east (Easting) and north (Northing) within the zone. UTM is widely used on maps and GPS devices. USNG and MGRS express grid locations using a zone, square and easting/northing digits.</p>
 
-    <div class="ratio-box">UTM: 14T 0630000E 4852000N = Zone 14T, 630km east, 4852km north of equator</div>
+    <div class="ratio-box">Illustrative UTM: zone 14, northern hemisphere, 630000 m E, 4852000 m N. Easting includes a false origin; state the map datum.</div>
 
-    <p>Reading a grid: Right then Up ("Read Right, Up"). Easting increases left-to-right; Northing increases bottom-to-top.</p>
+    <p>Reading a grid: Right then Up ("Read Right, Up"). Easting increases left-to-right; Northing increases bottom-to-top. For latitude/longitude, USNG and MGRS references, see <a href="navigation-no-gps.html#grid-references">coordinate formats</a>.</p>
   </section>
 
   <!-- =================== COMPASS =================== -->
@@ -170,7 +170,7 @@
       <span class="callout-icon">⚠️</span>
       <div class="callout-content">
         <strong>Ignoring Declination Causes Major Errors</strong>
-        <p>In the eastern US, declination is about 10–15° West; in the UK it is now only about 0–2° West and shrinking. Traveling 10 miles on a bearing with an uncorrected 15° error puts you 2.7 miles off target. Check the declination diagram in the legend of your topo map, or look up current declination for your area at ngdc.noaa.gov (search and print before a crisis).</p>
+        <p>Declination varies widely across the US and changes over time. A 15° uncorrected bearing error can produce about 2.6 miles of cross-track error over 10 miles. Check the local dated map margin and <a href="https://www.ngdc.noaa.gov/geomag/calculators/declinationForm.shtml">NOAA’s declination calculator</a> before leaving. Grid bearings also require the local grid-to-magnetic correction.</p>
       </div>
     </div>
 

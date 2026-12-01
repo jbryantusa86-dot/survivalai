@@ -376,7 +376,7 @@
 <!-- TOOL 8: RADIO FREQUENCIES -->
 <section id="tool-8" class="tool-section">
   <h2>📻 Emergency Radio Frequencies</h2>
-  <p class="tool-subtitle">Searchable reference. Add your local repeaters and community frequencies.</p>
+  <p class="tool-subtitle">US searchable frequency reference, not a programming tool. Use authorized equipment and licensing. Add your verified local repeaters and community frequencies.</p>
 
   <div class="tool-row" style="margin-bottom:.75rem">
     <input type="text" id="rf-search" placeholder="Search frequencies…" oninput="filterFreqs()" style="background:var(--bg-3);border:1px solid var(--border-hi);color:var(--text-0);padding:.4rem .6rem;border-radius:4px;font-size:.9rem;flex:1">
@@ -398,7 +398,7 @@
     <input type="text" id="rf-name" placeholder="Name" style="background:var(--bg-3);border:1px solid var(--border-hi);color:var(--text-0);padding:.4rem .6rem;border-radius:4px;font-size:.85rem;flex:1;min-width:120px">
     <input type="text" id="rf-freq" placeholder="Frequency" style="background:var(--bg-3);border:1px solid var(--border-hi);color:var(--text-0);padding:.4rem .6rem;border-radius:4px;font-size:.85rem;width:130px">
     <select id="rf-newtype" style="background:var(--bg-3);border:1px solid var(--border-hi);color:var(--text-0);padding:.4rem .6rem;border-radius:4px;font-size:.85rem">
-      <option>Custom</option><option>HAM</option><option>FRS</option><option>GMRS</option><option>CB</option><option>Marine</option>
+      <option>Custom</option><option>HAM</option><option>FRS</option><option>GMRS</option><option>CB</option><option>Marine</option><option>MURS</option><option>Weather</option><option>Mesh</option><option>Aviation</option>
     </select>
     <input type="text" id="rf-notes" placeholder="Notes" style="background:var(--bg-3);border:1px solid var(--border-hi);color:var(--text-0);padding:.4rem .6rem;border-radius:4px;font-size:.85rem;flex:2;min-width:120px">
     <button class="btn btn-sm btn-amber" onclick="addFreq()">Add</button>
@@ -716,19 +716,526 @@ window.addEventListener('DOMContentLoaded',()=>renderBQ());
 /* ===== TOOL 8: RADIO FREQUENCIES ===== */
 const RF_KEY='radio-freqs';
 const DEFAULT_FREQS=[
-  {name:'NOAA Weather Radio',freq:'162.400–162.550 MHz',type:'Weather',notes:'Continuous; SAME alerts',custom:false},
-  {name:'National Simplex VHF',freq:'146.520 MHz',type:'HAM',notes:'National calling; move off after contact',custom:false},
-  {name:'National Simplex UHF',freq:'446.000 MHz',type:'HAM',notes:'UHF calling frequency',custom:false},
-  {name:'Marine Ch 16 (Distress)',freq:'156.800 MHz',type:'Marine',notes:'Monitor always; distress and calling',custom:false},
-  {name:'CB Ch 9 (Emergency)',freq:'27.065 MHz',type:'CB',notes:'Emergency; REACT teams monitor',custom:false},
-  {name:'CB Ch 19 (Highway)',freq:'27.185 MHz',type:'CB',notes:'Truckers; road conditions',custom:false},
-  {name:'Aircraft Emergency',freq:'121.500 MHz',type:'Aviation',notes:'Guard; all aircraft monitor',custom:false},
-  {name:'Military Air Distress',freq:'243.000 MHz',type:'Military',notes:'Military UHF guard',custom:false},
-  {name:'Meshtastic Default US',freq:'906.875 MHz',type:'Mesh',notes:'LoRa mesh default channel',custom:false},
-  {name:'FRS Ch 1',freq:'462.5625 MHz',type:'FRS',notes:'No license at FRS power levels',custom:false},
-  {name:'MURS Ch 1',freq:'151.820 MHz',type:'MURS',notes:'License-free business band',custom:false},
-  {name:'GMRS Emergency',freq:'462.675 MHz',type:'GMRS',notes:'GMRS calling/emergency; license required',custom:false},
+  {
+    "name": "NOAA 162.400",
+    "freq": "162.400 MHz",
+    "type": "Weather",
+    "notes": "Receive only; use a dedicated SAME receiver for automatic alerts.",
+    "custom": false
+  },
+  {
+    "name": "NOAA 162.425",
+    "freq": "162.425 MHz",
+    "type": "Weather",
+    "notes": "Receive only; use a dedicated SAME receiver for automatic alerts.",
+    "custom": false
+  },
+  {
+    "name": "NOAA 162.450",
+    "freq": "162.450 MHz",
+    "type": "Weather",
+    "notes": "Receive only; use a dedicated SAME receiver for automatic alerts.",
+    "custom": false
+  },
+  {
+    "name": "NOAA 162.475",
+    "freq": "162.475 MHz",
+    "type": "Weather",
+    "notes": "Receive only; use a dedicated SAME receiver for automatic alerts.",
+    "custom": false
+  },
+  {
+    "name": "NOAA 162.500",
+    "freq": "162.500 MHz",
+    "type": "Weather",
+    "notes": "Receive only; use a dedicated SAME receiver for automatic alerts.",
+    "custom": false
+  },
+  {
+    "name": "NOAA 162.525",
+    "freq": "162.525 MHz",
+    "type": "Weather",
+    "notes": "Receive only; use a dedicated SAME receiver for automatic alerts.",
+    "custom": false
+  },
+  {
+    "name": "NOAA 162.550",
+    "freq": "162.550 MHz",
+    "type": "Weather",
+    "notes": "Receive only; use a dedicated SAME receiver for automatic alerts.",
+    "custom": false
+  },
+  {
+    "name": "Memphis WXK49",
+    "freq": "162.475 MHz",
+    "type": "Weather",
+    "notes": "Local broadcast; receive only.",
+    "custom": false
+  },
+  {
+    "name": "Oxford KIH52",
+    "freq": "162.550 MHz",
+    "type": "Weather",
+    "notes": "Local broadcast; receive only.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 1",
+    "freq": "462.5625 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 1",
+    "freq": "462.5625 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 2",
+    "freq": "462.5875 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 2",
+    "freq": "462.5875 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 3",
+    "freq": "462.6125 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 3",
+    "freq": "462.6125 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 4",
+    "freq": "462.6375 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 4",
+    "freq": "462.6375 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 5",
+    "freq": "462.6625 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 5",
+    "freq": "462.6625 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 6",
+    "freq": "462.6875 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 6",
+    "freq": "462.6875 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 7",
+    "freq": "462.7125 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 7",
+    "freq": "462.7125 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 8",
+    "freq": "467.5625 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 8",
+    "freq": "467.5625 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 9",
+    "freq": "467.5875 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 9",
+    "freq": "467.5875 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 10",
+    "freq": "467.6125 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 10",
+    "freq": "467.6125 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 11",
+    "freq": "467.6375 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 11",
+    "freq": "467.6375 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 12",
+    "freq": "467.6625 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 12",
+    "freq": "467.6625 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 13",
+    "freq": "467.6875 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 13",
+    "freq": "467.6875 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 14",
+    "freq": "467.7125 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 14",
+    "freq": "467.7125 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 15",
+    "freq": "462.5500 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 15",
+    "freq": "462.5500 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 16",
+    "freq": "462.5750 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 16",
+    "freq": "462.5750 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 17",
+    "freq": "462.6000 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 17",
+    "freq": "462.6000 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 18",
+    "freq": "462.6250 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 18",
+    "freq": "462.6250 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 19",
+    "freq": "462.6500 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 19",
+    "freq": "462.6500 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 20",
+    "freq": "462.6750 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 20",
+    "freq": "462.6750 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 21",
+    "freq": "462.7000 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 21",
+    "freq": "462.7000 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "FRS / GMRS Ch 22",
+    "freq": "462.7250 MHz",
+    "type": "FRS",
+    "notes": "Certified FRS equipment; GMRS license and certified GMRS equipment for GMRS use.",
+    "custom": false
+  },
+  {
+    "name": "GMRS Ch 22",
+    "freq": "462.7250 MHz",
+    "type": "GMRS",
+    "notes": "Shared simplex; use applicable service/channel power limits.",
+    "custom": false
+  },
+  {
+    "name": "GMRS repeater 1",
+    "freq": "462.5500 MHz",
+    "type": "GMRS",
+    "notes": "Output; input 467.5500 MHz (+5 MHz); authorized use only.",
+    "custom": false
+  },
+  {
+    "name": "GMRS repeater 2",
+    "freq": "462.5750 MHz",
+    "type": "GMRS",
+    "notes": "Output; input 467.5750 MHz (+5 MHz); authorized use only.",
+    "custom": false
+  },
+  {
+    "name": "GMRS repeater 3",
+    "freq": "462.6000 MHz",
+    "type": "GMRS",
+    "notes": "Output; input 467.6000 MHz (+5 MHz); authorized use only.",
+    "custom": false
+  },
+  {
+    "name": "GMRS repeater 4",
+    "freq": "462.6250 MHz",
+    "type": "GMRS",
+    "notes": "Output; input 467.6250 MHz (+5 MHz); authorized use only.",
+    "custom": false
+  },
+  {
+    "name": "GMRS repeater 5",
+    "freq": "462.6500 MHz",
+    "type": "GMRS",
+    "notes": "Output; input 467.6500 MHz (+5 MHz); authorized use only.",
+    "custom": false
+  },
+  {
+    "name": "GMRS repeater 6",
+    "freq": "462.6750 MHz",
+    "type": "GMRS",
+    "notes": "Output; input 467.6750 MHz (+5 MHz); authorized use only.",
+    "custom": false
+  },
+  {
+    "name": "GMRS repeater 7",
+    "freq": "462.7000 MHz",
+    "type": "GMRS",
+    "notes": "Output; input 467.7000 MHz (+5 MHz); authorized use only.",
+    "custom": false
+  },
+  {
+    "name": "GMRS repeater 8",
+    "freq": "462.7250 MHz",
+    "type": "GMRS",
+    "notes": "Output; input 467.7250 MHz (+5 MHz); authorized use only.",
+    "custom": false
+  },
+  {
+    "name": "MURS Ch 1",
+    "freq": "151.820 MHz",
+    "type": "MURS",
+    "notes": "Certified equipment; license by rule.",
+    "custom": false
+  },
+  {
+    "name": "MURS Ch 2",
+    "freq": "151.880 MHz",
+    "type": "MURS",
+    "notes": "Certified equipment; license by rule.",
+    "custom": false
+  },
+  {
+    "name": "MURS Ch 3",
+    "freq": "151.940 MHz",
+    "type": "MURS",
+    "notes": "Certified equipment; license by rule.",
+    "custom": false
+  },
+  {
+    "name": "MURS Ch 4",
+    "freq": "154.570 MHz",
+    "type": "MURS",
+    "notes": "Certified equipment; license by rule.",
+    "custom": false
+  },
+  {
+    "name": "MURS Ch 5",
+    "freq": "154.600 MHz",
+    "type": "MURS",
+    "notes": "Certified equipment; license by rule.",
+    "custom": false
+  },
+  {
+    "name": "Amateur VHF simplex calling",
+    "freq": "146.520 MHz",
+    "type": "HAM",
+    "notes": "Licensed operation; no guaranteed monitoring.",
+    "custom": false
+  },
+  {
+    "name": "Amateur UHF simplex calling",
+    "freq": "446.000 MHz",
+    "type": "HAM",
+    "notes": "Licensed operation; follow local band plan.",
+    "custom": false
+  },
+  {
+    "name": "US amateur APRS",
+    "freq": "144.390 MHz",
+    "type": "HAM",
+    "notes": "Licensed packet operation.",
+    "custom": false
+  },
+  {
+    "name": "CB Ch 9",
+    "freq": "27.065 MHz",
+    "type": "CB",
+    "notes": "Emergency convention; monitoring not guaranteed.",
+    "custom": false
+  },
+  {
+    "name": "CB Ch 19",
+    "freq": "27.185 MHz",
+    "type": "CB",
+    "notes": "Road traffic convention.",
+    "custom": false
+  },
+  {
+    "name": "Marine Ch 16",
+    "freq": "156.800 MHz",
+    "type": "Marine",
+    "notes": "Marine distress/calling; authorized maritime use only.",
+    "custom": false
+  },
+  {
+    "name": "Aviation emergency",
+    "freq": "121.500 MHz",
+    "type": "Aviation",
+    "notes": "Aviation distress; not a general-purpose calling channel.",
+    "custom": false
+  },
+  {
+    "name": "US LoRa mesh band",
+    "freq": "902–928 MHz",
+    "type": "Mesh",
+    "notes": "Compliant US hardware; use the correct device profile. No universal mesh channel.",
+    "custom": false
+  }
 ];
+
 let rfData=[];
 
 function loadFreqs(){
@@ -747,16 +1254,17 @@ function addFreq(){
 }
 function removeFreq(idx){rfData.splice(idx,1);saveFreqs();renderFreqs();}
 function filterFreqs(){renderFreqs();}
+function rfEscape(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function renderFreqs(){
   const search=(document.getElementById('rf-search')?.value||'').toLowerCase();
   const type=document.getElementById('rf-type')?.value||'';
   const tbody=document.getElementById('rf-tbody');
   const filtered=rfData.filter(f=>(!type||f.type===type)&&(!search||f.name.toLowerCase().includes(search)||f.freq.toLowerCase().includes(search)||f.notes.toLowerCase().includes(search)));
   tbody.innerHTML=filtered.map((f,i)=>`<tr>
-    <td><strong>${f.name}</strong></td>
-    <td style="font-family:monospace;font-size:.82rem">${f.freq}</td>
-    <td><span class="tag-amber" style="font-size:.7rem">${f.type}</span></td>
-    <td style="font-size:.8rem;color:var(--text-2)">${f.notes}</td>
+    <td><strong>${rfEscape(f.name)}</strong></td>
+    <td style="font-family:monospace;font-size:.82rem">${rfEscape(f.freq)}</td>
+    <td><span class="tag-amber" style="font-size:.7rem">${rfEscape(f.type)}</span></td>
+    <td style="font-size:.8rem;color:var(--text-2)">${rfEscape(f.notes)}</td>
     <td>${f.custom?`<button class="btn-remove" onclick="removeFreq(${rfData.indexOf(f)})">✕</button>`:''}</td>
   </tr>`).join('')||'<tr><td colspan="5" style="color:var(--text-2);text-align:center">No matches</td></tr>';
 }

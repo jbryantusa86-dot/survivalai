@@ -162,7 +162,7 @@
     { id: 'field-shelter',     href: 'sections/field-shelter.html',           icon: ICONS.tarp, label: 'Field Shelters' },
     { id: 'field-water',       href: 'sections/field-water.html',             icon: ICONS.drop2, label: 'Field Water' },
     { id: 'field-first-aid',   href: 'sections/field-first-aid.html',         icon: ICONS.aidkit, label: 'Field First Aid' },
-    { id: 'navigation-no-gps', href: 'sections/navigation-no-gps.html',       icon: ICONS.osmap, label: 'Map & Compass (UK)' },
+    { id: 'navigation-no-gps', href: 'sections/navigation-no-gps.html',       icon: ICONS.osmap, label: 'Map & Compass (US)' },
     { id: 'signals-radio',     href: 'sections/signals-radio.html',           icon: ICONS.antenna, label: 'Signals & Radio' },
 
     { id: 'knowledge',        href: 'sections/knowledge.html',         icon: ICONS.book,     label: 'Knowledge & Literacy', section: 'Knowledge & Skills' },
