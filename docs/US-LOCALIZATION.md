@@ -24,3 +24,7 @@ Sources consulted 2026-12-01 (online references; emergency instructions in app w
 5. Offline maps, reference library, resources, skills, calculators and search: rebuild US-specific metadata/indexes, flag legacy books without deleting the owner's PDFs. Check all links and offline operation.
 6. Remove or consolidate unnecessary navigation and unavailable features after verifying dependencies; retain visual identity, 3D scenes, diagrams where accurate, and original credits.
 7. Device regression, Windows packaging, then local AI.
+
+## 0.6.1 Mid-South
+
+Verified NWS Memphis weather radio and county codes, county emergency contacts, USGS seismic hazard and map access against the sources listed in sections/regions.html. Legacy UK pages remain accessible under a separate labeled group for now. Correct SOS static-check format; no change to the emergency card instructions in this revision. Prior 0.6.0 signed APK passed but site checks failed on quoted id keys. Full CI must pass before device testing.

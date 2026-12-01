@@ -183,12 +183,12 @@
     { id: 'disasters',        href: 'sections/disasters.html',         icon: ICONS.tornado,  label: 'Disaster Playbooks' },
     { id: 'climate',          href: 'sections/climate.html',           icon: ICONS.globe,    label: 'Climate & Regional' },
 
-    { id: 'regions',           href: 'sections/regions.html',                 icon: ICONS.uk, label: 'British Regions', section: 'British Regions' },
-    { id: 'region-yorkshire',  href: 'sections/region-yorkshire.html',        icon: ICONS.hills, label: 'Yorkshire' },
-    { id: 'region-cumbria',    href: 'sections/region-cumbria.html',          icon: ICONS.fells, label: 'Cumbria & the Lakes' },
-    { id: 'region-peak-district', href: 'sections/region-peak-district.html',    icon: ICONS.peak, label: 'Peak District' },
-    { id: 'region-wales',      href: 'sections/region-wales.html',            icon: ICONS.wales, label: 'Wales' },
-    { id: 'region-scottish-highlands', href: 'sections/region-scottish-highlands.html', icon: ICONS.munro, label: 'Scottish Highlands' },
+    { id: 'regions',           href: 'sections/regions.html',                 icon: ICONS.globe, label: 'US Regions: Mid-South', section: 'American Regions' },
+    { id: 'region-yorkshire',  href: 'sections/region-yorkshire.html',        icon: ICONS.hills, label: 'Yorkshire (UK)', section: 'Legacy UK Guides' },
+    { id: 'region-cumbria',    href: 'sections/region-cumbria.html',          icon: ICONS.fells, label: 'Cumbria & the Lakes (UK)' },
+    { id: 'region-peak-district', href: 'sections/region-peak-district.html',    icon: ICONS.peak, label: 'Peak District (UK)' },
+    { id: 'region-wales',      href: 'sections/region-wales.html',            icon: ICONS.wales, label: 'Wales (UK)' },
+    { id: 'region-scottish-highlands', href: 'sections/region-scottish-highlands.html', icon: ICONS.munro, label: 'Scottish Highlands (UK)' },
 
     { id: 'metallurgy',       href: 'sections/metallurgy.html',        icon: ICONS.hammer,   label: 'Metallurgy', section: 'Trades & Materials' },
     { id: 'chemistry',        href: 'sections/chemistry.html',         icon: ICONS.flask,    label: 'Chemistry & Materials' },
@@ -725,7 +725,7 @@
     fishing: ['start', [['#law', 'Licence and rules', 'Before you cast', 'clipboard', 'red'], ['#methods', 'Simple methods', 'Float, ledger, lure', 'fish', 'amber'], ['#sea', 'Sea fishing', 'No licence, size limits', 'water', 'blue'], ['#shellfish', 'Shellfish', 'Safe gathering', 'alert', 'orange']]],
     smallholding: ['start', [['#law', 'Register first', 'CPH, flocks, scraps ban', 'clipboard', 'red'], ['#compare', 'Which animals?', 'Side by side', 'paw', 'amber'], ['#chickens', 'Chickens', 'The easy start', 'farm', 'amber'], ['#slaughter', 'Home slaughter', 'What the law allows', 'alert', 'orange']]],
     'food-preservation': ['now', [['#power-cut-rules', 'Power cut', 'Freezer and fridge rules', 'alert', 'red'], ['#methods-glance', 'Which method?', 'At a glance', 'preserve', 'amber'], ['#drying', 'Drying', 'Air, sun, oven', 'preserve', 'amber'], ['#bottling-canning', 'Bottling', 'Do it safely', 'alert', 'orange']]],
-    regions: ['start', [['#regions', 'Pick a region', 'Map of Britain', 'uk', 'amber'], ['#use-regional', 'How to use them', 'Maps and guides', 'map', 'amber'], ['#same-rules', 'The same everywhere', 'Rules that don’t change', 'clipboard', 'amber']]],
+    regions: ['start', [['#regions', 'Mid-South hazards', 'Storms and earthquakes', 'alert', 'red'], ['#use-regional', 'Offline maps', 'Plan alternate routes', 'map', 'amber'], ['#same-rules', 'Local contacts', 'Alerts and family plans', 'radio', 'amber']]],
     'region-yorkshire': ['start', [['#floods', 'Floods', 'Where and when', 'water', 'red'], ['#hazards', 'Hazards', 'Moors, mines, coast', 'alert', 'orange'], ['#rescue', 'Rescue', 'Teams and A&E', 'firstaid', 'amber'], ['#bugout', 'Bugging out', 'Routes and bottlenecks', 'map', 'amber']]],
     'region-cumbria': ['start', [['#floods', 'Floods', 'Where and when', 'water', 'red'], ['#hazards', 'Hazards', 'Fells and lakes', 'alert', 'orange'], ['#rescue-local', 'Rescue', 'Teams and local info', 'firstaid', 'amber'], ['#bugging-out', 'Bugging out', 'Routes out', 'map', 'amber']]],
     'region-peak-district': ['start', [['#hazards', 'Hazards', 'Moors, peat, quarries', 'alert', 'red'], ['#floods', 'Floods', 'Where and when', 'water', 'blue'], ['#rescue-local', 'Rescue', 'Teams and local info', 'firstaid', 'amber'], ['#bugging-out', 'Bugging out', 'Routes out', 'map', 'amber']]],
@@ -926,7 +926,7 @@
      (a map), a glowing badge, rising embers. Pure SVG + CSS, no images. */
   const GROUP_TONE = {
     'Core Survival': 'amber', 'Knowledge & Skills': 'blue', 'Homesteading & Animals': 'green',
-    'Prepping': 'khaki', 'Field Skills': 'moss', 'British Regions': 'slate', 'Threats & Disasters': 'red', 'Trades & Materials': 'orange', 'Community & Mind': 'violet', 'Tools & Library': 'teal'
+    'Prepping': 'khaki', 'Field Skills': 'moss', 'American Regions': 'slate', 'Legacy UK Guides': 'slate', 'Threats & Disasters': 'red', 'Trades & Materials': 'orange', 'Community & Mind': 'violet', 'Tools & Library': 'teal'
   };
   function seeded(str) {
     let h = 2166136261;

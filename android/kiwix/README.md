@@ -66,3 +66,7 @@ Android My Library starts collapsed, displays the personal PDF count, and expand
 ## 0.6.0 US preview: emergency response
 
 Stable device-tested baseline retained at baseline-v0.5.9. Begin US localization with SOS home/weather/travel cards, printable emergency sheet, and First 24 Hours. Replace six generated UK timeline animations with matching static offline safety checklists until localized diagrams are rebuilt; add tornado guidance. Other interactive 3D models remain untouched. Broader UK pages, map data, communications law, medical detail and search index still need review. See docs/US-LOCALIZATION.md. No library, native code, signing or AI changes.
+
+## 0.6.1 Mid-South guide and SOS CI correction
+
+Fix the emergency card ID formatting recognized by the static link validator. Replace the British Regions landing page with a source-based Mid-South guide, with local hazard advice, verified NOAA frequencies/SAME codes and local agency contacts, map download planning and family readiness. Retain old UK pages under a clearly labeled Legacy UK Guides menu and keep their navigation/links intact until replacements are ready. Update relevant search entries and offline index. No US map tiles, live alerts, radio programming or AI changes. Device verification pending.
