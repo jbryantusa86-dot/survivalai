@@ -178,13 +178,14 @@ public final class KiwixActivity extends Activity {
             try{
                 byte[][] entry=ZimArchive.read(handle,ZimArchive.encode(path(req.getUrl())));
                 String mime=ZimArchive.decode(entry[0]).split(";",2)[0].trim().toLowerCase(Locale.ROOT);
-                // No scripts, frames, executables, downloads or privileged bridge in this viewer.
-                boolean safe=mime.equals("text/html")||mime.equals("text/plain")||mime.equals("text/css")||mime.startsWith("image/")||mime.startsWith("font/")||mime.equals("application/font-woff")||mime.equals("application/vnd.ms-fontobject");
+                // Archive scripts and data are permitted only within this isolated book origin. No native bridge, frames or external access.
+                if(mime.equals("application/x-javascript")||mime.equals("text/javascript")||mime.equals("application/javascript")||mime.equals("text/ecmascript")||mime.equals("application/ecmascript"))mime="application/javascript";
+                boolean safe=mime.equals("text/html")||mime.equals("text/plain")||mime.equals("text/css")||mime.equals("application/javascript")||mime.equals("application/json")||mime.equals("text/json")||mime.equals("application/manifest+json")||mime.equals("application/xml")||mime.equals("text/xml")||mime.equals("application/wasm")||mime.startsWith("image/")||mime.startsWith("font/")||mime.equals("application/font-woff")||mime.equals("application/vnd.ms-fontobject");
                 if(!safe)return blocked(415,"Unsupported archive content");
                 Map<String,String> h=new HashMap<>();
-                h.put("Content-Security-Policy","default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'none'; frame-src 'none'; object-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'");
+                h.put("Content-Security-Policy","default-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; connect-src 'self'; worker-src 'none'; form-action 'none'; base-uri 'self'");
                 h.put("X-Content-Type-Options","nosniff");h.put("Cache-Control","no-store");
-                return new WebResourceResponse(mime,mime.startsWith("text/")?"UTF-8":null,200,"OK",h,new ByteArrayInputStream(entry[1]));
+                return new WebResourceResponse(mime,(mime.startsWith("text/")||mime.equals("application/javascript")||mime.endsWith("json")||mime.endsWith("xml"))?"UTF-8":null,200,"OK",h,new ByteArrayInputStream(entry[1]));
             }catch(Exception e){return blocked(404,"Article or resource unavailable");}
         }
     }
@@ -258,7 +259,10 @@ public final class KiwixActivity extends Activity {
         shell(title.replaceFirst("(?i)\\.zim$",""));bar.addView(button("Library",this::showLibrary));bar.addView(button("Search",this::openSearch));bar.addView(button("‹",()->{if(!searching&&viewer!=null&&viewer.canGoBack())viewer.goBack();}));
         status.setVisibility(View.GONE);
         viewer=new WebView(this);
-        WebSettings s=viewer.getSettings();s.setJavaScriptEnabled(false);s.setDomStorageEnabled(false);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
+        viewer.setBackgroundColor(0xff101a14);
+        WebSettings s=viewer.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
+        // This separate WebView deliberately exposes NO JavascriptInterface. Every HTTP(S) request is served or denied by serve().
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportMultipleWindows(false);s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setBuiltInZoomControls(true);s.setDisplayZoomControls(false);s.setUseWideViewPort(true);s.setLoadWithOverviewMode(true);
@@ -271,6 +275,7 @@ public final class KiwixActivity extends Activity {
                     try{
                         Uri canonical;
                         synchronized(archiveLock){if(!allowed(requested)||handle==0)return;canonical=address(ZimArchive.decode(ZimArchive.canonical(handle,ZimArchive.encode(path(requested)))));}
+                        if(requested.getEncodedQuery()!=null)canonical=canonical.buildUpon().encodedQuery(requested.getEncodedQuery()).build();
                         if(requested.getFragment()!=null)canonical=canonical.buildUpon().fragment(requested.getFragment()).build();
                         String next=canonical.toString();runOnUiThread(()->{if(!closed&&viewer==v&&allowed(Uri.parse(next)))v.loadUrl(next);});
                     }catch(Exception e){runOnUiThread(()->Toast.makeText(KiwixActivity.this,"Article not found in this book",Toast.LENGTH_SHORT).show());}
