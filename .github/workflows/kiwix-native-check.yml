@@ -70,7 +70,14 @@ jobs:
           git -C "$RUNNER_TEMP/kiwix-build" checkout --detach "$KIWIX_REV"
           test "$(git -C "$RUNNER_TEMP/kiwix-build" rev-parse HEAD)" = "$KIWIX_REV"
           python -m pip install --no-deps "$RUNNER_TEMP/kiwix-build"
+      - name: Restore native dependency build
+        id: libzim-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/last-light-kiwix/BUILD_android_arm64/INSTALL
+          key: last-light-libzim-arm64-9.8.2-r23c-unpatched-${{ env.KIWIX_REV }}
       - name: Compile libzim and its dependencies for Android ARM64
+        if: steps.libzim-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -81,8 +88,7 @@ jobs:
         run: |
           set -euo pipefail
           NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
-          BUILD_DIR="$(kiwix-build --working-dir "$RUNNER_TEMP/last-light-kiwix" --config android_arm64 --get-build-dir libzim | tail -n 1)"
-          PREFIX="$BUILD_DIR/INSTALL"
+          PREFIX="$RUNNER_TEMP/last-light-kiwix/BUILD_android_arm64/INSTALL"
           LIB="$(find "$PREFIX" -name libzim.so -print -quit)"
           test -f "$LIB"
           cmake -S android/kiwix -B "$RUNNER_TEMP/last-light-kiwix-probe" -G Ninja \

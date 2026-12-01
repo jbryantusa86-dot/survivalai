@@ -2,6 +2,11 @@
 #include <jni.h>
 #include <zim/archive.h>
 #include <zim/item.h>
+#include <zim/search.h>
+#include <zim/suggestion.h>
+#include <algorithm>
+#include <unordered_set>
+#include <vector>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
@@ -60,6 +65,52 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_com_lastlight_fieldreference_ZimA
         if(!mime||!body)return nullptr;
         env->SetObjectArrayElement(out,0,mime);
         env->SetObjectArrayElement(out,1,body);
+        return out;
+    }catch(const std::exception& e){fail(env,e);return nullptr;}
+}
+
+extern "C" JNIEXPORT jobjectArray JNICALL Java_com_lastlight_fieldreference_ZimArchive_search(JNIEnv* env,jclass,jlong h,jbyteArray raw,jint limit){
+    try {
+        auto& a=archive(h);
+        const auto query=path(env,raw);
+        if(query.size()>640)throw std::runtime_error("Search query too long");
+        const int count=std::clamp(static_cast<int>(limit),1,30);
+        std::vector<std::string> rows(1,"Title search");
+        std::unordered_set<std::string> seen;
+        auto add=[&](const std::string& p,const std::string& title){
+            if(!p.empty() && seen.size()<static_cast<size_t>(count) && seen.insert(p).second){
+                rows.push_back(p); rows.push_back(title.empty()?p:title);
+            }
+        };
+        if(a.hasFulltextIndex()){
+            try{
+                zim::Searcher searcher(a);
+                auto result=searcher.search(zim::Query(query)).getResults(0,count);
+                for(auto it=result.begin();it!=result.end();++it)add(it.getPath(),it.getTitle());
+                rows[0]="Full-text search";
+            }catch(const std::exception&){rows[0]="Title search";rows.resize(1);seen.clear();}
+        }
+        if(seen.empty()){
+            rows[0]="Title search";
+            try{
+                auto entry=a.getEntryByTitle(query);
+                add(entry.getPath(),entry.getTitle());
+            }catch(const std::exception&){}
+            try{
+                zim::SuggestionSearcher suggestions(a);
+                auto result=suggestions.suggest(query).getResults(0,count);
+                for(auto it=result.begin();it!=result.end();++it)add(it->getPath(),it->getTitle());
+            }catch(const std::exception&){
+                if(seen.empty())rows[0]="Title index unavailable";
+            }
+        }
+        auto out=env->NewObjectArray(static_cast<jsize>(rows.size()),env->FindClass("[B"),nullptr);
+        if(!out)return nullptr;
+        for(size_t i=0;i<rows.size();++i){
+            auto b=bytes(env,rows[i]);
+            if(!b)return nullptr;
+            env->SetObjectArrayElement(out,static_cast<jsize>(i),b);env->DeleteLocalRef(b);
+        }
         return out;
     }catch(const std::exception& e){fail(env,e);return nullptr;}
 }

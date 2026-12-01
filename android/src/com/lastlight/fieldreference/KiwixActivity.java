@@ -31,7 +31,8 @@ public final class KiwixActivity extends Activity {
     private long handle;
     private String currentId, host;
     private volatile boolean closed=false;
-    private boolean loading=false;
+    private boolean loading=false, searching=false;
+    private AlertDialog searchDialog;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -55,7 +56,7 @@ public final class KiwixActivity extends Activity {
     }
     private void tell(String msg){if(!closed&&status!=null)status.setText(msg);}
     private void showLibrary(){
-        if(closed)return;
+        if(closed||searching)return;
         if(viewer!=null){viewer.stopLoading();viewer.destroy();viewer=null;}
         synchronized(archiveLock){releaseLocked();}
         shell("Kiwix Library");
@@ -187,8 +188,74 @@ public final class KiwixActivity extends Activity {
             }catch(Exception e){return blocked(404,"Article or resource unavailable");}
         }
     }
+    private void openSearch(){
+        if(closed||searching||viewer==null)return;
+        final EditText query=new EditText(this);query.setSingleLine(true);query.setHint("Search this book");
+        query.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(160)});
+        query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        final LinearLayout input=new LinearLayout(this);input.setPadding(dp(16),dp(8),dp(16),dp(8));input.addView(query,new LinearLayout.LayoutParams(-1,-2));
+        final AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Search this book").setView(input)
+            .setNegativeButton("Cancel",null).setPositiveButton("Search",null).create();
+        dialog.setOnShowListener(d->{
+            Runnable submit=()->{
+                String text=query.getText().toString().trim();
+                if(text.isEmpty()){query.setError("Enter a word or phrase");return;}
+                dialog.dismiss();searchBook(text);
+            };
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->submit.run());
+            query.setOnEditorActionListener((v,id,event)->{if(id==android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH){submit.run();return true;}return false;});
+        });
+        dialog.show();
+    }
+    private void searchBook(String query){
+        if(searching||viewer==null||closed)return;
+        final WebView source=viewer;
+        searching=true;
+        searchDialog=new AlertDialog.Builder(this).setTitle("Searching offline").setMessage("Using the book's built-in index…")
+            .setNegativeButton("Close",(d,w)->{}).create();
+        searchDialog.show();
+        final AlertDialog progress=searchDialog;
+        worker.execute(()->{
+            try{
+                byte[][] results;
+                synchronized(archiveLock){
+                    if(handle==0)throw new IOException("Book is closed");
+                    results=ZimArchive.search(handle,ZimArchive.encode(query),30);
+                }
+                if(results==null||results.length<1||(results.length-1)%2!=0)throw new IOException("Invalid search results");
+                final String mode=ZimArchive.decode(results[0]);
+                final String[] titles=new String[(results.length-1)/2],paths=new String[titles.length];
+                for(int i=0;i<titles.length;i++){paths[i]=ZimArchive.decode(results[1+i*2]);titles[i]=ZimArchive.decode(results[2+i*2]);}
+                runOnUiThread(()->{
+                    boolean show=!closed&&viewer==source&&progress.isShowing();
+                    searching=false;if(progress.isShowing())progress.dismiss();searchDialog=null;
+                    if(!show)return;
+                    AlertDialog.Builder result=new AlertDialog.Builder(this).setTitle(mode+" · "+titles.length+" results").setNegativeButton("Close",null);
+                    if(titles.length==0)result.setMessage("Title index unavailable".equals(mode)?"This archive does not provide a usable search index.":"No matching articles. Try a shorter phrase.");
+                    else result.setItems(titles,(d,i)->openSearchResult(source,paths[i]));
+                    result.show();
+                });
+            }catch(Exception e){
+                runOnUiThread(()->{
+                    boolean show=!closed&&viewer==source&&progress.isShowing();
+                    searching=false;if(progress.isShowing())progress.dismiss();searchDialog=null;
+                    if(show)new AlertDialog.Builder(this).setTitle("Search unavailable").setMessage(e.getMessage()).setPositiveButton("OK",null).show();
+                });
+            }
+        });
+    }
+    private void openSearchResult(WebView source,String selected){
+        if(closed||viewer!=source)return;
+        worker.execute(()->{
+            try{
+                Uri next;
+                synchronized(archiveLock){if(handle==0)return;next=address(ZimArchive.decode(ZimArchive.canonical(handle,ZimArchive.encode(selected))));}
+                runOnUiThread(()->{if(!closed&&viewer==source&&allowed(next))source.loadUrl(next.toString());});
+            }catch(Exception e){runOnUiThread(()->{if(!closed)Toast.makeText(this,"Article unavailable",Toast.LENGTH_SHORT).show();});}
+        });
+    }
     private void showReader(String title,String initial){
-        shell(title.replaceFirst("(?i)\\.zim$",""));bar.addView(button("Library",this::showLibrary));bar.addView(button("‹",()->{if(viewer!=null&&viewer.canGoBack())viewer.goBack();}));
+        shell(title.replaceFirst("(?i)\\.zim$",""));bar.addView(button("Library",this::showLibrary));bar.addView(button("Search",this::openSearch));bar.addView(button("‹",()->{if(!searching&&viewer!=null&&viewer.canGoBack())viewer.goBack();}));
         status.setVisibility(View.GONE);
         viewer=new WebView(this);
         WebSettings s=viewer.getSettings();s.setJavaScriptEnabled(false);s.setDomStorageEnabled(false);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
@@ -216,9 +283,9 @@ public final class KiwixActivity extends Activity {
         viewer.setDownloadListener((url,agent,disposition,mime,length)->Toast.makeText(this,"Archive downloads are disabled in this preview",Toast.LENGTH_SHORT).show());
         root.addView(viewer,new LinearLayout.LayoutParams(-1,0,1));viewer.loadUrl(address(initial).toString());
     }
-    @Override public void onBackPressed(){if(viewer!=null){if(viewer.canGoBack())viewer.goBack();else showLibrary();}else super.onBackPressed();}
+    @Override public void onBackPressed(){if(searching)return;if(viewer!=null){if(viewer.canGoBack())viewer.goBack();else showLibrary();}else super.onBackPressed();}
     @Override protected void onDestroy(){
-        closed=true;if(viewer!=null){viewer.stopLoading();viewer.destroy();viewer=null;}
+        closed=true;if(searchDialog!=null){searchDialog.dismiss();searchDialog=null;}if(viewer!=null){viewer.stopLoading();viewer.destroy();viewer=null;}
         worker.execute(()->{synchronized(archiveLock){releaseLocked();}});worker.shutdown();super.onDestroy();
     }
 }

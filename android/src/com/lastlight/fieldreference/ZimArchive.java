@@ -18,6 +18,8 @@ final class ZimArchive {
     static native byte[] canonical(long handle,byte[] path) throws IOException;
     // MIME type and complete entry bytes, capped by the native implementation.
     static native byte[][] read(long handle,byte[] path) throws IOException;
+    // First element is the search mode, then alternating path/title pairs.
+    static native byte[][] search(long handle,byte[] query,int limit) throws IOException;
     static byte[] encode(String s){return s.getBytes(StandardCharsets.UTF_8);}
     static String decode(byte[] b){return new String(b,StandardCharsets.UTF_8);}
 }
