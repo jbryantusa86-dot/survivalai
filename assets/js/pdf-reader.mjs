@@ -113,8 +113,15 @@ $('prev').onclick=()=>move(page-1);$('next').onclick=()=>move(page+1);
 $('page').onchange=()=>move(Number($('page').value));
 $('zoom-in').onclick=()=>resize(zoom*1.25);$('zoom-out').onclick=()=>resize(zoom/1.25);$('fit').onclick=()=>resize(1);
 $('pdf-file').onchange=()=>{const f=$('pdf-file').files[0];if(!f)return;if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){status('Choose a PDF file.');return;}open(f,f.name,'last-light:pdf:local:'+f.name+':'+f.size+':'+f.lastModified,true);};
-const file=new URLSearchParams(location.search).get('file');
-if(file){
+const params=new URLSearchParams(location.search),file=params.get('file'),native=params.get('native');
+if(location.hostname==='last-light.reference.local')$('native-library-link').hidden=false;
+if(native&&location.hostname==='last-light.reference.local'){
+ if(!/^[a-f0-9-]{36}$/.test(native))status('Invalid linked resource.');
+ else fetch('/native/resources.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Library unavailable');return r.json();}).then(items=>{
+  const item=items.find(x=>x.id===native);if(!item)throw Error('Resource link missing. Add the file again.');
+  return open(new URL('/native/pdf/'+native,location.href).href,item.name,'last-light:pdf:native:'+native,false,false);
+ }).catch(e=>status('Unable to open linked PDF: '+e.message));
+}else if(file){
  if(/^[a-zA-Z0-9_-]+\.pdf$/.test(file))open(new URL(file,location.href).href,file,'last-light:pdf:bundled:'+file,false);
  else status('Invalid PDF name. Return to the library or select a local file.');
 }

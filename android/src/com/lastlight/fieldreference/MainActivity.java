@@ -4,6 +4,10 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
+import org.json.*;
 import android.webkit.*;
 import android.widget.Toast;
 import java.io.*;
@@ -12,7 +16,7 @@ import java.util.*;
 public final class MainActivity extends Activity {
  private static final String HOST = "last-light.reference.local";
  private static final String HOME = "https://" + HOST + "/index.html";
- private static final int PICK = 21;
+ private static final int PICK = 21, PICK_RESOURCES = 22;
  private WebView web;
  private ValueCallback<Uri[]> picker;
 
@@ -41,6 +45,94 @@ public final class MainActivity extends Activity {
   return m==null?"application/octet-stream":m;
  }
  private String URLConnectionGuess(String p) {return java.net.URLConnection.guessContentTypeFromName(p);}
+ private android.content.SharedPreferences resources() {
+  return getSharedPreferences("linked-pdfs",MODE_PRIVATE);
+ }
+ private JSONObject record(String id) {
+  try{return new JSONObject(resources().getString(id,""));}catch(Exception e){return null;}
+ }
+ private boolean validId(String id){return id!=null&&id.matches("[a-f0-9-]{36}");}
+ private WebResourceResponse json(JSONArray data) {
+  return new WebResourceResponse("application/json","UTF-8",200,"OK",
+    Collections.singletonMap("Cache-Control","no-store"),
+    new ByteArrayInputStream(data.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+ }
+ private WebResourceResponse listResources(){
+  JSONArray arr=new JSONArray();
+  for(String id:resources().getAll().keySet()){
+   JSONObject r=record(id);if(r==null||!validId(id))continue;
+   try{JSONObject out=new JSONObject();out.put("id",id);out.put("name",r.getString("name"));out.put("size",r.optLong("size",-1));arr.put(out);}catch(JSONException ignored){}
+  }
+  return json(arr);
+ }
+ private void pickResources(){
+  Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);
+  i.setType("application/pdf");i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+  i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+  try{startActivityForResult(i,PICK_RESOURCES);}catch(Exception e){notifyResources("File picker unavailable");}
+ }
+ private void notifyResources(String message){
+  web.evaluateJavascript("window.dispatchEvent(new CustomEvent('ll-native-resources',{detail:"+JSONObject.quote(message)+"}));",null);
+ }
+ private boolean addResource(Uri uri){
+  if(uri==null||!"content".equals(uri.getScheme()))return false;
+  try{
+   for(String id:resources().getAll().keySet()){
+    JSONObject r=record(id);if(r!=null&&uri.toString().equals(r.optString("uri"))){
+     // Re-selecting the same document refreshes the permission.
+     getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);return true;
+    }
+   }
+   String name="Document.pdf";long size=-1;
+   try(Cursor cursor=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE},null,null,null)){
+    if(cursor!=null&&cursor.moveToFirst()){if(!cursor.isNull(0))name=cursor.getString(0);if(!cursor.isNull(1))size=cursor.getLong(1);}
+   }
+   if(!name.toLowerCase(Locale.ROOT).endsWith(".pdf")&&!"application/pdf".equals(getContentResolver().getType(uri)))return false;
+   getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+   JSONObject data=new JSONObject();data.put("uri",uri.toString());data.put("name",name);data.put("size",size);
+   return resources().edit().putString(UUID.randomUUID().toString(),data.toString()).commit();
+  }catch(Exception e){return false;}
+ }
+ private void unlinkResource(String id){
+  if(!validId(id))return;JSONObject r=record(id);if(r==null)return;
+  if(resources().edit().remove(id).commit()){
+   try{getContentResolver().releasePersistableUriPermission(Uri.parse(r.getString("uri")),Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+  }
+  notifyResources("Resource removed from library. Original file unchanged.");
+ }
+ private WebResourceResponse resourceFile(WebResourceRequest request,String id){
+  if(!validId(id))return error(404,"Resource not found");
+  JSONObject r=record(id);if(r==null)return error(404,"Resource not found");
+  ParcelFileDescriptor descriptor=null;
+  ParcelFileDescriptor.AutoCloseInputStream in=null;
+  try{
+   descriptor=getContentResolver().openFileDescriptor(Uri.parse(r.getString("uri")),"r");
+   if(descriptor==null)return error(404,"File unavailable");
+   long size=descriptor.getStatSize();if(size<0)size=r.optLong("size",-1);
+   in=new ParcelFileDescriptor.AutoCloseInputStream(descriptor);descriptor=null;
+   String range=null;for(Map.Entry<String,String> entry:request.getRequestHeaders().entrySet())if("Range".equalsIgnoreCase(entry.getKey()))range=entry.getValue();
+   Map<String,String> headers=new HashMap<>();headers.put("Cache-Control","no-store");headers.put("X-Content-Type-Options","nosniff");
+   if(size>=0)headers.put("Content-Length",Long.toString(size));
+   boolean seekable=false;if(size>0){try{in.getChannel().position(0);seekable=true;}catch(IOException ignored){}}
+   if(seekable)headers.put("Accept-Ranges","bytes");
+   if(range!=null&&seekable){
+    java.util.regex.Matcher matcher=java.util.regex.Pattern.compile("bytes=([0-9]+)-([0-9]*)").matcher(range);
+    if(!matcher.matches()){in.close();return error(416,"Range not supported");}
+    long start=Long.parseLong(matcher.group(1)),end=matcher.group(2).isEmpty()?size-1:Math.min(size-1,Long.parseLong(matcher.group(2)));
+    if(start>=size||end<start){in.close();return error(416,"Range not satisfiable");}
+    in.getChannel().position(start);long count=end-start+1;
+    headers.put("Content-Range","bytes "+start+"-"+end+"/"+size);headers.put("Content-Length",Long.toString(count));
+    final InputStream raw=in;
+    InputStream bounded=new FilterInputStream(raw){
+     long remaining=count;
+     @Override public int read()throws IOException{if(remaining==0)return -1;int b=super.read();if(b>=0)remaining--;return b;}
+     @Override public int read(byte[] b,int off,int len)throws IOException{if(len==0)return 0;if(remaining==0)return -1;int n=super.read(b,off,(int)Math.min(remaining,len));if(n>0)remaining-=n;return n;}
+    };
+    return new WebResourceResponse("application/pdf",null,206,"Partial Content",headers,bounded);
+   }
+   return new WebResourceResponse("application/pdf",null,200,"OK",headers,in);
+  }catch(Exception e){try{if(in!=null)in.close();else if(descriptor!=null)descriptor.close();}catch(IOException ignored){}return error(404,"Original file unavailable; choose it again");}
+ }
  private WebResourceResponse asset(WebResourceRequest request) {
   Uri u=request.getUrl();
   if(!isLocal(u))return error(403,"External access disabled");
@@ -48,6 +140,8 @@ public final class MainActivity extends Activity {
   String p=u.getPath();
   if(p==null||!p.startsWith("/")||p.contains("\\")||p.indexOf(0)>=0)return error(400,"Invalid path");
   for(String part:p.split("/"))if(part.equals("..")||part.equals("."))return error(400,"Invalid path");
+  if(p.equals("/native/resources.json"))return listResources();
+  if(p.startsWith("/native/pdf/"))return resourceFile(request,p.substring("/native/pdf/".length()));
   p=p.substring(1);
   if(p.isEmpty()||p.endsWith("/"))p+="index.html";
   try {
@@ -72,7 +166,12 @@ public final class MainActivity extends Activity {
   web.setWebViewClient(new WebViewClient(){
    @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req){return asset(req);}
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){
-    if(isLocal(req.getUrl()))return false;
+    if(isLocal(req.getUrl())){
+     String path=req.getUrl().getPath();
+     if(req.isForMainFrame()&&"/native/add-pdfs".equals(path)){pickResources();return true;}
+     if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/unlink/")){unlinkResource(path.substring("/native/unlink/".length()));return true;}
+     return false;
+    }
     if(req.isForMainFrame())Toast.makeText(MainActivity.this,"External links are disabled in the offline preview",Toast.LENGTH_SHORT).show();
     return true;
    }
@@ -101,6 +200,15 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
+  if(request==PICK_RESOURCES){
+   if(result==RESULT_OK&&data!=null){
+    int total=0,ok=0;
+    if(data.getClipData()!=null){android.content.ClipData clip=data.getClipData();for(int k=0;k<clip.getItemCount();k++){total++;if(addResource(clip.getItemAt(k).getUri()))ok++;}}
+    else if(data.getData()!=null){total++;if(addResource(data.getData()))ok++;}
+    notifyResources(ok+" of "+total+" PDFs linked"+(ok<total?" — some files could not be linked":"")+".");
+   }else notifyResources("No files selected.");
+   return;
+  }
   if(request==PICK&&picker!=null){
    ValueCallback<Uri[]> cb=picker;picker=null;
    Uri[] out=WebChromeClient.FileChooserParams.parseResult(result,data);
