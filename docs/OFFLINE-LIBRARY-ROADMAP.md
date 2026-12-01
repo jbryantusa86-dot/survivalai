@@ -1,0 +1,17 @@
+# Offline library development
+
+Development baseline: upstream Last Light, preserved on main. Keep the original interface and attribution. AI is the final phase; no AI changes in this phase.
+
+## PDF reader preview
+
+Use the existing PDF Library and select Read, or open a PDF from this device. The PDF.js engine and worker are local assets (copied byte-for-byte from the Jurassic Reference vendored PDF.js distribution; Apache-2.0 license included). Serve the folder through the existing local HTTP launcher or a static HTTPS host at the site root. Direct file:// module loading is not supported by all browsers. PDFs that are not bundled or already downloaded still need to be supplied. Local file selection is not permanent import; last-page memory is stored in browser storage. The first pass adds page controls, fit/zoom and bounded canvas rendering. Text search, bookmarks, durable storage, Android native file access, wider font/CMap compatibility and real large-PDF tests are later work. Do not rely on browser caching for critical references until offline persistence tests pass.
+
+## Sequence
+
+1. Establish Android/Windows baseline and preserve the layout.
+2. Integrated PDF reader and persistent PDF library.
+3. Native Kiwix/libzim, persistent ZIM library and direct access to existing files.
+4. Verified download/storage management and reference-only search.
+5. US localization, regional maps and communications resources.
+6. Offline reliability and device testing.
+7. Local AI only after the reference system is reliable.

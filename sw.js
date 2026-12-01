@@ -1,5 +1,5 @@
 /* The Last Light Survival Guide — Service Worker v4 */
-const CACHE = 'last-light-v111';
+const CACHE = 'last-light-v112-field';
 /* Pictures and videos live in their own cache that survives version bumps: they are
    saved the first time they're viewed, or all at once from Download → Save pictures. */
 const MEDIA_CACHE = 'last-light-media-v1';
@@ -25,6 +25,10 @@ const PRECACHE = [
   '/print-essentials.html',
   '/bunker-bot-prompt.html',
   '/pdfs/index.html',
+  '/pdfs/reader.html',
+  '/assets/js/pdf-reader.mjs',
+  '/assets/vendor/pdfjs/pdf.mjs',
+  '/assets/vendor/pdfjs/pdf.worker.mjs',
   '/offline.html',
   '/index-print.html',
   '/sections/food.html',
@@ -341,7 +345,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(k => k !== CACHE && k !== MEDIA_CACHE).map(k => caches.delete(k))
+        keys.filter(k => k.startsWith('last-light-v') && k !== CACHE && k !== 'last-light-v4').map(k => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );

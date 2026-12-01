@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PDF Reader — Last Light</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+<style>
+body{margin:0;background:var(--bg-0,#070a09);color:var(--text-0,#ede9dc);font-family:system-ui,sans-serif}
+.reader{max-width:1100px;margin:auto;padding:12px;min-width:0}
+.reader-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.reader h1{font-size:1.3rem;margin:10px 0;overflow-wrap:anywhere}
+.reader button,.reader a,.reader label{border:1px solid var(--border,#475345);border-radius:6px;padding:9px 12px;background:var(--bg-2,#172119);color:var(--amber-light,#d6bc80);font:inherit;text-decoration:none;cursor:pointer}
+.reader button:disabled{opacity:.45;cursor:default}
+.reader input[type=number]{width:72px;padding:8px;color:inherit;background:var(--bg-2,#172119);border:1px solid var(--border,#475345);border-radius:6px}
+#pdf-file{max-width:100%;font:inherit}
+#reader-status{min-height:1.5em;overflow-wrap:anywhere}
+#page-area{overflow:auto;max-height:75vh;min-height:100px;border:1px solid var(--border,#475345);background:#111512;border-radius:6px;text-align:center;overscroll-behavior:contain}
+#pdf-canvas{display:block;margin:0 auto;background:white}
+</style>
+</head>
+<body><main class="reader" id="main-content">
+<div class="reader-bar"><a href="index.html">← PDF Library</a><a href="../index.html">Last Light</a></div>
+<h1 id="doc-title">PDF reader</h1>
+<div class="reader-bar"><label for="pdf-file">Open PDF</label><input id="pdf-file" type="file" accept="application/pdf,.pdf"></div>
+<div class="reader-bar" aria-label="Page controls">
+<button id="prev" disabled>Previous</button><input id="page" type="number" min="1" value="1" aria-label="Page number" disabled><span id="total">/ —</span><button id="next" disabled>Next</button>
+<button id="zoom-out" disabled aria-label="Zoom out">−</button><button id="fit" disabled>Fit width</button><button id="zoom-in" disabled aria-label="Zoom in">+</button>
+</div>
+<p id="reader-status" role="status" aria-live="polite">Choose a PDF to read. No upload required.</p>
+<div id="page-area"><canvas id="pdf-canvas" hidden aria-label="Rendered PDF page"></canvas></div>
+<p>Local reader preview. Selecting a file does not upload it or add it permanently to the library. For saved documents, use the same file again to resume your page.</p>
+<noscript>Enable JavaScript to use the local PDF reader.</noscript>
+</main>
+<script type="module" src="../assets/js/pdf-reader.mjs"></script>
+</body></html>
