@@ -20,10 +20,35 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - uses: android-actions/setup-android@9fc6c4e9069bf8d10b2204b1fb8f6ef7065407
-        with:
-          packages: platform-tools
-          log-accepted-android-sdk-licenses: 'false'
+      - name: Prepare Android SDK and pinned NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
+          mkdir -p "$SDK"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          MANAGER="$(command -v sdkmanager || true)"
+          if [[ -z "$MANAGER" && -d "$SDK/cmdline-tools" ]]; then
+            MANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          fi
+          if [[ -z "$MANAGER" ]]; then
+            TMP="$(mktemp -d)"
+            curl --fail --location --retry 3 --output "$TMP/tools.zip" https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q "$TMP/tools.zip" -d "$TMP"
+            mkdir -p "$SDK/cmdline-tools"
+            mv "$TMP/cmdline-tools" "$SDK/cmdline-tools/last-light-ci"
+            MANAGER="$SDK/cmdline-tools/last-light-ci/bin/sdkmanager"
+            rm -rf "$TMP"
+          fi
+          echo "$(dirname "$MANAGER")" >> "$GITHUB_PATH"
+          if [[ ! -f "$SDK/ndk/$NDK_VERSION/build/cmake/android.toolchain.cmake" ]]; then
+            set +o pipefail
+            yes | "$MANAGER" --sdk_root="$SDK" --licenses
+            set -o pipefail
+            "$MANAGER" --sdk_root="$SDK" --install "ndk;$NDK_VERSION"
+          fi
+          test -f "$SDK/ndk/$NDK_VERSION/build/cmake/android.toolchain.cmake"
       - name: Set up pinned native toolchain
         shell: bash
         run: |
@@ -35,7 +60,6 @@ jobs:
           git -C "$RUNNER_TEMP/kiwix-build" checkout --detach "$KIWIX_REV"
           test "$(git -C "$RUNNER_TEMP/kiwix-build" rev-parse HEAD)" = "$KIWIX_REV"
           python -m pip install --no-deps "$RUNNER_TEMP/kiwix-build"
-          sdkmanager --install "ndk;$NDK_VERSION"
       - name: Compile libzim and its dependencies for Android ARM64
         shell: bash
         run: |
