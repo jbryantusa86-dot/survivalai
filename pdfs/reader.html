@@ -21,32 +21,55 @@ body{margin:0;background:var(--bg-0,#070a09);color:var(--text-0,#ede9dc);font-fa
  #personal-list{display:grid;gap:8px} .personal-item{border:1px solid var(--border,#475345);border-radius:6px;padding:10px;overflow-wrap:anywhere} .personal-item .reader-bar{margin:6px 0 0}
 #reader-status{min-height:1.5em;overflow-wrap:anywhere}
 #page-area{overflow:auto;max-height:75vh;min-height:100px;border:1px solid var(--border,#475345);background:#111512;border-radius:6px;text-align:center;overscroll-behavior:contain}
-#pdf-canvas{display:block;margin:0 auto;background:white}
+html,body{height:100%;overflow:hidden}
+body .reader{height:100vh;height:100dvh;max-width:none;display:flex;flex-direction:column;padding:0;gap:0;overflow:hidden}
+.reader .reader-top{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--border,#475345);flex:0 0 auto;min-width:0}
+.reader .reader-top a,.reader .reader-top button{flex:0 0 auto;padding:7px 10px;min-height:40px}
+.reader #doc-title{font-size:1rem;line-height:1.25;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reader #reader-menu{position:absolute;z-index:30;top:54px;right:8px;left:8px;max-width:560px;margin-left:auto;max-height:75vh;max-height:75dvh;overflow:auto;padding:12px;background:var(--bg-1,#101a14);border:1px solid var(--border,#475345);border-radius:8px;box-shadow:0 8px 24px #0008}
+.reader #reader-menu[hidden],.reader #exit-full[hidden]{display:none!important}
+.reader #reader-menu .reader-bar{margin:8px 0}
+.reader #page-area{flex:1;min-height:0;max-height:none;width:100%;position:relative;overflow:auto;border:0;border-radius:0;overflow-anchor:none;touch-action:pan-x pan-y}
+.pdf-page{position:relative;margin:0 auto 8px;background:#e7e7e7;color:#555;display:flex;align-items:center;justify-content:center;flex:none}
+.pdf-page canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:white;max-width:none}
+.pdf-page .page-label{font:14px system-ui}
+#page-stack{position:relative;min-width:100%;width:max-content;padding-top:4px;box-sizing:border-box}
+#page-tail{height:0}
+.reader #page-controls{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border,#475345);flex:0 0 auto;flex-wrap:nowrap}
+.reader #page-controls button{padding:7px 12px;min-height:40px}
+.reader #page-controls input{width:66px;min-width:0;min-height:40px}
+.reader #reader-status{font:12px system-ui;margin:0;padding:3px 10px;min-height:18px;text-align:center;flex:0 0 auto}
+.reader #exit-full{position:absolute;z-index:40;right:8px;top:8px;opacity:.88}
+.reader.full-reading .reader-top,.reader.full-reading #page-controls,.reader.full-reading #reader-status,.reader.full-reading #reader-menu{display:none!important}
+.reader.full-reading #page-area{flex:1}
+.reader .reader-footnote{font-size:.75rem;color:var(--text-2,#999)}
+@media(max-width:420px){.reader .reader-top button,.reader .reader-top a{padding:7px 8px}.reader #doc-title{font-size:.92rem}}
 </style>
 </head>
 <body><main class="reader" id="main-content">
-<div class="reader-bar"><a href="index.html">← PDF Library</a><a href="../index.html">Last Light</a></div>
-<h1 id="doc-title">PDF reader</h1>
-<div class="reader-bar"><a id="native-library-link" href="../literature.html" hidden>My linked PDFs / Add Resource</a><label for="pdf-file">Open PDF</label><input id="pdf-file" type="file" accept="application/pdf,.pdf"></div>
+<header class="reader-top"><a id="reader-back" href="index.html" aria-label="Back to library">←</a><h1 id="doc-title">PDF reader</h1><button id="full-screen" aria-label="Full screen">⛶</button><button id="menu-toggle" aria-label="Reader menu" aria-expanded="false">☰</button></header>
+<section id="reader-menu" hidden aria-label="Reader options">
+<div class="reader-bar"><a id="native-library-link" href="../literature.html" hidden>Reference Library</a><a href="../index.html">Last Light</a></div>
+<div class="reader-bar"><label for="pdf-file">Open PDF</label><input id="pdf-file" type="file" accept="application/pdf,.pdf"></div>
 <details id="personal-library"><summary>My PDFs · saved copies</summary>
 <p>Open an original PDF without copying it, or explicitly save a copy for offline reading in this browser. Keep your original files; browser storage can be cleared.</p>
 <div class="reader-bar"><button id="save-copy" disabled>Save current PDF copy</button><button id="protect-storage">Request persistent storage</button></div>
 <p id="library-status" role="status" aria-live="polite">Checking local storage…</p>
 <div id="personal-list"></div>
 </details>
-<div class="reader-bar" aria-label="Page controls">
-<button id="prev" disabled>Previous</button><input id="page" type="number" min="1" value="1" aria-label="Page number" disabled><span id="total">/ —</span><button id="next" disabled>Next</button>
-<button id="zoom-out" disabled aria-label="Zoom out">−</button><button id="fit" disabled>Fit width</button><button id="zoom-in" disabled aria-label="Zoom in">+</button>
-</div>
+<div class="reader-bar" aria-label="Zoom controls"><button id="zoom-out" disabled aria-label="Zoom out">−</button><button id="fit" disabled>Fit width</button><button id="zoom-in" disabled aria-label="Zoom in">+</button></div>
 <details id="reader-extras"><summary>Bookmarks &amp; document search</summary>
 <div class="reader-bar"><button id="mark" disabled>Bookmark page</button><select id="marks" aria-label="Saved bookmarks" disabled><option value="">Saved bookmarks</option></select><button id="go-mark" disabled>Go</button></div>
 <form id="find-form" class="reader-bar"><input id="find-query" type="search" maxlength="160" placeholder="Find text in PDF" aria-label="Find text in PDF" disabled><button id="find" type="submit" disabled>Search</button><button id="stop-find" type="button" disabled>Stop</button></form>
 <p id="find-status" role="status" aria-live="polite">Searchable text only; scanned pages may need OCR.</p>
 <div id="search-results"></div>
 </details>
-<p id="reader-status" role="status" aria-live="polite">Choose a PDF to read. No upload required.</p>
-<div id="page-area"><canvas id="pdf-canvas" hidden aria-label="Rendered PDF page"></canvas></div>
-<p>PDFs are never uploaded. Use My PDFs to explicitly save a local copy, or keep reading the original file without duplication.</p>
+<p class="reader-footnote">PDFs are never uploaded. Linked files stay in their original location.</p>
+</section>
+<div id="page-area" tabindex="0" aria-label="Scrollable PDF pages"><div id="page-stack"><div id="page-tail"></div></div></div>
+<p id="reader-status" role="status" aria-live="polite">Choose a PDF in the menu to read.</p>
+<div id="page-controls" aria-label="Page controls"><button id="prev" aria-label="Previous page" disabled>‹</button><input id="page" type="number" min="1" value="1" aria-label="Page number" disabled><span id="total">/ —</span><button id="next" aria-label="Next page" disabled>›</button></div>
+<button id="exit-full" hidden aria-label="Exit full screen">Exit ⛶</button>
 <noscript>Enable JavaScript to use the local PDF reader.</noscript>
 </main>
 <script type="module" src="../assets/js/pdf-reader.mjs"></script>

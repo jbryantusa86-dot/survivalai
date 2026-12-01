@@ -31,3 +31,7 @@ The existing Reference Library → My Library → Add Resource dialog now has Br
 ## 0.3 resource form and native PDF open
 
 The existing Add Resource form is the only native picker entry point. Selecting a PDF creates a persistent link and fills the title; Save stores the editable title, author, description, tags and notes. Cancelling details leaves the already-selected original linked; Remove link is available. Long filenames wrap, actions fit mobile screens, and the empty message respects linked files. Native PDF.js uses locally imported fake worker and direct in-memory bytes for linked files up to 128 MiB (no persistent duplicate); larger/unknown-size files retain range loading. Device compatibility and large-file range behavior remain unverified. Stable signing still requires a dedicated private key, not a public repository artifact.
+
+## 0.4 reading interface
+
+Compact toolbar, single-line title, overflow menu for library/bookmarks/search/zoom, bottom page controls and continuous vertical scrolling with a bounded nearby-page canvas set. Full screen hides reader controls and requests Android immersive mode, with a visible exit button and Android Back support. The actual large PDF and immersive behavior need phone testing; the browser tests cover scrolling, full-screen layout, navigation and existing reader features. No AI changes.

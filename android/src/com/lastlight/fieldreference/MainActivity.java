@@ -18,6 +18,9 @@ public final class MainActivity extends Activity {
  private static final String HOME = "https://" + HOST + "/index.html";
  private static final int PICK = 21, PICK_RESOURCES = 22;
  private WebView web;
+ private boolean readerFullscreen=false;
+ private void readerFullscreen(boolean on){readerFullscreen=on;getWindow().getDecorView().setSystemUiVisibility(on?(android.view.View.SYSTEM_UI_FLAG_FULLSCREEN|android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY):0);}
+
  private ValueCallback<Uri[]> picker;
 
  private boolean isLocal(Uri u) {
@@ -168,6 +171,9 @@ public final class MainActivity extends Activity {
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){
     if(isLocal(req.getUrl())){
      String path=req.getUrl().getPath();
+     if(req.isForMainFrame()&&"/native/reader-fullscreen/on".equals(path)){readerFullscreen(true);return true;}
+     if(req.isForMainFrame()&&"/native/reader-fullscreen/off".equals(path)){readerFullscreen(false);return true;}
+     if(req.isForMainFrame()&&readerFullscreen)readerFullscreen(false);
      if(req.isForMainFrame()&&"/native/add-pdfs".equals(path)){pickResources(false);return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/unlink/")){unlinkResource(path.substring("/native/unlink/".length()));return true;}
      return false;
@@ -222,6 +228,6 @@ public final class MainActivity extends Activity {
   }
  }
  @Override protected void onSaveInstanceState(Bundle state){if(web!=null)web.saveState(state);super.onSaveInstanceState(state);}
- @Override public void onBackPressed(){if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
+ @Override public void onBackPressed(){if(readerFullscreen){readerFullscreen(false);if(web!=null)web.evaluateJavascript("document.getElementById('exit-full')?.click()",null);return;}if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
  @Override protected void onDestroy(){if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){web.destroy();web=null;}super.onDestroy();}
 }
