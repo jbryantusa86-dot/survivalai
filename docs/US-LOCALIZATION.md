@@ -32,3 +32,7 @@ Verified NWS Memphis weather radio and county codes, county emergency contacts, 
 ## 0.6.2 Communications references
 
 Sources reviewed: 47 CFR Parts 95 and 97 (eCFR), Baofeng and Wouxun product/support pages, CHIRP supported radios, Meshtastic and MeshCore official documentation. References only; no software integration. Correct misleading licensing statements in the main communications page. Full field Signals & Radio page still requires US rewrite. No claim that external programming apps were tested offline.
+
+## 0.6.3 US Signals & Radio
+
+Sources checked: 47 CFR Part 95 (GMRS/FRS channel designations), ARRL band plan, NWS Memphis WXK49 and Oxford KIH52, NOAA 406 MHz beacon registration. Replaced UK-specific field guidance; preserve all section anchors and relevant media. Omitted outdated UK purchasing prices and unsafe signal fire instructions. Static offline references only. Other pages and radio frequency tool still require review.

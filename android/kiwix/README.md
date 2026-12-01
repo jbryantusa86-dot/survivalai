@@ -74,3 +74,7 @@ Fix the emergency card ID formatting recognized by the static link validator. Re
 ## 0.6.2 Communications reference desk
 
 User requested references only: offline radio quick reference for UV-5R, UV-9G and KG-935G; US radio service comparison, mesh reference, family plan, manual sources and search entries. No app launchers, programming logic, Bluetooth, USB or native Java changes. Full manufacturer PDFs must be downloaded separately and linked in the existing library. Existing Signals & Radio page is still UK legacy content and requires subsequent localization. Existing drawings and 3D assets preserved.
+
+## 0.6.3 US Signals & Radio field reference
+
+Replace UK-specific service rules, frequencies, price lists, distress guidance and legacy collapse text with US radio references, FRS/GMRS channel and repeater tables, MURS, CB, NOAA and amateur references, PACE, equipment checklists and extended outage planning. Preserve existing anchors, Morse animation, rotating antenna model, signal mirror and ground-to-air assets. Remove the misleading UK radio kit image and unsafe smoke/fire tutorial from this page (assets retained). Use new checklist storage keys so checked UK items do not transfer to different US requirements. Update search index. No native programming or other permissions. Separate tools/frequency calculator and other legacy pages still require audit. Device test pending.
