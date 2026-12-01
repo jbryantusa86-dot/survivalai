@@ -14,6 +14,10 @@ body{margin:0;background:var(--bg-0,#070a09);color:var(--text-0,#ede9dc);font-fa
 .reader button:disabled{opacity:.45;cursor:default}
 .reader input[type=number]{width:72px;padding:8px;color:inherit;background:var(--bg-2,#172119);border:1px solid var(--border,#475345);border-radius:6px}
 #pdf-file{max-width:100%;font:inherit}
+.reader input[type=search],.reader select{max-width:100%;min-width:0;flex:1;padding:9px;background:var(--bg-2,#172119);color:inherit;border:1px solid var(--border,#475345);border-radius:6px;font:inherit}
+#search-results{display:flex;flex-wrap:wrap;gap:6px;max-height:180px;overflow:auto}
+.reader details{margin:12px 0}
+.reader summary{cursor:pointer;padding:8px 0;color:var(--amber-light,#d6bc80)}
 #reader-status{min-height:1.5em;overflow-wrap:anywhere}
 #page-area{overflow:auto;max-height:75vh;min-height:100px;border:1px solid var(--border,#475345);background:#111512;border-radius:6px;text-align:center;overscroll-behavior:contain}
 #pdf-canvas{display:block;margin:0 auto;background:white}
@@ -27,6 +31,12 @@ body{margin:0;background:var(--bg-0,#070a09);color:var(--text-0,#ede9dc);font-fa
 <button id="prev" disabled>Previous</button><input id="page" type="number" min="1" value="1" aria-label="Page number" disabled><span id="total">/ —</span><button id="next" disabled>Next</button>
 <button id="zoom-out" disabled aria-label="Zoom out">−</button><button id="fit" disabled>Fit width</button><button id="zoom-in" disabled aria-label="Zoom in">+</button>
 </div>
+<details id="reader-extras"><summary>Bookmarks &amp; document search</summary>
+<div class="reader-bar"><button id="mark" disabled>Bookmark page</button><select id="marks" aria-label="Saved bookmarks" disabled><option value="">Saved bookmarks</option></select><button id="go-mark" disabled>Go</button></div>
+<form id="find-form" class="reader-bar"><input id="find-query" type="search" maxlength="160" placeholder="Find text in PDF" aria-label="Find text in PDF" disabled><button id="find" type="submit" disabled>Search</button><button id="stop-find" type="button" disabled>Stop</button></form>
+<p id="find-status" role="status" aria-live="polite">Searchable text only; scanned pages may need OCR.</p>
+<div id="search-results"></div>
+</details>
 <p id="reader-status" role="status" aria-live="polite">Choose a PDF to read. No upload required.</p>
 <div id="page-area"><canvas id="pdf-canvas" hidden aria-label="Rendered PDF page"></canvas></div>
 <p>Local reader preview. Selecting a file does not upload it or add it permanently to the library. For saved documents, use the same file again to resume your page.</p>
