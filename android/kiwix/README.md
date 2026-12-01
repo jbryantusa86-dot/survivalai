@@ -22,3 +22,7 @@ This branch now incorporates the device-confirmed signed v0.4.4 baseline and add
 ## Offline article search milestone
 
 Native per-book indexed search uses libzim Searcher when an embedded full-text index is available; it falls back to exact title and SuggestionSearcher for title-only or unmatched archives. Results identify the search mode, are bounded at 30 articles, and open in the isolated read-only WebView. No indexing, uploads, AI or duplicate files. Closing the progress dialog suppresses results but does not cancel the underlying native search. Java/JNI compile checks are pending; actual book and device tests remain outstanding. This is not yet a distributed APK.
+
+## Signed native package review gate
+
+Build a fresh pinned dependency tree with its corresponding sources, compile the JNI adapter with NDK r28, package the r28 C++ shared runtime with libzim, check all ARM64 ELF LOAD alignment and NEEDED dependencies, preserve extracted native library packaging, sign only with the existing owner credential, and retain the signed APK together with the source archive for review. Existing PDF assets, package ID and storage remain unchanged. Cross-NDK runtime compatibility, 16 KiB memory behavior, archive content navigation and indexed search still require device tests. This is an ARM64-only preview; no public release is claimed.

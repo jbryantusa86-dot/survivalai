@@ -10,18 +10,29 @@ mkdir -p android-build/assets/site android-build/res/drawable android-build/clas
 # Only the site runtime; omit the optional AI index, PDFs and maps not present in git.
 cp ./*.html manifest.json LICENSE LICENSE-CODE android-build/assets/site/
 cp -R assets sections maps pdfs android-build/assets/site/
+if [[ -n "${LL_NATIVE_LIBS:-}" ]]; then
+  cp android/kiwix/NOTICE.md android-build/assets/site/KIWIX-NOTICE.md
+fi
 mkdir -p android-build/assets/site/search
 cp search/search-index.json android-build/assets/site/search/
 find android-build/assets/site -name '*.py' -delete
 cp assets/icons/icon-192.png android-build/res/drawable/last_light_icon.png
-javac -source 8 -target 8 -classpath "$PLATFORM" -d android-build/classes android/src/com/lastlight/fieldreference/MainActivity.java
+javac -source 8 -target 8 -classpath "$PLATFORM" -d android-build/classes $(find android/src -name '*.java')
 "$BT/d8" --min-api 26 --lib "$PLATFORM" --output android-build/dex $(find android-build/classes -name '*.class')
 "$BT/aapt2" compile --dir android-build/res -o android-build/resources.zip
 "$BT/aapt2" link -I "$PLATFORM" --manifest android/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 34 -A android-build/assets -o android-build/unsigned.apk android-build/resources.zip
 python3 - <<'PY'
-import zipfile
+import os, pathlib, zipfile
 with zipfile.ZipFile('android-build/unsigned.apk','a') as z:
     z.write('android-build/dex/classes.dex','classes.dex',compress_type=zipfile.ZIP_DEFLATED)
+    native=os.environ.get('LL_NATIVE_LIBS')
+    if native:
+        libs=sorted(pathlib.Path(native).glob('*.so'))
+        assert {p.name for p in libs}=={'liblastlight_zim.so','libzim.so','libc++_shared.so'},'Unexpected native library set'
+        for p in libs:
+            z.write(p,'lib/arm64-v8a/'+p.name,compress_type=zipfile.ZIP_DEFLATED)
+    else:
+        raise SystemExit('Kiwix branch requires ARM64 native libraries')
 PY
 "$BT/zipalign" -f 4 android-build/unsigned.apk android-build/aligned.apk
 # Never commit or upload a signing key. Only a public certificate fingerprint is pinned.
@@ -65,6 +76,8 @@ python3 - <<'PY'
 from zipfile import ZipFile
 with ZipFile('dist/Last-Light-Preview.apk') as z:
     required=['classes.dex','assets/site/index.html','assets/site/pdfs/reader.html','assets/site/assets/js/pdf-reader.mjs','assets/site/assets/js/pdf-library.mjs','assets/site/assets/vendor/pdfjs/pdf.mjs','assets/site/assets/vendor/pdfjs/pdf.worker.mjs','assets/site/search/search-index.json']
+    required += ['lib/arm64-v8a/'+name for name in ('liblastlight_zim.so','libzim.so','libc++_shared.so')]
+    required += ['assets/site/KIWIX-NOTICE.md']
     assert all(name in z.namelist() for name in required), 'APK is missing required assets'
 print('APK asset checks passed')
 PY

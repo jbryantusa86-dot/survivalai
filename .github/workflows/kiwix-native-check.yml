@@ -1,4 +1,4 @@
-name: Native Kiwix feasibility
+name: Native Kiwix signed package check
 on:
   push:
     branches: [native-kiwix-development]
@@ -13,6 +13,7 @@ jobs:
     env:
       KIWIX_REV: 2515f4dfd18d3b1102bdf26c307afc26bc56c9c4
       NDK_VERSION: 23.2.8568313
+      RUNTIME_NDK: 28.0.12433566
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,6 +54,10 @@ jobs:
             "$MANAGER" --sdk_root="$SDK" --install "ndk;$NDK_VERSION"
           fi
           test -f "$SDK/ndk/$NDK_VERSION/build/cmake/android.toolchain.cmake"
+          set +o pipefail
+          yes | "$MANAGER" --sdk_root="$SDK" --licenses
+          set -o pipefail
+          "$MANAGER" --sdk_root="$SDK" --install "ndk;$RUNTIME_NDK" "build-tools;34.0.0"
           if [[ ! -f "$SDK/platforms/android-34/android.jar" ]]; then
             set +o pipefail
             yes | "$MANAGER" --sdk_root="$SDK" --licenses
@@ -70,14 +75,7 @@ jobs:
           git -C "$RUNNER_TEMP/kiwix-build" checkout --detach "$KIWIX_REV"
           test "$(git -C "$RUNNER_TEMP/kiwix-build" rev-parse HEAD)" = "$KIWIX_REV"
           python -m pip install --no-deps "$RUNNER_TEMP/kiwix-build"
-      - name: Restore native dependency build
-        id: libzim-cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/last-light-kiwix/BUILD_android_arm64/INSTALL
-          key: last-light-libzim-arm64-9.8.2-r23c-unpatched-${{ env.KIWIX_REV }}
-      - name: Compile libzim and its dependencies for Android ARM64
-        if: steps.libzim-cache.outputs.cache-hit != 'true'
+      - name: Compile libzim and its dependencies for Android ARM64 with matching sources
         shell: bash
         run: |
           set -euo pipefail
@@ -87,14 +85,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+          NDK="$ANDROID_HOME/ndk/$RUNTIME_NDK"
           PREFIX="$RUNNER_TEMP/last-light-kiwix/BUILD_android_arm64/INSTALL"
           LIB="$(find "$PREFIX" -name libzim.so -print -quit)"
           test -f "$LIB"
           cmake -S android/kiwix -B "$RUNNER_TEMP/last-light-kiwix-probe" -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_shared \
-            -DCMAKE_BUILD_TYPE=Release -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-z,max-page-size=16384" \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-z,max-page-size=16384,-z,common-page-size=16384" \
             -DZIM_INCLUDE="$PREFIX/include" -DZIM_LIBRARY="$LIB"
           cmake --build "$RUNNER_TEMP/last-light-kiwix-probe"
           "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h -l -d "$RUNNER_TEMP/last-light-kiwix-probe/liblastlight_zim_probe.so"
@@ -105,4 +103,57 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/last-light-java"
           javac -source 8 -target 8 -classpath "$ANDROID_HOME/platforms/android-34/android.jar" -d "$RUNNER_TEMP/last-light-java" $(find android/src -name '*.java')
-          echo "Native JNI and Java compilation only. No APK published."
+          echo "Java and JNI compilation passed."
+      - name: Stage native libraries and validate 16 KiB ELF alignment
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_HOME/ndk/$RUNTIME_NDK"
+          TOOL="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
+          LIBS="$RUNNER_TEMP/last-light-native-libs"
+          mkdir -p "$LIBS"
+          cp "$RUNNER_TEMP/last-light-kiwix-probe/liblastlight_zim.so" "$LIBS/"
+          LIB="$(find "$RUNNER_TEMP/last-light-kiwix/BUILD_android_arm64/INSTALL" -name libzim.so -print -quit)"
+          test -f "$LIB"
+          cp -L "$LIB" "$LIBS/libzim.so"
+          cp "$TOOL/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" "$LIBS/"
+          "$TOOL/bin/llvm-strip" --strip-unneeded "$LIBS/liblastlight_zim.so" "$LIBS/libzim.so"
+          python3 android/kiwix/check-elf.py "$TOOL/bin/llvm-readelf" "$LIBS"
+          echo "LL_NATIVE_LIBS=$LIBS" >> "$GITHUB_ENV"
+      - name: Prepare exact matching source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="$RUNNER_TEMP/last-light-kiwix/SOURCE"
+          OUT="$RUNNER_TEMP/last-light-corresponding-source"
+          mkdir -p "$OUT/project" "$OUT/dependencies" "$OUT/toolchain"
+          git archive HEAD | tar -x -C "$OUT/project"
+          git -C "$RUNNER_TEMP/kiwix-build" archive HEAD | tar -x -C "$OUT/toolchain"
+          for d in lzma-5.2.6 zstd-1.5.7 icu4c-73.2 zlib-1.3.1 uuid-1.47.3 xapian-core-1.4.26 libzim_release; do
+            test -d "$SRC/$d"
+            cp -aL "$SRC/$d" "$OUT/dependencies/"
+          done
+          find "$OUT/dependencies" -name .git -type d -prune -exec rm -rf {} +
+          test -f "$OUT/dependencies/libzim_release/COPYING"
+          test -f "$OUT/dependencies/xapian-core-1.4.26/COPYING"
+          git -C "$SRC/libzim_release" rev-parse HEAD > "$OUT/libzim-commit.txt"
+          cp "$ANDROID_HOME/ndk/$RUNTIME_NDK/NOTICE" "$OUT/toolchain/NDK-runtime-NOTICE"
+          cp android/kiwix/NOTICE.md "$OUT/"
+          mkdir -p dist
+          tar -czf dist/Last-Light-Kiwix-corresponding-source.tar.gz -C "$OUT" .
+          test -s dist/Last-Light-Kiwix-corresponding-source.tar.gz
+      - name: Build signed Kiwix package and verify certificate
+        id: apk
+        env:
+          LL_ANDROID_SIGNING_BUNDLE: ${{ secrets.LL_ANDROID_SIGNING_BUNDLE }}
+        run: bash android/build-preview.sh
+      - name: Retain build for review with corresponding source
+        uses: actions/upload-artifact@v4
+        with:
+          name: Last-Light-Kiwix-review-personal
+          path: |
+            dist/Last-Light-Preview.apk
+            dist/Last-Light-Kiwix-corresponding-source.tar.gz
+            android-build/signature.txt
+            android-build/permissions.txt
+          if-no-files-found: error
