@@ -71,6 +71,13 @@
     #native-resources-grid .pdf-card {min-width:0;max-width:100%;overflow-wrap:anywhere;}
     #native-resources-grid .pdf-card-actions {flex-wrap:wrap;min-width:0;}
     #native-resources-grid .pdf-open-btn {min-width:0;white-space:normal;}
+    #personal-library-section{border:1px solid var(--border);border-radius:8px;padding:.8rem;margin:1.5rem 0;min-width:0;}
+    #personal-library-section > summary{cursor:pointer;color:var(--amber);font-weight:700;padding:.4rem 0;}
+    #personal-library-count{font-weight:400;color:var(--text-2);font-size:.84em;margin-left:.4rem;}
+    #personal-pdf-search{width:100%;box-sizing:border-box;background:var(--bg-1);color:var(--text-1);border:1px solid var(--border-hi);border-radius:6px;padding:.65rem;font:inherit;}
+    #native-resources-grid [hidden],#personal-show-more[hidden]{display:none!important;}
+    #native-resources-grid .pdf-card{padding:.65rem .8rem;}
+    #native-resources-grid .pdf-card-desc:empty,#native-resources-grid .pdf-card-meta:empty{display:none;}
     .pdf-card-title { font-family: var(--font-display); font-weight: 600; color: var(--amber); font-size: 0.92em; line-height: 1.3; }
     .pdf-card-author { color: var(--text-2); font-size: 0.78em; }
     .pdf-card-desc { color: var(--text-1); font-size: 0.82em; line-height: 1.5; flex: 1; }
@@ -177,8 +184,10 @@
     </div>
 
     <!-- ── PERSONAL LIBRARY ──────────────────────────────── -->
-    <div class="pdf-section-header" style="margin-top:2rem;">
-      📚 My Library
+    <details id="personal-library-section" open>
+    <summary>📚 My Library <span id="personal-library-count"></span></summary>
+    <div class="pdf-section-header" style="margin-top:.75rem;">
+      Manage resources
       <div style="margin-left:auto;display:flex;gap:0.5rem;">
         <button class="btn btn-sm" onclick="openAddModal()" style="font-size:0.75rem;padding:0.25rem 0.75rem;">+ Add Resource</button>
         <button class="btn btn-sm" onclick="Librarian.exportLibrary()" style="font-size:0.75rem;padding:0.25rem 0.75rem;" title="Export as JSON">Export</button>
@@ -195,13 +204,20 @@
       <p style="color:var(--text-2);font-size:.85em;">Add personal reference PDFs from local storage. Original files are not copied or deleted.</p>
       
       <p id="native-resources-status" role="status" style="font-size:.82em;color:var(--text-2);"></p>
+      <label for="personal-pdf-search" style="font-size:.85em;color:var(--text-2);">Find a linked PDF</label>
+      <input id="personal-pdf-search" type="search" placeholder="Search title, author or tags…" autocomplete="off">
+      <label style="display:block;margin:.65rem 0;font-size:.85em;color:var(--text-2);"><input type="checkbox" id="personal-show-originals"> Include original collection (manage links)</label>
+      <p id="personal-pdf-results" role="status" style="font-size:.8em;color:var(--text-2);"></p>
       <div id="native-resources-grid" class="pdf-grid"></div>
+      <button type="button" class="btn btn-sm" id="personal-show-more" hidden>Show more PDFs</button>
     </div>
     <div id="my-library-grid" class="pdf-grid">
       <div id="lib-empty-msg" style="color:var(--text-3);font-size:0.85em;padding:1rem 0;grid-column:1/-1;">
         No entries yet. Click <strong style="color:var(--amber)">+ Add Resource</strong> to build your library.
       </div>
     </div>
+
+    </details>
 
     <!-- ── BUNKER BOT KNOWLEDGE BASE ───────────────────────────── -->
     <div class="pdf-section-header" style="margin-top:1.5rem;">
@@ -1816,6 +1832,7 @@
       const grid   = document.getElementById('my-library-grid');
       const emptyMsg = document.getElementById('lib-empty-msg');
       const entries = Librarian.loadEntries();
+      updatePersonalCount();
 
       // Remove existing entry cards (keep empty msg node)
       grid.querySelectorAll('.my-lib-card').forEach(c => c.remove());
@@ -1852,6 +1869,28 @@
     // ── Modal ─────────────────────────────────────────────
     const isNativeLibrary=location.hostname==='last-light.reference.local';
     let linkedResources=[];
+    let personalLimit=12;
+    function originalFilenameSet(){return new Set((window.LIBRARY_PDFS||[]).map(b=>b.file.toLowerCase()));}
+    function isOriginalResource(item){return originalFilenameSet().has(String(item.name||"").toLowerCase());}
+    function updatePersonalCount(){
+      const extras=linkedResources.filter(item=>!isOriginalResource(item)).length;
+      const entries=Librarian.loadEntries().length;
+      document.getElementById("personal-library-count").textContent=isNativeLibrary?`${extras} personal PDFs${entries?` · ${entries} other resources`:""}`:`${entries} resources`;
+    }
+    function filterPersonalPdfs(reset=false){
+      if(reset)personalLimit=12;
+      const query=document.getElementById("personal-pdf-search").value.trim().toLowerCase();
+      const showOriginals=document.getElementById("personal-show-originals").checked;
+      let matches=0,shown=0;
+      for(const card of document.querySelectorAll("#native-resources-grid .pdf-card")){
+        const match=(showOriginals||card.dataset.original!=="1")&&(!query||card.dataset.search.includes(query));
+        if(match)matches++;
+        card.hidden=!match||shown>=personalLimit;
+        if(!card.hidden)shown++;
+      }
+      document.getElementById("personal-pdf-results").textContent=matches?`Showing ${shown} of ${matches} matching PDFs`:"No matching PDFs";
+      document.getElementById("personal-show-more").hidden=shown>=matches;
+    }
     function nativeMeta(id){try{return JSON.parse(localStorage.getItem('ll-native-meta:'+id)||'{}')||{};}catch{return {};}}
     let originalShelf=null, originalAvailabilityKnown=false;
     function renderOriginalCollection(){
@@ -1902,6 +1941,8 @@
         for(const item of linkedResources){
           const meta=nativeMeta(item.id),card=document.createElement('div');card.className='pdf-card';const catalogueBook=(window.LIBRARY_PDFS||[]).find(b=>b.file.toLowerCase()===item.name.toLowerCase());
           const name=document.createElement('div');name.className='pdf-card-title';name.textContent=meta.title||(catalogueBook&&catalogueBook.title)||item.name.replace(/\.pdf$/i,'').replace(/_/g,' ');
+          card.dataset.original=isOriginalResource(item)?'1':'0';
+          card.dataset.search=[name.textContent,item.name,meta.author,meta.tags,meta.desc].filter(Boolean).join(' ').toLowerCase();
           const info=document.createElement('div');info.className='pdf-card-author';info.textContent=(meta.author?meta.author+' · ':'')+(item.available===false?'Original unavailable — reselect file':'Linked original PDF')+(item.size>=0?' · '+(item.size/1048576).toFixed(1)+' MB':'');
           const desc=document.createElement('div');desc.className='pdf-card-desc';desc.textContent=meta.desc||'';
           const tags=document.createElement('div');tags.className='pdf-card-meta';for(const tag of (meta.tags||'').split(',').map(x=>x.trim()).filter(Boolean)){const badge=document.createElement('span');badge.className='pdf-badge';badge.textContent=tag;tags.append(badge);}
@@ -1912,8 +1953,8 @@
           remove.onclick=()=>{if(confirm('Remove this library link? Your original file will not be deleted.'))location.href='/native/unlink/'+encodeURIComponent(item.id);};
           if(item.available!==false)actions.append(read);actions.append(edit,remove);card.append(name,info,desc,tags,actions);grid.append(card);
         }
-        status.textContent=(message?message+' ':'')+linkedResources.length+' linked '+(linkedResources.length===1?'PDF':'PDFs')+'. No copies created.';
-        syncEmpty();
+        status.textContent=(message?message+' ':'')+linkedResources.length+' linked '+(linkedResources.length===1?'PDF':'PDFs')+' total, including the original collection. No copies created.';
+        updatePersonalCount();filterPersonalPdfs();syncEmpty();
       }catch(e){originalAvailabilityKnown=false;document.getElementById('native-collection-count').textContent='Unable to check linked books. Open the library again or relink the folder.';status.textContent='Unable to load linked resources: '+e.message;}
     }
     function fillLinkedResource(item,meta={}){
@@ -1924,6 +1965,10 @@
       for(const field of ['author','desc','tags','notes'])if(meta[field])document.getElementById('modal-'+field+'-input').value=meta[field];
     }
     if(isNativeLibrary){
+      document.getElementById('personal-library-section').open=false;
+      document.getElementById('personal-pdf-search').addEventListener('input',()=>filterPersonalPdfs(true));
+      document.getElementById('personal-show-originals').addEventListener('change',()=>filterPersonalPdfs(true));
+      document.getElementById('personal-show-more').addEventListener('click',()=>{personalLimit+=12;filterPersonalPdfs();});
       document.getElementById('native-resource-picker').hidden=false;
       document.getElementById('native-resources-panel').hidden=false;
       document.getElementById('native-original-panel').hidden=false;
@@ -1937,6 +1982,7 @@
         refreshNative('File linked. Save to keep the resource details.');
       });
       window.addEventListener('ll-native-resources',event=>{document.getElementById('native-selected-name').textContent=event.detail||'';refreshNative(event.detail);});
+      if(location.hash==='#native-resources-panel')document.getElementById('personal-library-section').open=true;
       refreshNative();
     }
     function openAddModal(entry) {

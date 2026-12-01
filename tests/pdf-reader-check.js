@@ -78,12 +78,27 @@ function sample(padding=0){
  },{encoded:fixture.toString('base64'),id});
  await nativeContext.route('https://last-light.reference.local/**',async route=>{
   const url=new URL(route.request().url());
+  if(url.pathname==='/native/resources.json')return route.fulfill({contentType:'application/json',body:JSON.stringify(await libraryFixtures())});
   if(url.pathname.startsWith('/native/'))return route.abort();
   const p=path.join(process.cwd(),url.pathname);
   if(!fs.existsSync(p)||!fs.statSync(p).isFile())return route.fulfill({status:404,body:'Missing'});
-  const type=p.endsWith('.mjs')?'application/javascript':p.endsWith('.html')?'text/html':p.endsWith('.css')?'text/css':'application/octet-stream';
+  const type=/\.m?js$/.test(p)?'application/javascript':p.endsWith('.html')?'text/html':p.endsWith('.css')?'text/css':'application/octet-stream';
   return route.fulfill({status:200,contentType:type,body:fs.readFileSync(p)});
  });
+ const vm=require('node:vm');
+ function libraryFixtures(){const sandbox={window:{}};vm.runInNewContext(fs.readFileSync('assets/js/library-data.js','utf8'),sandbox);const original=sandbox.window.LIBRARY_PDFS[0];return [{id,name:original.file,size:1000,available:true},...Array.from({length:20},(_,i)=>({id:'personal-'+i,name:'Personal reference '+i+'.pdf',size:1000,available:true}))];}
+ const library=await nativeContext.newPage();
+ await library.goto('https://last-light.reference.local/literature.html');
+ await library.waitForFunction(()=>document.querySelector('#personal-library-count').textContent.includes('20 personal PDFs'));
+ assert.equal(await library.locator('#personal-library-section').evaluate(e=>e.open),false);
+ assert(await library.locator('#native-original-shelf .shelf-book').first().isVisible());
+ await library.locator('#personal-library-section > summary').click();
+ assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),12);
+ await library.locator('#personal-show-more').click();assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),20);
+ await library.locator('#personal-pdf-search').fill('Personal reference 19');assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),1);
+ await library.locator('#personal-pdf-search').fill('');await library.locator('#personal-show-originals').check();
+ assert.equal(await library.locator('#native-resources-grid .pdf-card[data-original="1"]:visible').count(),1);
+ await library.close();
  const linked=await nativeContext.newPage();
  await linked.goto('https://last-light.reference.local/pdfs/reader.html?native='+id);
  await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 1 of 2'));

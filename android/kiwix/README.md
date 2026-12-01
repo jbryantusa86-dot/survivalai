@@ -58,3 +58,7 @@ The upstream 33-title catalogue was inherited from the desktop Standard package 
 ## 0.5.8 Restore original reference bookshelf
 
 Restore the upstream bookshelf design on Android as a top-level original reference collection, including all catalogue spines even when no local books are linked. Mark availability from native PDF links, provide shelf/list views, open linked books in the existing reader in the same WebView, and provide a prominent one-time original folder linking action. The original Standard archive remains a separate upstream download; PDFs are not bundled into the APK. No changes to Kiwix, signing, native storage, PDF transport or AI. Device verification remains required.
+
+## 0.5.9 Compact personal library
+
+Android My Library starts collapsed, displays the personal PDF count, and expands on demand. Original catalogue filenames remain available from their original shelf; their duplicate management cards are filtered out by default but can be revealed with Include original collection. Search titles, filenames, author, tags and descriptions; show 12 matching cards at a time with Show more. No linked files or metadata are changed. Web layout remains expanded by default. Preserve Kiwix, original/curated shelves, 3D illustrations, PDF reader and signing. Next phase: audit the full guide for US localization, redundancy and disabled features before broader edits. Device verification required.
