@@ -81,6 +81,17 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/last-light-kiwix"
           kiwix-build --working-dir "$RUNNER_TEMP/last-light-kiwix" --config android_arm64 --make-release --fast-clone --hide-progress --dont-install-packages --assume-packages-installed -v libzim
+      - name: Apply Android SAF descriptor patch and rebuild libzim
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="$RUNNER_TEMP/last-light-kiwix/SOURCE/libzim_release"
+          BUILD="$RUNNER_TEMP/last-light-kiwix/BUILD_android_arm64/libzim-9.8.2"
+          python3 android/kiwix/patch-saf-descriptors.py "$SRC"
+          meson compile -C "$BUILD"
+          meson install -C "$BUILD" --no-rebuild
+          git -C "$SRC" diff --check
+          git -C "$SRC" diff --stat
       - name: Check native archive API and Android linkage
         shell: bash
         run: |

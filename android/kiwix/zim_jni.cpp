@@ -38,7 +38,7 @@ std::string path(JNIEnv* e,jbyteArray a) {
 extern "C" JNIEXPORT jlong JNICALL Java_com_lastlight_fieldreference_ZimArchive_open(JNIEnv* env,jclass,jint fd,jlong offset,jlong length){
     try{
         if(fd<0||offset<0||length<=0)throw std::runtime_error("Choose a locally stored, seekable ZIM file");
-        // libzim's documented fd constructor does not take ownership of the caller's fd.
+        // Patched libzim owns a CLOEXEC duplicate; the caller closes the original fd.
         return reinterpret_cast<jlong>(new zim::Archive(fd,offset,length));
     }catch(const std::exception& e){fail(env,e);return 0;}
 }

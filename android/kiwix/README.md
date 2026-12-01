@@ -26,3 +26,7 @@ Native per-book indexed search uses libzim Searcher when an embedded full-text i
 ## Signed native package review gate
 
 Build a fresh pinned dependency tree with its corresponding sources, compile the JNI adapter with NDK r28, package the r28 C++ shared runtime with libzim, check all ARM64 ELF LOAD alignment and NEEDED dependencies, preserve extracted native library packaging, sign only with the existing owner credential, and retain the signed APK together with the source archive for review. Existing PDF assets, package ID and storage remain unchanged. Cross-NDK runtime compatibility, 16 KiB memory behavior, archive content navigation and indexed search still require device tests. This is an ARM64-only preview; no public release is claimed.
+
+## 0.5.1 Android SAF fix
+
+Device test of 0.5.0 reached the library but adding a ZIM returned `Error opening file: /dev/fd/239: Permission denied`. libzim 9.8.2 FilePart reopened the descriptor path. The Android-specific source patch now duplicates the already-authorized descriptor with F_DUPFD_CLOEXEC, stores the owned duplicate's internal direct-access path, and duplicates that held descriptor when opening Xapian indexes. The Java caller can close the original descriptor. No storage permissions or file copies are added. Archive lifetime and index operations remain serialized by the existing lock. The workflow recompiles libzim after the exact-anchor patch and includes patched corresponding source. Compile and device verification remain pending.
