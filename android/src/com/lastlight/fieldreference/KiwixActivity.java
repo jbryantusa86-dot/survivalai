@@ -10,6 +10,8 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.provider.DocumentsContract;
+import android.content.ClipData;
 import android.webkit.*;
 import android.widget.*;
 import android.view.View;
@@ -20,7 +22,8 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public final class KiwixActivity extends Activity {
-    private static final int PICK_ZIM=73;
+    private static final int PICK_ZIM=73, PICK_FOLDER=74;
+    private static final int MAX_SCAN_DOCUMENTS=500;
     private static final int BG=0xff101a14, GOLD=0xffc9a94e, FG=0xffeee9dc;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Object archiveLock=new Object();
@@ -60,7 +63,11 @@ public final class KiwixActivity extends Activity {
         if(viewer!=null){viewer.stopLoading();viewer.destroy();viewer=null;}
         synchronized(archiveLock){releaseLocked();}
         shell("Kiwix Library");
-        bar.addView(button("+ Add ZIM",this::pick));bar.addView(button("Back",this::finish));
+        bar.addView(button("Back",this::finish));
+        LinearLayout add=new LinearLayout(this);
+        add.addView(button("+ Add Books",this::pick),new LinearLayout.LayoutParams(0,-2,1));
+        add.addView(button("Scan Folder",this::pickFolder),new LinearLayout.LayoutParams(0,-2,1));
+        root.addView(add);
         ScrollView sc=new ScrollView(this);list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         if(!ZimArchive.AVAILABLE){tell("Native Kiwix engine not included in this build.");return;}
         refresh();
@@ -70,21 +77,33 @@ public final class KiwixActivity extends Activity {
     }
     private void refresh(){
         list.removeAllViews();
-        ArrayList<String> ids=new ArrayList<>(books.getAll().keySet());Collections.sort(ids,Comparator.comparing(id->{JSONObject r=record(id);return r==null?"":r.optString("name").toLowerCase(Locale.ROOT);}));
+        ArrayList<String> ids=new ArrayList<>(books.getAll().keySet());Collections.sort(ids,Comparator.comparing(id->{JSONObject r=record(id);return r==null?"":bookTitle(r).toLowerCase(Locale.ROOT);}));
         int count=0;
         for(String id:ids){
             JSONObject r=record(id);if(r==null)continue;count++;
             LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);row.setPadding(dp(8),dp(8),dp(8),dp(8));row.setBackgroundColor(0xff19271d);
-            TextView title=label(r.optString("name","Archive"),16);row.addView(title);
-            row.addView(label(String.format(Locale.US,"Original ZIM · %.2f GB",r.optLong("size")/1000000000.0),12));
-            LinearLayout actions=new LinearLayout(this);actions.addView(button("Read",()->openBook(id)));actions.addView(button("Remove",()->remove(id)));row.addView(actions);
+            TextView title=label(bookTitle(r),18);title.setTypeface(null,android.graphics.Typeface.BOLD);row.addView(title);
+            title.setOnClickListener(view->openBook(id));
+            long size=r.optLong("size");
+            row.addView(label((size>=1000000000L?String.format(Locale.US,"%.2f GB",size/1000000000.0):String.format(Locale.US,"%.1f MB",size/1000000.0))+" · Linked original",12));
+            LinearLayout actions=new LinearLayout(this);actions.addView(button(positions.contains(id)?"Continue Reading":"Read",()->openBook(id)));actions.addView(button("Remove",()->remove(id)));row.addView(actions);
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(dp(8),dp(5),dp(8),dp(5));list.addView(row,p);
         }
-        tell(count==0?"Add a local .zim file to begin.":"Linked books: "+count+" · No copies created");
+        tell(count==0?"Add ZIM books or scan a folder to get started.":"Linked books: "+count+" · No copies created");
+    }
+    private String bookTitle(JSONObject r){
+        String title=r.optString("title","").trim();
+        return title.isEmpty()?r.optString("name","Archive").replaceFirst("(?i)\\.zim$",""):title;
+    }
+    private void pickFolder(){
+        if(loading||!ZimArchive.AVAILABLE)return;
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try{startActivityForResult(i,PICK_FOLDER);}catch(Exception e){tell("Folder picker unavailable");}
     }
     private void pick(){
         if(loading||!ZimArchive.AVAILABLE)return;
-        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try{startActivityForResult(i,PICK_ZIM);}catch(Exception e){tell("File picker unavailable");}
     }
@@ -96,39 +115,88 @@ public final class KiwixActivity extends Activity {
     }
     private static final class Opened {
         final long h, size;
-        final String main;
-        Opened(long h,long size,String main){this.h=h;this.size=size;this.main=main;}
+        final String main, title;
+        Opened(long h,long size,String main,String title){this.h=h;this.size=size;this.main=main;this.title=title;}
     }
     private Opened inspect(Uri uri)throws IOException{
         try(AssetFileDescriptor fd=getContentResolver().openAssetFileDescriptor(uri,"r")){
             if(fd==null||fd.getLength()<=0)throw new IOException("File is not locally accessible or has unknown length");
             long h=ZimArchive.open(fd.getParcelFileDescriptor().getFd(),fd.getStartOffset(),fd.getLength());
             if(h==0)throw new IOException("Could not open ZIM");
-            try{return new Opened(h,fd.getLength(),ZimArchive.decode(ZimArchive.main(h)));}
+            try{return new Opened(h,fd.getLength(),ZimArchive.decode(ZimArchive.main(h)),ZimArchive.decode(ZimArchive.title(h)));}
             catch(Exception e){ZimArchive.close(h);throw new IOException("Cannot read archive main article",e);}
         }
     }
+    private String identity(Uri uri){
+        try{return uri.getAuthority()+":"+DocumentsContract.getDocumentId(uri);}
+        catch(Exception e){return uri.toString();}
+    }
+    private String existingId(Uri uri){
+        String keyIdentity=identity(uri);
+        for(String key:books.getAll().keySet()){
+            JSONObject r=record(key);
+            if(r!=null&&keyIdentity.equals(identity(Uri.parse(r.optString("uri")))))return key;
+        }
+        return null;
+    }
+    private boolean link(Uri uri,Uri tree,boolean skipKnown)throws Exception{
+        if(!"content".equals(uri.getScheme()))throw new IOException("Choose a local file");
+        String name=displayName(uri);
+        if(!name.toLowerCase(Locale.ROOT).endsWith(".zim"))throw new IOException("Choose a complete .zim file");
+        String id=existingId(uri);
+        boolean fresh=id==null;
+        if(!fresh&&skipKnown)return false;
+        Opened o=inspect(uri);
+        ZimArchive.close(o.h);
+        if(tree==null)getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if(id==null)id=UUID.randomUUID().toString();
+        JSONObject r=new JSONObject();
+        r.put("uri",uri.toString());r.put("name",name);r.put("size",o.size);
+        if(!o.title.trim().isEmpty())r.put("title",o.title.trim());
+        if(tree!=null)r.put("tree",tree.toString());
+        if(!books.edit().putString(id,r.toString()).commit())throw new IOException("Could not save library");
+        return fresh;
+    }
     @Override protected void onActivityResult(int req,int result,Intent data){
         super.onActivityResult(req,result,data);
-        if(req!=PICK_ZIM||result!=RESULT_OK||data==null||data.getData()==null||loading)return;
-        Uri uri=data.getData();if(!"content".equals(uri.getScheme())){tell("Choose a local file");return;}
-        String name=displayName(uri);
-        if(!name.toLowerCase(Locale.ROOT).endsWith(".zim")){tell("Choose a complete .zim file (split files are not supported yet).");return;}
-        loading=true;tell("Checking archive…");
+        if((req!=PICK_ZIM&&req!=PICK_FOLDER)||result!=RESULT_OK||data==null||loading)return;
+        final Uri folder=req==PICK_FOLDER?data.getData():null;
+        final ArrayList<Uri> files=new ArrayList<>();
+        if(req==PICK_ZIM){
+            ClipData clip=data.getClipData();
+            if(clip!=null){for(int n=0;n<clip.getItemCount()&&n<MAX_SCAN_DOCUMENTS;n++)files.add(clip.getItemAt(n).getUri());}
+            else if(data.getData()!=null)files.add(data.getData());
+        }
+        if(folder==null&&files.isEmpty())return;
+        loading=true;tell(folder==null?"Checking books…":"Scanning selected folder…");
         worker.execute(()->{
-            String message;
+            int added=0,known=0,failed=0;String error="";
+            boolean limited=false;
             try{
-                // Test the archive before keeping a permission or library entry.
-                Opened opened=inspect(uri);ZimArchive.close(opened.h);
-                String id=null;
-                for(String key:books.getAll().keySet()){JSONObject r=record(key);if(r!=null&&uri.toString().equals(r.optString("uri"))){id=key;break;}}
-                if(id==null)id=UUID.randomUUID().toString();
-                getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                JSONObject r=new JSONObject();r.put("uri",uri.toString());r.put("name",name);r.put("size",opened.size);
-                if(!books.edit().putString(id,r.toString()).commit())throw new IOException("Could not save library");
-                message="Book linked. Original file unchanged.";
-            }catch(Exception e){message="Cannot add ZIM: "+(e.getMessage()==null?"archive error":e.getMessage());}
-            String msg=message;runOnUiThread(()->{if(closed)return;loading=false;refresh();tell(msg);});
+                if(folder!=null){
+                    getContentResolver().takePersistableUriPermission(folder,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    String rootId=DocumentsContract.getTreeDocumentId(folder);
+                    Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(folder,rootId);
+                    String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+                    try(Cursor c=getContentResolver().query(children,columns,null,null,null)){
+                        if(c==null)throw new IOException("Cannot list selected folder");
+                        int seen=0;
+                        while(c.moveToNext()){
+                            if(seen++>=MAX_SCAN_DOCUMENTS){limited=true;break;}
+                            String name=c.getString(1),mime=c.getString(2);
+                            if(name!=null&&name.toLowerCase(Locale.ROOT).endsWith(".zim")&&!DocumentsContract.Document.MIME_TYPE_DIR.equals(mime))
+                                files.add(DocumentsContract.buildDocumentUriUsingTree(folder,c.getString(0)));
+                        }
+                    }
+                }
+                for(Uri uri:files){
+                    if(closed)break;
+                    try{if(link(uri,folder,folder!=null))added++;else known++;}
+                    catch(Exception e){failed++;if(error.isEmpty())error=e.getMessage()==null?"Archive unavailable":e.getMessage();}
+                }
+            }catch(Exception e){failed++;error=e.getMessage()==null?"Folder unavailable":e.getMessage();}
+            final String msg=added+" added · "+known+" already linked"+(failed>0?" · "+failed+" failed: "+error:"")+(limited?" · Folder scan limited to 500 entries":"")+(files.isEmpty()&&failed==0?" · No ZIM files found":"");
+            runOnUiThread(()->{if(closed)return;loading=false;refresh();tell(msg);});
         });
     }
     private void remove(String id){
@@ -138,7 +206,8 @@ public final class KiwixActivity extends Activity {
                 JSONObject r=record(id);if(r==null)return;
                 if(books.edit().remove(id).commit()){
                     positions.edit().remove(id).apply();
-                    try{getContentResolver().releasePersistableUriPermission(Uri.parse(r.optString("uri")),Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+                    // A tree permission can serve several books; do not release it when removing one link.
+                    if(!r.has("tree"))try{getContentResolver().releasePersistableUriPermission(Uri.parse(r.optString("uri")),Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
                 }
                 refresh();
             }).show();
@@ -156,7 +225,8 @@ public final class KiwixActivity extends Activity {
                 String start=o.main, saved=positions.getString(id,"");
                 if(!saved.isEmpty()){try{start=ZimArchive.decode(ZimArchive.canonical(o.h,ZimArchive.encode(saved)));}catch(Exception ignored){}}
                 synchronized(archiveLock){if(closed){ZimArchive.close(o.h);return;}releaseLocked();handle=o.h;currentId=id;host="zim-"+id+".reference.local";}
-                String initial=start;runOnUiThread(()->{if(closed)return;loading=false;showReader(r.optString("name"),initial);});
+                if(!o.title.trim().isEmpty()&&!o.title.equals(r.optString("title"))){r.put("title",o.title.trim());books.edit().putString(id,r.toString()).apply();}
+                String initial=start;runOnUiThread(()->{if(closed)return;loading=false;showReader(bookTitle(r),initial);});
             }catch(Exception e){String msg=e.getMessage();runOnUiThread(()->{if(closed)return;loading=false;tell("Unable to open ZIM: "+msg);});}
         });
     }

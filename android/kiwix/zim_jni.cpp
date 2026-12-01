@@ -114,3 +114,11 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_com_lastlight_fieldreference_ZimA
         return out;
     }catch(const std::exception& e){fail(env,e);return nullptr;}
 }
+
+extern "C" JNIEXPORT jbyteArray JNICALL Java_com_lastlight_fieldreference_ZimArchive_title(JNIEnv* env,jclass,jlong h){
+    try{
+        auto title=archive(h).getMetadata("Title");
+        if(title.size()>4096)return bytes(env,std::string());
+        return bytes(env,title);
+    }catch(const std::exception&){return bytes(env,std::string());}
+}

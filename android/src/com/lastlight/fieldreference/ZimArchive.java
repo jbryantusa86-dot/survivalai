@@ -15,6 +15,7 @@ final class ZimArchive {
     static native long open(int fd,long offset,long size) throws IOException;
     static native void close(long handle);
     static native byte[] main(long handle) throws IOException;
+    static native byte[] title(long handle);
     static native byte[] canonical(long handle,byte[] path) throws IOException;
     // MIME type and complete entry bytes, capped by the native implementation.
     static native byte[][] read(long handle,byte[] path) throws IOException;
