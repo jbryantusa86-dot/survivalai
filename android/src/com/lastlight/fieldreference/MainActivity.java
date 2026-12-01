@@ -212,6 +212,7 @@ public final class MainActivity extends Activity {
      if(req.isForMainFrame()&&"/native/reader-fullscreen/on".equals(path)){readerFullscreen(true);return true;}
      if(req.isForMainFrame()&&"/native/reader-fullscreen/off".equals(path)){readerFullscreen(false);return true;}
      if(req.isForMainFrame()&&readerFullscreen)readerFullscreen(false);
+     if(req.isForMainFrame()&&"/native/kiwix-library".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class));return true;}
      if(req.isForMainFrame()&&"/native/add-pdfs".equals(path)){pickResources(false);return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/unlink/")){unlinkResource(path.substring("/native/unlink/".length()));return true;}
      return false;

@@ -2,7 +2,7 @@ name: Native Kiwix feasibility
 on:
   push:
     branches: [native-kiwix-development]
-    paths: ['android/kiwix/**', '.github/workflows/kiwix-native-check.yml']
+    paths: ['android/**', 'expansion.html', '.github/workflows/kiwix-native-check.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,6 +17,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -49,6 +53,12 @@ jobs:
             "$MANAGER" --sdk_root="$SDK" --install "ndk;$NDK_VERSION"
           fi
           test -f "$SDK/ndk/$NDK_VERSION/build/cmake/android.toolchain.cmake"
+          if [[ ! -f "$SDK/platforms/android-34/android.jar" ]]; then
+            set +o pipefail
+            yes | "$MANAGER" --sdk_root="$SDK" --licenses
+            set -o pipefail
+            "$MANAGER" --sdk_root="$SDK" --install "platforms;android-34"
+          fi
       - name: Set up pinned native toolchain
         shell: bash
         run: |
@@ -82,4 +92,11 @@ jobs:
             -DZIM_INCLUDE="$PREFIX/include" -DZIM_LIBRARY="$LIB"
           cmake --build "$RUNNER_TEMP/last-light-kiwix-probe"
           "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h -l -d "$RUNNER_TEMP/last-light-kiwix-probe/liblastlight_zim_probe.so"
-          echo "Native API compile check only; not an APK or physical-device test."
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h -l -d "$RUNNER_TEMP/last-light-kiwix-probe/liblastlight_zim.so"
+      - name: Compile dedicated Android Kiwix activity and existing PDF app
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/last-light-java"
+          javac -source 8 -target 8 -classpath "$ANDROID_HOME/platforms/android-34/android.jar" -d "$RUNNER_TEMP/last-light-java" $(find android/src -name '*.java')
+          echo "Native JNI and Java compilation only. No APK published."

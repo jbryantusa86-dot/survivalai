@@ -44,18 +44,16 @@ PYKEY
   ALIAS=lastlight
   SIGNING_MODE=personal
 else
-  rm -f "$KEY_FILE"
-  export APK_SIGN_PASS="$(openssl rand -hex 24)"
-  keytool -genkeypair -keystore "$KEY_FILE" -storetype PKCS12 -storepass:env APK_SIGN_PASS -keypass:env APK_SIGN_PASS -alias preview -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Last Light temporary preview"
-  ALIAS=preview
-  SIGNING_MODE=temporary
+  echo "Personal signing secret missing; refusing to produce an incompatible APK." >&2
+  exit 1
+
 fi
 "$BT/apksigner" sign --ks "$KEY_FILE" --ks-type PKCS12 --ks-key-alias "$ALIAS" --ks-pass env:APK_SIGN_PASS --key-pass env:APK_SIGN_PASS --out dist/Last-Light-Preview.apk android-build/aligned.apk
 unset APK_SIGN_PASS
 rm -f "$KEY_FILE"
 "$BT/apksigner" verify --verbose --print-certs dist/Last-Light-Preview.apk | tee android-build/signature.txt
 if [[ "$SIGNING_MODE" == personal ]]; then
-  grep -Fxq 'Signer #1 certificate SHA-256 digest: 6738e84d3c625eb859313ba307532de2a59ae4829977e7877e846778452989f2' android-build/signature.txt || { echo 'Personal signing certificate mismatch'; exit 1; }
+  grep -Fxq 'Signer #1 certificate SHA-256 digest: 928f0c6da03355c2651e0da9e9c9114b960a04e3e6ea9d6448092dd47d588247' android-build/signature.txt || { echo 'Personal signing certificate mismatch'; exit 1; }
 fi
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   echo "signing_mode=$SIGNING_MODE" >> "$GITHUB_OUTPUT"

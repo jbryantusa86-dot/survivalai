@@ -7,3 +7,8 @@ add_library(lastlight_zim_probe SHARED archive_probe.cpp)
 target_compile_features(lastlight_zim_probe PRIVATE cxx_std_17)
 target_include_directories(lastlight_zim_probe PRIVATE "${ZIM_INCLUDE}")
 target_link_libraries(lastlight_zim_probe PRIVATE "${ZIM_LIBRARY}")
+
+add_library(lastlight_zim SHARED zim_jni.cpp)
+target_compile_features(lastlight_zim PRIVATE cxx_std_17)
+target_include_directories(lastlight_zim PRIVATE "${ZIM_INCLUDE}")
+target_link_libraries(lastlight_zim PRIVATE "${ZIM_LIBRARY}")

@@ -323,6 +323,12 @@ document.getElementById('maps').innerHTML=MAPS.map(card).join('');
   });
 })();
 </script>
+<script>
+if(location.hostname==='last-light.reference.local'){
+ const a=document.createElement('a');a.href='/native/kiwix-library';a.textContent='Open My Kiwix Library';a.style.cssText='display:block;text-align:center;margin:1rem 0;padding:.85rem;border:1px solid var(--amber);border-radius:8px;color:var(--amber-light);font-weight:700';
+ const main=document.querySelector('main')||document.body;main.prepend(a);
+}
+</script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>

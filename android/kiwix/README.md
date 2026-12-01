@@ -14,3 +14,7 @@ This branch is isolated from the device-confirmed PDF baseline and does not publ
 - Only merge into offline-library-development after regression checks and device confirmation. Windows remains later, and AI stays last.
 
 The first check deliberately does not claim a usable reader, native SAF compatibility, or distribution readiness.
+
+## Native reader development milestone
+
+This branch now incorporates the device-confirmed signed v0.4.4 baseline and adds a new dedicated Android Kiwix activity with persistent SAF grants, original file metadata, a one-archive-at-a-time native handle, canonical navigation and saved article positions. The existing Expansion Library links to it in the native Android app. The article WebView is separate from MainActivity, has no JavaScript interface, disables JavaScript and local content/file access, and serves only whitelisted content types from the active archive. No PDF reader modifications. The JNI adapter uses the libzim 9.8.2 fd/offset/length constructor; per upstream documentation the caller closes the original descriptor. Java and JNI compilation checks are not an installable APK, nor evidence of physical-device SAF behavior. Initial scope is complete single-piece .zim files, HTML/text/images/styles/fonts, entries up to 32 MiB; search, scripted articles, audio/video, split ZIM, full-screen polish, and robust provider/16 KiB page tests are later work. Distribution and dependency-license/source compliance remain explicit gates. The working signed PDF version is preserved on baseline-v0.4.4.
