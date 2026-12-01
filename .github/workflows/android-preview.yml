@@ -53,8 +53,11 @@ jobs:
           test -f "$SDK/platforms/android-34/android.jar"
           test -x "$SDK/build-tools/34.0.0/aapt2"
       - name: Build and verify offline preview
+        id: apk
+        env:
+          LL_ANDROID_SIGNING_BUNDLE: ${{ secrets.LL_ANDROID_SIGNING_BUNDLE }}
         run: bash android/build-preview.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Last-Light-Android-Preview
+          name: Last-Light-Android-${{ steps.apk.outputs.signing_mode }}
           path: dist/Last-Light-Preview.apk

@@ -24,10 +24,43 @@ with zipfile.ZipFile('android-build/unsigned.apk','a') as z:
     z.write('android-build/dex/classes.dex','classes.dex',compress_type=zipfile.ZIP_DEFLATED)
 PY
 "$BT/zipalign" -f 4 android-build/unsigned.apk android-build/aligned.apk
-# Preview only. Each CI run generates its own test key. Never use this as a release signing setup.
-keytool -genkeypair -keystore android-build/preview.jks -storepass android -keypass android -alias preview -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Last Light preview"
-"$BT/apksigner" sign --ks android-build/preview.jks --ks-key-alias preview --ks-pass pass:android --key-pass pass:android --out dist/Last-Light-Preview.apk android-build/aligned.apk
-"$BT/apksigner" verify --verbose dist/Last-Light-Preview.apk
+# Never commit or upload a signing key. Only a public certificate fingerprint is pinned.
+umask 077
+KEY_FILE="$(mktemp)"
+trap 'rm -f "$KEY_FILE"' EXIT
+if [[ -n "${LL_ANDROID_SIGNING_BUNDLE:-}" ]]; then
+  APK_SIGN_PASS="$(python3 - "$KEY_FILE" <<'PYKEY'
+import os, sys, json, base64, pathlib
+bundle = json.loads(os.environ['LL_ANDROID_SIGNING_BUNDLE'])
+password = bundle['password']
+if not isinstance(password, str) or len(password) < 16 or any(c in password for c in '\r\n'):
+    raise ValueError('Invalid signing password')
+pathlib.Path(sys.argv[1]).write_bytes(base64.b64decode(bundle['keystore_b64'], validate=True))
+print(password)
+PYKEY
+)"
+  export APK_SIGN_PASS
+  unset LL_ANDROID_SIGNING_BUNDLE
+  ALIAS=lastlight
+  SIGNING_MODE=personal
+else
+  rm -f "$KEY_FILE"
+  export APK_SIGN_PASS="$(openssl rand -hex 24)"
+  keytool -genkeypair -keystore "$KEY_FILE" -storetype PKCS12 -storepass:env APK_SIGN_PASS -keypass:env APK_SIGN_PASS -alias preview -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Last Light temporary preview"
+  ALIAS=preview
+  SIGNING_MODE=temporary
+fi
+"$BT/apksigner" sign --ks "$KEY_FILE" --ks-type PKCS12 --ks-key-alias "$ALIAS" --ks-pass env:APK_SIGN_PASS --key-pass env:APK_SIGN_PASS --out dist/Last-Light-Preview.apk android-build/aligned.apk
+unset APK_SIGN_PASS
+rm -f "$KEY_FILE"
+"$BT/apksigner" verify --verbose --print-certs dist/Last-Light-Preview.apk | tee android-build/signature.txt
+if [[ "$SIGNING_MODE" == personal ]]; then
+  grep -Fxq 'Signer #1 certificate SHA-256 digest: 6738e84d3c625eb859313ba307532de2a59ae4829977e7877e846778452989f2' android-build/signature.txt || { echo 'Personal signing certificate mismatch'; exit 1; }
+fi
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+  echo "signing_mode=$SIGNING_MODE" >> "$GITHUB_OUTPUT"
+fi
+echo "Signing mode: $SIGNING_MODE"
 "$BT/aapt" dump permissions dist/Last-Light-Preview.apk | tee android-build/permissions.txt
 if grep -q 'android.permission.INTERNET' android-build/permissions.txt; then echo 'Unexpected internet permission'; exit 1; fi
 python3 - <<'PY'
