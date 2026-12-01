@@ -31,7 +31,7 @@ public final class KiwixActivity extends Activity {
     private final LinkedHashMap<String,Opened> warmBooks=new LinkedHashMap<>(4,0.75f,true);
     private static final int MAX_WARM_BOOKS=2;
     private LinearLayout readerControls;
-    private FrameLayout readerFrame;
+    private LinearLayout readerFrame;
     private Button restoreControls;
     private boolean fullScreen=false;
     private volatile boolean darkReading=false;
@@ -386,15 +386,24 @@ public final class KiwixActivity extends Activity {
         if(readerControls!=null)readerControls.setVisibility(enable?View.GONE:View.VISIBLE);
         if(restoreControls!=null)restoreControls.setVisibility(enable?View.VISIBLE:View.GONE);
         View decor=getWindow().getDecorView();
-        decor.setSystemUiVisibility(enable?(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY):0);
+        if(android.os.Build.VERSION.SDK_INT>=30){
+            android.view.WindowInsetsController controller=getWindow().getInsetsController();
+            if(controller!=null){
+                controller.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                if(enable)controller.hide(android.view.WindowInsets.Type.systemBars());else controller.show(android.view.WindowInsets.Type.systemBars());
+            }
+        }else decor.setSystemUiVisibility(enable?(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY):0);
+        if(viewer!=null)applyReadingTheme(viewer);
     }
     private static String readingCss(boolean dark){
         String bg=dark?"#14191c":"#ffffff",fg=dark?"#e7e8e9":"#202428";
         String panel=dark?"#242b30":"#f3f5f7",border=dark?"#65717a":"#c7cdd2";
         String link=dark?"#8bbdff":"#0645ad",visited=dark?"#c1a9f5":"#663399";
         // Explicit page colors, including common MediaWiki wrappers. Avoid inversion of photographs or medical diagrams.
-        return "html,body{color-scheme:"+(dark?"dark":"light")+"!important;background:"+bg+"!important;color:"+fg+"!important;}"+
-            "#content,#bodyContent,#mw-content-text,.mw-parser-output,.mw-body,.mw-body-content,main,article{background-color:"+bg+"!important;color:"+fg+"!important;}"+
+        return "html:root,html,body{color-scheme:"+(dark?"dark":"light")+"!important;background:"+bg+"!important;background-image:none!important;color:"+fg+"!important;}"+
+            "html{min-height:100%!important;}body{min-height:100vh!important;}"+
+            ":root{--background-color-base:"+bg+"!important;--background-color-neutral:"+panel+"!important;--color-base:"+fg+"!important;--color-progressive:"+link+"!important;}"+
+            "#content,#bodyContent,#mw-content-text,#mw-page-base,#mw-head-base,.mw-parser-output,.mw-body,.mw-body-content,.mw-page-container,.mw-page-container-inner,.mw-content-container,.mw-content-ltr,.vector-body,.vector-page-container,.vector-body-before-content,main,article{background-color:"+bg+"!important;color:"+fg+"!important;}"+
             "a,a:link,a *{color:"+link+"!important;}a:visited,a:visited *{color:"+visited+"!important;}"+
             "input,textarea,select{background-color:"+panel+"!important;color:"+fg+"!important;border-color:"+border+"!important;}"+
             "h1,h2,h3,h4,h5,h6,p,li,dt,dd{color:"+fg+"!important;}"+
@@ -414,7 +423,9 @@ public final class KiwixActivity extends Activity {
     }
     private void applyReadingTheme(WebView web){
         if(web!=viewer||closed)return;
-        web.setBackgroundColor(darkReading?0xff14191c:Color.WHITE);
+        int pageColor=darkReading?0xff14191c:Color.WHITE;
+        web.setBackgroundColor(pageColor);
+        if(readerFrame!=null)readerFrame.setBackgroundColor(pageColor);
         String script="(function(){var s=document.getElementById('ll-native-reading-theme');if(!s){s=document.createElement('style');s.id='ll-native-reading-theme';}s.textContent="+
             JSONObject.quote(readingCss(darkReading))+";(document.head||document.documentElement).appendChild(s);})()";
         web.evaluateJavascript(script,null);
@@ -441,22 +452,32 @@ public final class KiwixActivity extends Activity {
         });
         menu.show();
     }
+    private Button readerButton(String text,String description,Runnable action){
+        Button b=button(text,action);b.setTextSize(12);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);
+        b.setPadding(dp(3),0,dp(3),0);b.setContentDescription(description);
+        android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xff233329);bg.setCornerRadius(dp(5));bg.setStroke(dp(1),0xff405145);
+        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44c9a94e),bg,null));
+        return b;
+    }
     private void control(String text,String description,Runnable action){
-        Button b=button(text,action);b.setTextSize(12);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(2),0,dp(2),0);b.setContentDescription(description);
-        readerControls.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));
+        Button b=readerButton(text,description,action);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMargins(dp(2),dp(2),dp(2),dp(2));
+        readerControls.addView(b,lp);
     }
     private void showReader(String title,String initial){
         shell(title.replaceFirst("(?i)\\.zim$",""));
-        heading.setTextSize(16);heading.setMaxLines(2);heading.setSingleLine(false);
+        heading.setSingleLine(true);heading.setTextSize(14);heading.setPadding(dp(12),0,dp(12),0);heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        bar.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(32)));
+        heading.setLayoutParams(new LinearLayout.LayoutParams(0,-1,1));
         status.setVisibility(View.GONE);
-        readerControls=new LinearLayout(this);
+        readerControls=new LinearLayout(this);readerControls.setPadding(dp(4),0,dp(4),dp(4));
         control("‹","Previous article",()->{if(!searching&&viewer!=null&&viewer.canGoBack())viewer.goBack();});
         control("Library","Return to library",this::showLibrary);
         control("Home","Book home page",this::goBookHome);
         control("Search","Search this book",this::openSearch);
-        Button more=button("⋮",()->{});more.setTextSize(20);more.setMinWidth(0);more.setMinimumWidth(0);more.setPadding(0,0,0,0);
-        more.setContentDescription("Reading options");more.setOnClickListener(this::readerMenu);
-        readerControls.addView(more,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        Button more=readerButton("⋮","Reading options",()->{});more.setTextSize(20);more.setOnClickListener(this::readerMenu);
+        LinearLayout.LayoutParams moreLp=new LinearLayout.LayoutParams(dp(48),dp(48));moreLp.setMargins(dp(2),dp(2),dp(2),dp(2));readerControls.addView(more,moreLp);
         root.addView(readerControls);
         resetHomeScroll=false;navigationGeneration++;
         viewer=new WebView(new android.view.ContextThemeWrapper(this,android.R.style.Theme_Material_Light_NoActionBar));
@@ -499,11 +520,12 @@ public final class KiwixActivity extends Activity {
             }
         });
         viewer.setDownloadListener((url,agent,disposition,mime,length)->Toast.makeText(this,"Archive downloads are disabled in this preview",Toast.LENGTH_SHORT).show());
-        readerFrame=new FrameLayout(this);
-        readerFrame.addView(viewer,new FrameLayout.LayoutParams(-1,-1));
-        restoreControls=button("Exit full screen",()->setReadingFullScreen(false));restoreControls.setTextSize(12);
-        FrameLayout.LayoutParams restore=new FrameLayout.LayoutParams(-2,dp(48),android.view.Gravity.TOP|android.view.Gravity.END);
-        restore.setMargins(0,dp(4),dp(4),0);readerFrame.addView(restoreControls,restore);restoreControls.setVisibility(View.GONE);
+        readerFrame=new LinearLayout(this);readerFrame.setOrientation(LinearLayout.VERTICAL);
+        readerFrame.setBackgroundColor(darkReading?0xff14191c:Color.WHITE);
+        readerFrame.addView(viewer,new LinearLayout.LayoutParams(-1,0,1));
+        restoreControls=readerButton("Exit full screen","Restore reader navigation",()->setReadingFullScreen(false));
+        // A dedicated footer, never an overlay: it cannot cover an article or link.
+        readerFrame.addView(restoreControls,new LinearLayout.LayoutParams(-1,dp(48)));restoreControls.setVisibility(View.GONE);
         root.addView(readerFrame,new LinearLayout.LayoutParams(-1,0,1));viewer.loadUrl(address(initial).toString());
     }
     @Override public void onBackPressed(){if(searching)return;if(fullScreen){setReadingFullScreen(false);return;}if(viewer!=null){if(viewer.canGoBack())viewer.goBack();else showLibrary();}else super.onBackPressed();}

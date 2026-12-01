@@ -46,3 +46,7 @@ Preserve device-confirmed v0.5.3 at baseline-v0.5.3. Keep at most two native arc
 ## 0.5.5 Theme and Home correction
 
 Device report: WikiMed looked dark in original mode, toggling dark mode made no visible change, and Home did not visibly navigate. Give the isolated reader an explicit light WebView context, disable algorithmic darkening on API 33+, inject the chosen palette into the main HTML response and reapply after navigation or mode selection. Both modes are explicit, with contrasting link colors and no image inversion. Home cancels queued navigation callbacks, reloads the canonical main entry when already there, resets scroll and shows confirmation. Native archive access, offline restrictions, signing, stored books, and PDF reader unchanged. Physical-device testing still required; individual archive inline styles may still vary.
+
+## 0.5.6 Reader polish
+
+Device-confirmed light/dark mode and full-screen rendering retained at baseline-v0.5.5. Explicit page and surrounding reader backgrounds, common MediaWiki wrapper and CSS-variable colors, modern system-bars hide/show on API 30+, a dedicated full-screen exit footer outside article content, compact title bar and matching flat navigation controls with 48dp touch targets. No change to archive serving, native search, persistent links or PDF code. Home behavior retained; dark margins and full-screen layout need physical-device verification. The exit footer intentionally occupies 48dp rather than covering article text.
