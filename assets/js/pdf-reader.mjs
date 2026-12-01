@@ -1,13 +1,18 @@
 import * as pdfjs from '../vendor/pdfjs/pdf.mjs';
+import {listPdfs,readPdf,savePdf,removePdf} from './pdf-library.mjs';
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.mjs', import.meta.url).href;
 const $=id=>document.getElementById(id);
 const controls=['prev','next','page','zoom-out','zoom-in','fit','mark','marks','go-mark','find','find-query'];
 let doc=null, task=null, blobUrl=null, page=1, zoom=1, key='', busy=false, searching=false, stopSearch=false, marks=[];
+let localFile=null,libraryBusy=false;
 const canvas=$('pdf-canvas'), area=$('page-area');
 const status=(s)=>{$('reader-status').textContent=s;};
 function update(){
  for(const id of controls) $(id).disabled=busy||!doc;
- $('pdf-file').disabled=busy||searching;
+ $('pdf-file').disabled=busy||searching||libraryBusy;
+ $('save-copy').disabled=busy||searching||libraryBusy||!doc||!localFile;
+ $('protect-storage').disabled=libraryBusy;
+ for(const b of $('personal-list').querySelectorAll('button'))b.disabled=busy||searching||libraryBusy;
  $('prev').disabled=busy||!doc||page<=1;
  $('next').disabled=busy||!doc||page>=doc.numPages;
  $('page').value=page; $('total').textContent=doc?'/ '+doc.numPages:'/ —';
@@ -18,6 +23,39 @@ function update(){
  $('find').disabled=busy||!doc||searching;
  $('find-query').disabled=busy||!doc||searching;
 }
+const libraryStatus=s=>{$('library-status').textContent=s;};
+function bytes(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':(n/1024).toFixed(1)+' KB';}
+async function refreshLibrary(){
+ const list=$('personal-list');list.replaceChildren();
+ const entries=await listPdfs();entries.sort((a,b)=>b.saved-a.saved);
+ for(const item of entries){
+  const row=document.createElement('div');row.className='personal-item';
+  const name=document.createElement('strong');name.textContent=item.name;
+  const size=document.createElement('div');size.textContent=bytes(item.size);
+  const actions=document.createElement('div');actions.className='reader-bar';
+  const read=document.createElement('button');read.type='button';read.textContent='Read';read.className='saved-read';
+  read.onclick=()=>libraryAction(async()=>{const file=await readPdf(item.id);if(!file)throw Error('Saved file missing; select the original again.');await open(file,item.name,item.key,true,false);libraryStatus('Opened saved copy.');});
+  const del=document.createElement('button');del.type='button';del.textContent='Remove copy';del.className='saved-remove';
+  del.onclick=()=>{if(confirm('Remove this saved copy of '+item.name+'? The original file is not affected.'))libraryAction(async()=>{await removePdf(item.id);await refreshLibrary();});};
+  actions.append(read,del);row.append(name,size,actions);list.append(row);
+ }
+ let durable=false;try{durable=await navigator.storage?.persisted?.()||false;}catch{}
+ libraryStatus(entries.length+' saved '+(entries.length===1?'copy':'copies')+' · '+bytes(entries.reduce((n,e)=>n+e.size,0))+(durable?' · Persistent storage granted':' · Browser-managed storage'));
+ update();return entries;
+}
+async function libraryAction(fn){if(libraryBusy||busy||searching)return;libraryBusy=true;update();try{await fn();}catch(e){libraryStatus('Library: '+(e?.message||String(e)));}finally{libraryBusy=false;update();}}
+$('save-copy').onclick=()=>libraryAction(async()=>{
+ if(!doc||!localFile)return;
+ const entries=await listPdfs();
+ if(entries.some(e=>e.key===key)&&!confirm('A file with matching name, size and modification date is already saved. Save another copy?'))return;
+ await savePdf(localFile,key);await refreshLibrary();localFile=null;
+});
+$('protect-storage').onclick=()=>libraryAction(async()=>{
+ const granted=await navigator.storage?.persist?.()||false;
+ await refreshLibrary();
+ if(!granted)libraryStatus('Persistent storage was not granted. Keep the original files.');
+});
+refreshLibrary().catch(e=>libraryStatus('Library unavailable: '+(e?.message||String(e))));
 function savedPage(){try{return Number(localStorage.getItem(key))||1;}catch{return 1;}}
 function save(){try{localStorage.setItem(key,String(page));}catch{}}
 function refreshMarks(){
@@ -59,13 +97,14 @@ async function draw(){
  area.scrollTop=0;save();status('Page '+page+' of '+doc.numPages+' · '+Math.round(zoom*100)+'% of fit width');
 }
 async function run(fn){if(busy)return;busy=true;update();try{await fn();}catch(e){status('Unable to read PDF: '+(e?.message||String(e)));}finally{busy=false;update();}}
-async function open(source,name,storageKey,isLocal){
+async function open(source,name,storageKey,isLocal,allowSave=isLocal){
  await run(async()=>{
   if(task){await task.destroy();task=null;} if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null;}
-  doc=null;page=1;zoom=1;marks=[];refreshMarks();$('search-results').replaceChildren();$('find-status').textContent='Searchable text only; scanned pages may need OCR.';canvas.hidden=true;key=storageKey;$('doc-title').textContent=name;status('Opening PDF…');
+  doc=null;localFile=null;page=1;zoom=1;marks=[];refreshMarks();$('search-results').replaceChildren();$('find-status').textContent='Searchable text only; scanned pages may need OCR.';canvas.hidden=true;key=storageKey;$('doc-title').textContent=name;status('Opening PDF…');
+  const selected=allowSave?source:null;
   if(isLocal){blobUrl=URL.createObjectURL(source);source=blobUrl;}
   task=pdfjs.getDocument({url:source,isEvalSupported:false,disableAutoFetch:true,disableStream:true});
-  doc=await task.promise;loadMarks();page=Math.min(doc.numPages,Math.max(1,savedPage()));await draw();
+  doc=await task.promise;loadMarks();page=Math.min(doc.numPages,Math.max(1,savedPage()));await draw();localFile=selected;
  });
 }
 function move(n){if(!doc||busy)return;run(async()=>{page=Math.max(1,Math.min(doc.numPages,Math.round(n)||1));await draw();});}

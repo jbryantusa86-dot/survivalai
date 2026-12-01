@@ -18,6 +18,7 @@ body{margin:0;background:var(--bg-0,#070a09);color:var(--text-0,#ede9dc);font-fa
 #search-results{display:flex;flex-wrap:wrap;gap:6px;max-height:180px;overflow:auto}
 .reader details{margin:12px 0}
 .reader summary{cursor:pointer;padding:8px 0;color:var(--amber-light,#d6bc80)}
+ #personal-list{display:grid;gap:8px} .personal-item{border:1px solid var(--border,#475345);border-radius:6px;padding:10px;overflow-wrap:anywhere} .personal-item .reader-bar{margin:6px 0 0}
 #reader-status{min-height:1.5em;overflow-wrap:anywhere}
 #page-area{overflow:auto;max-height:75vh;min-height:100px;border:1px solid var(--border,#475345);background:#111512;border-radius:6px;text-align:center;overscroll-behavior:contain}
 #pdf-canvas{display:block;margin:0 auto;background:white}
@@ -27,6 +28,12 @@ body{margin:0;background:var(--bg-0,#070a09);color:var(--text-0,#ede9dc);font-fa
 <div class="reader-bar"><a href="index.html">← PDF Library</a><a href="../index.html">Last Light</a></div>
 <h1 id="doc-title">PDF reader</h1>
 <div class="reader-bar"><label for="pdf-file">Open PDF</label><input id="pdf-file" type="file" accept="application/pdf,.pdf"></div>
+<details id="personal-library"><summary>My PDFs · saved copies</summary>
+<p>Open an original PDF without copying it, or explicitly save a copy for offline reading in this browser. Keep your original files; browser storage can be cleared.</p>
+<div class="reader-bar"><button id="save-copy" disabled>Save current PDF copy</button><button id="protect-storage">Request persistent storage</button></div>
+<p id="library-status" role="status" aria-live="polite">Checking local storage…</p>
+<div id="personal-list"></div>
+</details>
 <div class="reader-bar" aria-label="Page controls">
 <button id="prev" disabled>Previous</button><input id="page" type="number" min="1" value="1" aria-label="Page number" disabled><span id="total">/ —</span><button id="next" disabled>Next</button>
 <button id="zoom-out" disabled aria-label="Zoom out">−</button><button id="fit" disabled>Fit width</button><button id="zoom-in" disabled aria-label="Zoom in">+</button>
@@ -39,7 +46,7 @@ body{margin:0;background:var(--bg-0,#070a09);color:var(--text-0,#ede9dc);font-fa
 </details>
 <p id="reader-status" role="status" aria-live="polite">Choose a PDF to read. No upload required.</p>
 <div id="page-area"><canvas id="pdf-canvas" hidden aria-label="Rendered PDF page"></canvas></div>
-<p>Local reader preview. Selecting a file does not upload it or add it permanently to the library. For saved documents, use the same file again to resume your page.</p>
+<p>PDFs are never uploaded. Use My PDFs to explicitly save a local copy, or keep reading the original file without duplication.</p>
 <noscript>Enable JavaScript to use the local PDF reader.</noscript>
 </main>
 <script type="module" src="../assets/js/pdf-reader.mjs"></script>

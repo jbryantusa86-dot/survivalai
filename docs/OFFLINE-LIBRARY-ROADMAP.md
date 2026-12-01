@@ -15,3 +15,7 @@ Use the existing PDF Library and select Read, or open a PDF from this device. Th
 5. US localization, regional maps and communications resources.
 6. Offline reliability and device testing.
 7. Local AI only after the reference system is reliable.
+
+## Personal PDF library prototype
+
+My PDFs offers an explicit save-copy action using IndexedDB, with metadata and file blobs in separate stores. Open, remove, and request persistent browser storage. Browser permission may be denied or storage cleared; this is not a native Android storage implementation. Original files are untouched and reading without saving is still supported. Large file limits depend on browser quota and device memory; test with real large PDFs before relying on it. Native Android URI-based access remains the preferred non-copy approach for large libraries.
