@@ -7,6 +7,9 @@ import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.database.Cursor;
 import android.provider.OpenableColumns;
+import android.provider.DocumentsContract;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.json.*;
 import android.webkit.*;
 import android.widget.Toast;
@@ -16,7 +19,10 @@ import java.util.*;
 public final class MainActivity extends Activity {
  private static final String HOST = "last-light.reference.local";
  private static final String HOME = "https://" + HOST + "/index.html";
- private static final int PICK = 21, PICK_RESOURCES = 22;
+ private static final int PICK = 21, PICK_RESOURCES = 22, PICK_PDF_FOLDER = 23, PICK_PDF_BATCH = 24;
+ private final ExecutorService pdfImports=Executors.newSingleThreadExecutor();
+ private volatile boolean pdfImportClosed=false;
+ private boolean pdfImportBusy=false;
  private WebView web;
  private boolean readerFullscreen=false;
  private void readerFullscreen(boolean on){readerFullscreen=on;getWindow().getDecorView().setSystemUiVisibility(on?(android.view.View.SYSTEM_UI_FLAG_FULLSCREEN|android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY):0);}
@@ -64,7 +70,9 @@ public final class MainActivity extends Activity {
   JSONArray arr=new JSONArray();
   for(String id:resources().getAll().keySet()){
    JSONObject r=record(id);if(r==null||!validId(id))continue;
-   try{JSONObject out=new JSONObject();out.put("id",id);out.put("name",r.getString("name"));out.put("size",r.optLong("size",-1));arr.put(out);}catch(JSONException ignored){}
+   try{JSONObject out=new JSONObject();out.put("id",id);out.put("name",r.getString("name"));out.put("size",r.optLong("size",-1));
+    boolean available=false;try(ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(Uri.parse(r.getString("uri")),"r")){available=fd!=null;}catch(Exception ignored){}
+    out.put("available",available);arr.put(out);}catch(JSONException ignored){}
   }
   return json(arr);
  }
@@ -72,34 +80,112 @@ public final class MainActivity extends Activity {
   Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);
   i.setType("application/pdf");i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,multiple);
   i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-  try{startActivityForResult(i,PICK_RESOURCES);}catch(Exception e){notifyResources("File picker unavailable");}
+  try{startActivityForResult(i,multiple?PICK_PDF_BATCH:PICK_RESOURCES);}catch(Exception e){notifyResources("File picker unavailable");}
+ }
+ private void pickPdfFolder(){
+  if(pdfImportBusy)return;
+  Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+  try{startActivityForResult(i,PICK_PDF_FOLDER);}catch(Exception e){notifyResources("Folder picker unavailable");}
  }
  private void notifyResources(String message){
+  if(web==null||pdfImportClosed)return;
   web.evaluateJavascript("window.dispatchEvent(new CustomEvent('ll-native-resources',{detail:"+JSONObject.quote(message)+"}));",null);
  }
- private String addResource(Uri uri){
+ private String documentIdentity(Uri uri){
+  try{return uri.getAuthority()+":"+DocumentsContract.getDocumentId(uri);}
+  catch(Exception ignored){return uri.toString();}
+ }
+ private String existingResource(Uri uri){
+  String identity=documentIdentity(uri);
+  for(String id:resources().getAll().keySet()){
+   JSONObject r=record(id);
+   if(r!=null&&identity.equals(documentIdentity(Uri.parse(r.optString("uri")))))return id;
+  }
+  return null;
+ }
+ private boolean validPdfHeader(Uri uri)throws IOException{
+  try(InputStream in=getContentResolver().openInputStream(uri)){
+   if(in==null)return false;
+   byte[] header=new byte[1024];int count=0,n;
+   while(count<header.length&&(n=in.read(header,count,header.length-count))>0)count+=n;
+   for(int j=0;j+5<=count;j++)if(header[j]=='%'&&header[j+1]=='P'&&header[j+2]=='D'&&header[j+3]=='F'&&header[j+4]=='-')return true;
+   return false;
+  }
+ }
+ private String addResource(Uri uri){return addResource(uri,null);}
+ private synchronized String addResource(Uri uri,Uri tree){
   if(uri==null||!"content".equals(uri.getScheme()))return null;
   try{
-   for(String id:resources().getAll().keySet()){
-    JSONObject r=record(id);if(r!=null&&uri.toString().equals(r.optString("uri"))){
-     // Re-selecting the same document refreshes the permission.
-     getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);return id;
-    }
-   }
+   String id=existingResource(uri);
    String name="Document.pdf";long size=-1;
    try(Cursor cursor=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE},null,null,null)){
     if(cursor!=null&&cursor.moveToFirst()){if(!cursor.isNull(0))name=cursor.getString(0);if(!cursor.isNull(1))size=cursor.getLong(1);}
    }
    if(!name.toLowerCase(Locale.ROOT).endsWith(".pdf")&&!"application/pdf".equals(getContentResolver().getType(uri)))return null;
-   getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+   if(!validPdfHeader(uri))return null;
+   if(tree==null)getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
    JSONObject data=new JSONObject();data.put("uri",uri.toString());data.put("name",name);data.put("size",size);
-   String id=UUID.randomUUID().toString();return resources().edit().putString(id,data.toString()).commit()?id:null;
+   if(tree!=null)data.put("tree",tree.toString());
+   if(id==null)id=UUID.randomUUID().toString();
+   return resources().edit().putString(id,data.toString()).commit()?id:null;
   }catch(Exception e){return null;}
+ }
+ private void importPdfSelection(Intent data,boolean folder){
+  if(pdfImportBusy||pdfImportClosed)return;
+  final Uri tree=folder?data.getData():null;
+  final ArrayList<Uri> files=new ArrayList<>();
+  if(!folder){
+   if(data.getClipData()!=null){android.content.ClipData clip=data.getClipData();for(int i=0;i<clip.getItemCount()&&i<500;i++)files.add(clip.getItemAt(i).getUri());}
+   else if(data.getData()!=null)files.add(data.getData());
+  }
+  if(tree==null&&files.isEmpty()){notifyResources("No files selected.");return;}
+  pdfImportBusy=true;notifyResources("Linking original PDFs…");
+  pdfImports.execute(()->{
+   int added=0,known=0,failed=0;boolean limited=false;String error="";
+   try{
+    if(tree!=null){
+     getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+     Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));
+     String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
+     try(Cursor cursor=getContentResolver().query(children,cols,null,null,null)){
+      if(cursor==null)throw new IOException("Cannot list selected folder");
+      int scanned=0;
+      while(cursor.moveToNext()){
+       if(scanned++>=500){limited=true;break;}
+       String name=cursor.getString(1);
+       if(name!=null&&name.toLowerCase(Locale.ROOT).endsWith(".pdf")&&!DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2)))
+        files.add(DocumentsContract.buildDocumentUriUsingTree(tree,cursor.getString(0)));
+      }
+     }
+    }
+    for(Uri file:files){
+     if(pdfImportClosed)break;
+     boolean already=existingResource(file)!=null;
+     String id=addResource(file,tree);
+     if(id==null)failed++;else if(already)known++;else added++;
+    }
+   }catch(Exception e){failed++;error=e.getMessage()==null?"Cannot access folder":e.getMessage();}
+   final String message=added+" linked · "+known+" already linked"+(failed>0?" · "+failed+" failed":"")+(error.isEmpty()?"":": "+error)+(limited?" · Scan limited to 500 entries":"")+(files.isEmpty()&&failed==0?" · No PDF files found":"");
+   runOnUiThread(()->{pdfImportBusy=false;if(!pdfImportClosed)notifyResources(message);});
+  });
+ }
+ private String resourceForFilename(String file){
+  for(String id:resources().getAll().keySet()){
+   JSONObject r=record(id);if(r!=null&&validId(id)&&file.equalsIgnoreCase(r.optString("name")))return id;
+  }
+  return null;
+ }
+ private boolean openCataloguePdf(String filename){
+  if(filename==null||!filename.toLowerCase(Locale.ROOT).endsWith(".pdf")||filename.contains("/")||filename.contains("\\"))return false;
+  String id=resourceForFilename(filename);
+  if(id!=null)web.loadUrl("https://"+HOST+"/pdfs/reader.html?native="+Uri.encode(id));
+  else{Toast.makeText(this,"PDF not linked. Import the original reference collection first.",Toast.LENGTH_LONG).show();web.loadUrl("https://"+HOST+"/literature.html#native-resources-panel");}
+  return true;
  }
  private void unlinkResource(String id){
   if(!validId(id))return;JSONObject r=record(id);if(r==null)return;
   if(resources().edit().remove(id).commit()){
-   try{getContentResolver().releasePersistableUriPermission(Uri.parse(r.getString("uri")),Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+   if(!r.has("tree"))try{getContentResolver().releasePersistableUriPermission(Uri.parse(r.getString("uri")),Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
   }
   notifyResources("Resource removed from library. Original file unchanged.");
  }
@@ -213,7 +299,11 @@ public final class MainActivity extends Activity {
      if(req.isForMainFrame()&&"/native/reader-fullscreen/off".equals(path)){readerFullscreen(false);return true;}
      if(req.isForMainFrame()&&readerFullscreen)readerFullscreen(false);
      if(req.isForMainFrame()&&"/native/kiwix-library".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class));return true;}
-     if(req.isForMainFrame()&&"/native/add-pdfs".equals(path)){pickResources(false);return true;}
+     if(req.isForMainFrame()&&"/native/add-pdfs".equals(path)){if(!pdfImportBusy)pickResources(false);return true;}
+     if(req.isForMainFrame()&&"/native/add-pdf-batch".equals(path)){if(!pdfImportBusy)pickResources(true);return true;}
+     if(req.isForMainFrame()&&"/native/scan-pdf-folder".equals(path)){pickPdfFolder();return true;}
+     if(req.isForMainFrame()&&path!=null&&path.startsWith("/pdfs/")&&path.toLowerCase(Locale.ROOT).endsWith(".pdf")&&openCataloguePdf(path.substring(6)))return true;
+     if(req.isForMainFrame()&&"/pdfs/reader.html".equals(path)&&req.getUrl().getQueryParameter("native")==null&&openCataloguePdf(req.getUrl().getQueryParameter("file")))return true;
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/unlink/")){unlinkResource(path.substring("/native/unlink/".length()));return true;}
      return false;
     }
@@ -245,6 +335,10 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
+  if(request==PICK_PDF_FOLDER||request==PICK_PDF_BATCH){
+   if(result==RESULT_OK&&data!=null)importPdfSelection(data,request==PICK_PDF_FOLDER);else notifyResources("No files selected.");
+   return;
+  }
   if(request==PICK_RESOURCES){
    if(result==RESULT_OK&&data!=null){
     Uri uri=data.getData();if(uri==null&&data.getClipData()!=null&&data.getClipData().getItemCount()>0)uri=data.getClipData().getItemAt(0).getUri();
@@ -268,5 +362,5 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onSaveInstanceState(Bundle state){if(web!=null)web.saveState(state);super.onSaveInstanceState(state);}
  @Override public void onBackPressed(){if(readerFullscreen){readerFullscreen(false);if(web!=null)web.evaluateJavascript("document.getElementById('exit-full')?.click()",null);return;}if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
- @Override protected void onDestroy(){if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){web.removeJavascriptInterface("LastLightPdf");web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onDestroy(){pdfImportClosed=true;pdfImports.shutdown();if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){web.removeJavascriptInterface("LastLightPdf");web.destroy();web=null;}super.onDestroy();}
 }

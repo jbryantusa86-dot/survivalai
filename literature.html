@@ -156,11 +156,11 @@
     </header>
 
     <!-- ── BUNDLED PDF LIBRARY ─────────────────────────────── -->
-    <div class="pdf-section-header">
+    <div class="pdf-section-header" id="bundled-heading">
       📥 Bundled PDFs — Available Offline
       <button onclick="downloadAllPdfs()" class="btn btn-sm" style="margin-left:auto;font-size:0.75rem;padding:0.25rem 0.75rem;" title="Download every bundled book to your device">⬇ Download All</button>
     </div>
-    <p style="color:var(--text-2);font-size:0.84em;margin:-0.25rem 0 0.85rem;">These files are included with the app and open directly in your browser — no internet required.</p>
+    <p id="bundled-description" style="color:var(--text-2);font-size:0.84em;margin:-0.25rem 0 0.85rem;">These files are included with the app and open directly in your browser — no internet required.</p>
 
     <!-- Filled from assets/js/library-data.js (the one list of bundled books) -->
     <div class="pdf-grid" id="bundled-grid"></div>
@@ -177,6 +177,13 @@
     <p style="color:var(--text-2);font-size:0.84em;margin:-0.25rem 0 0.85rem;">Add your own books, links, and notes. Bunker Bot can reference your notes when answering questions.</p>
 
     <div id="native-resources-panel" hidden>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0;">
+        <a class="btn btn-sm btn-primary" href="/native/scan-pdf-folder">Scan PDF Folder</a>
+        <a class="btn btn-sm btn-outline" href="/native/add-pdf-batch">+ Add PDFs</a>
+      </div>
+      <p style="color:var(--text-2);font-size:.85em;">The 33 original reference PDFs are a separate download, not included in this Android APK. Download the Standard package from the original project in your browser, extract it, then select its <strong>pdfs</strong> folder. Books stay in their original location.</p>
+      <p id="native-collection-count" style="color:var(--amber);font-weight:600;font-size:.9em;"></p>
+      <details style="margin:.5rem 0 1rem;"><summary>Original reference collection</summary><div id="native-collection-grid" class="pdf-grid"></div></details>
       
       <p id="native-resources-status" role="status" style="font-size:.82em;color:var(--text-2);"></p>
       <div id="native-resources-grid" class="pdf-grid"></div>
@@ -1448,8 +1455,14 @@
      fall out of step with the PDF Library page or the counts. */
   (function () {
     var grid = document.getElementById('bundled-grid');
-    var L = window.LIBRARY_PDFS || [];
+    var nativeAndroid=location.hostname==='last-light.reference.local';
+    var L = nativeAndroid ? [] : (window.LIBRARY_PDFS || []);
     if (!grid) return;
+    if(nativeAndroid){
+      for(const id of ['bundled-heading','bundled-description','bundled-grid'])document.getElementById(id).style.display='none';
+      document.querySelector('.section-subtitle').textContent='Your linked offline PDFs and curated reference books. Add the original collection or your own files; no copies are created.';
+      const badge=document.querySelector('[data-count="bundled"]');if(badge&&badge.parentElement)badge.parentElement.style.display='none';
+    }
     var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
     grid.innerHTML = L.map(function (b) {
       var name = b.file.replace(/\.pdf$/, '');
@@ -1587,7 +1600,7 @@
 
     // ---- Bundled PDFs ------------------------------------------------------
     var pdfGrid = document.querySelector('.pdf-grid:not(#my-library-grid)');
-    if (pdfGrid) {
+    if (pdfGrid && location.hostname!=='last-light.reference.local') {
       function pdfHue(t) {
         t = t.toLowerCase();
         if (/compendium/.test(t)) return 'cream';
@@ -1831,17 +1844,32 @@
     const isNativeLibrary=location.hostname==='last-light.reference.local';
     let linkedResources=[];
     function nativeMeta(id){try{return JSON.parse(localStorage.getItem('ll-native-meta:'+id)||'{}')||{};}catch{return {};}}
+    function renderOriginalCollection(){
+      const catalogue=window.LIBRARY_PDFS||[],grid=document.getElementById('native-collection-grid');
+      if(!grid)return;grid.replaceChildren();let count=0;
+      for(const b of catalogue){
+        const item=linkedResources.find(r=>r.available!==false&&r.name.toLowerCase()===b.file.toLowerCase());
+        const card=document.createElement('div');card.className='pdf-card';
+        const title=document.createElement('div');title.className='pdf-card-title';title.textContent=b.title;
+        const info=document.createElement('div');info.className='pdf-card-author';info.textContent=item?'Linked · available offline':'Not linked · '+b.size;
+        card.append(title,info);
+        if(item){count++;const a=document.createElement('a');a.className='pdf-open-btn';a.textContent='Read PDF';a.href='pdfs/reader.html?native='+encodeURIComponent(item.id);card.append(a);}
+        grid.append(card);
+      }
+      document.getElementById('native-collection-count').textContent=count+' of '+catalogue.length+' original reference PDFs linked';
+      document.querySelectorAll('[data-count="bundled"]').forEach(el=>el.textContent=count);
+    }
     function syncEmpty(){const empty=document.getElementById('lib-empty-msg');if(empty)empty.style.display=(linkedResources.length||Librarian.loadEntries().length)?'none':'';}
     async function refreshNative(message){
       if(!isNativeLibrary)return;
       const status=document.getElementById('native-resources-status'),grid=document.getElementById('native-resources-grid');
       try{
         const res=await fetch('/native/resources.json',{cache:'no-store'});if(!res.ok)throw Error('Library unavailable');
-        linkedResources=await res.json();grid.replaceChildren();
+        linkedResources=await res.json();grid.replaceChildren();renderOriginalCollection();
         for(const item of linkedResources){
-          const meta=nativeMeta(item.id),card=document.createElement('div');card.className='pdf-card';
-          const name=document.createElement('div');name.className='pdf-card-title';name.textContent=meta.title||item.name.replace(/\.pdf$/i,'').replace(/_/g,' ');
-          const info=document.createElement('div');info.className='pdf-card-author';info.textContent=(meta.author?meta.author+' · ':'')+'Linked original PDF'+(item.size>=0?' · '+(item.size/1048576).toFixed(1)+' MB':'');
+          const meta=nativeMeta(item.id),card=document.createElement('div');card.className='pdf-card';const catalogueBook=(window.LIBRARY_PDFS||[]).find(b=>b.file.toLowerCase()===item.name.toLowerCase());
+          const name=document.createElement('div');name.className='pdf-card-title';name.textContent=meta.title||(catalogueBook&&catalogueBook.title)||item.name.replace(/\.pdf$/i,'').replace(/_/g,' ');
+          const info=document.createElement('div');info.className='pdf-card-author';info.textContent=(meta.author?meta.author+' · ':'')+(item.available===false?'Original unavailable — reselect file':'Linked original PDF')+(item.size>=0?' · '+(item.size/1048576).toFixed(1)+' MB':'');
           const desc=document.createElement('div');desc.className='pdf-card-desc';desc.textContent=meta.desc||'';
           const tags=document.createElement('div');tags.className='pdf-card-meta';for(const tag of (meta.tags||'').split(',').map(x=>x.trim()).filter(Boolean)){const badge=document.createElement('span');badge.className='pdf-badge';badge.textContent=tag;tags.append(badge);}
           const actions=document.createElement('div');actions.className='pdf-card-actions';
@@ -1849,7 +1877,7 @@
           const edit=document.createElement('button');edit.type='button';edit.className='pdf-open-btn';edit.textContent='Edit';edit.onclick=()=>{openAddModal();fillLinkedResource(item,meta);};
           const remove=document.createElement('button');remove.type='button';remove.className='pdf-open-btn';remove.textContent='Remove link';
           remove.onclick=()=>{if(confirm('Remove this library link? Your original file will not be deleted.'))location.href='/native/unlink/'+encodeURIComponent(item.id);};
-          actions.append(read,edit,remove);card.append(name,info,desc,tags,actions);grid.append(card);
+          if(item.available!==false)actions.append(read);actions.append(edit,remove);card.append(name,info,desc,tags,actions);grid.append(card);
         }
         status.textContent=(message?message+' ':'')+linkedResources.length+' linked '+(linkedResources.length===1?'PDF':'PDFs')+'. No copies created.';
         syncEmpty();
@@ -1865,6 +1893,8 @@
     if(isNativeLibrary){
       document.getElementById('native-resource-picker').hidden=false;
       document.getElementById('native-resources-panel').hidden=false;
+      const ragLoad=document.getElementById('rag-load-btn');if(ragLoad){ragLoad.disabled=true;ragLoad.title='AI indexing is not included in this Android preview';}
+      const ragStatus=document.getElementById('rag-status-text');if(ragStatus)ragStatus.textContent='AI indexing is not included in this Android preview';
       document.getElementById('native-browse').onclick=()=>{location.href='/native/add-pdfs';};
       window.addEventListener('ll-native-selected',event=>{
         const item=event.detail;if(!item||!item.id)return;
