@@ -27,7 +27,14 @@ public final class KiwixActivity extends Activity {
     private static final int BG=0xff101a14, GOLD=0xffc9a94e, FG=0xffeee9dc;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Object archiveLock=new Object();
-    private SharedPreferences books, positions;
+    private SharedPreferences books, positions, readerPrefs;
+    private final LinkedHashMap<String,Opened> warmBooks=new LinkedHashMap<>(4,0.75f,true);
+    private static final int MAX_WARM_BOOKS=2;
+    private LinearLayout readerControls;
+    private FrameLayout readerFrame;
+    private Button restoreControls;
+    private boolean fullScreen=false, darkReading=false;
+    private String homePath;
     private LinearLayout root, bar, list;
     private TextView status, heading;
     private WebView viewer;
@@ -41,6 +48,8 @@ public final class KiwixActivity extends Activity {
         super.onCreate(state);
         books=getSharedPreferences("linked-zims",MODE_PRIVATE);
         positions=getSharedPreferences("zim-positions",MODE_PRIVATE);
+        readerPrefs=getSharedPreferences("zim-reader-options",MODE_PRIVATE);
+        darkReading=readerPrefs.getBoolean("dark-reading",false);
         showLibrary();
     }
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
@@ -60,8 +69,8 @@ public final class KiwixActivity extends Activity {
     private void tell(String msg){if(!closed&&status!=null)status.setText(msg);}
     private void showLibrary(){
         if(closed||searching)return;
-        if(viewer!=null){viewer.stopLoading();viewer.destroy();viewer=null;}
-        synchronized(archiveLock){releaseLocked();}
+        if(viewer!=null){setReadingFullScreen(false);viewer.stopLoading();viewer.destroy();viewer=null;}
+        synchronized(archiveLock){deactivateLocked();}
         shell("Kiwix Library");
         bar.addView(button("Back",this::finish));
         LinearLayout add=new LinearLayout(this);
@@ -155,6 +164,7 @@ public final class KiwixActivity extends Activity {
         if(!o.title.trim().isEmpty())r.put("title",o.title.trim());
         if(tree!=null)r.put("tree",tree.toString());
         if(!books.edit().putString(id,r.toString()).commit())throw new IOException("Could not save library");
+        synchronized(archiveLock){discardWarmLocked(id);}
         return fresh;
     }
     @Override protected void onActivityResult(int req,int result,Intent data){
@@ -206,25 +216,53 @@ public final class KiwixActivity extends Activity {
                 JSONObject r=record(id);if(r==null)return;
                 if(books.edit().remove(id).commit()){
                     positions.edit().remove(id).apply();
+                    synchronized(archiveLock){discardWarmLocked(id);}
                     // A tree permission can serve several books; do not release it when removing one link.
                     if(!r.has("tree"))try{getContentResolver().releasePersistableUriPermission(Uri.parse(r.optString("uri")),Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
                 }
                 refresh();
             }).show();
     }
+    // Handles remain owned by this activity only; no background service, file copy or disk cache.
+    private void deactivateLocked(){handle=0;currentId=null;host=null;homePath=null;}
+    private void discardWarmLocked(String id){
+        Opened old=warmBooks.remove(id);
+        if(old!=null){if(old.h==handle)deactivateLocked();ZimArchive.close(old.h);}
+    }
+    private void trimWarmLocked(int limit){
+        Iterator<Map.Entry<String,Opened>> it=warmBooks.entrySet().iterator();
+        while(warmBooks.size()>limit&&it.hasNext()){
+            Map.Entry<String,Opened> item=it.next();
+            if(item.getValue().h==handle)continue;
+            ZimArchive.close(item.getValue().h);it.remove();
+        }
+    }
     private void releaseLocked(){
-        if(handle!=0){ZimArchive.close(handle);handle=0;}
-        currentId=null;host=null;
+        deactivateLocked();
+        for(Opened old:warmBooks.values())ZimArchive.close(old.h);
+        warmBooks.clear();
+    }
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW&&!closed){
+            worker.execute(()->{synchronized(archiveLock){trimWarmLocked(handle==0?0:1);}});
+        }
     }
     private void openBook(String id){
         if(loading||closed)return;JSONObject r=record(id);if(r==null)return;
         loading=true;tell("Opening original archive…");
         worker.execute(()->{
             try{
-                Opened o=inspect(Uri.parse(r.getString("uri")));
+                Opened cached;
+                synchronized(archiveLock){cached=warmBooks.get(id);}
+                Opened o=cached!=null?cached:inspect(Uri.parse(r.getString("uri")));
                 String start=o.main, saved=positions.getString(id,"");
                 if(!saved.isEmpty()){try{start=ZimArchive.decode(ZimArchive.canonical(o.h,ZimArchive.encode(saved)));}catch(Exception ignored){}}
-                synchronized(archiveLock){if(closed){ZimArchive.close(o.h);return;}releaseLocked();handle=o.h;currentId=id;host="zim-"+id+".reference.local";}
+                synchronized(archiveLock){
+                    if(closed){if(cached==null)ZimArchive.close(o.h);return;}
+                    deactivateLocked();warmBooks.put(id,o);handle=o.h;currentId=id;host="zim-"+id+".reference.local";homePath=o.main;
+                    trimWarmLocked(MAX_WARM_BOOKS);
+                }
                 if(!o.title.trim().isEmpty()&&!o.title.equals(r.optString("title"))){r.put("title",o.title.trim());books.edit().putString(id,r.toString()).apply();}
                 String initial=start;runOnUiThread(()->{if(closed)return;loading=false;showReader(bookTitle(r),initial);});
             }catch(Exception e){String msg=e.getMessage();runOnUiThread(()->{if(closed)return;loading=false;tell("Unable to open ZIM: "+msg);});}
@@ -325,9 +363,61 @@ public final class KiwixActivity extends Activity {
             }catch(Exception e){runOnUiThread(()->{if(!closed)Toast.makeText(this,"Article unavailable",Toast.LENGTH_SHORT).show();});}
         });
     }
+    private void goBookHome(){
+        if(searching||viewer==null)return;
+        Uri home;
+        synchronized(archiveLock){if(handle==0||homePath==null)return;home=address(homePath);}
+        viewer.loadUrl(home.toString());
+    }
+    private void setReadingFullScreen(boolean enable){
+        fullScreen=enable;
+        if(bar!=null)bar.setVisibility(enable?View.GONE:View.VISIBLE);
+        if(readerControls!=null)readerControls.setVisibility(enable?View.GONE:View.VISIBLE);
+        if(restoreControls!=null)restoreControls.setVisibility(enable?View.VISIBLE:View.GONE);
+        View decor=getWindow().getDecorView();
+        decor.setSystemUiVisibility(enable?(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY):0);
+    }
+    private void applyReadingTheme(WebView web){
+        if(web!=viewer||closed)return;
+        // This is app-owned display-only JS; it neither exports a Java interface nor reads private files.
+        final String css="html,body{background-color:#14191c!important;color:#e7e8e9!important;color-scheme:dark!important}"+
+            "a:link{color:#8bbdff!important}a:visited{color:#c1a9f5!important}"+
+            "input,textarea,select{background-color:#242b30!important;color:#f4f4f4!important;border-color:#65717a!important}";
+        String script="(function(){var s=document.getElementById('ll-native-reading-theme');if(s)s.remove();"+
+            (darkReading?"s=document.createElement('style');s.id='ll-native-reading-theme';s.textContent="+JSONObject.quote(css)+";(document.head||document.documentElement).appendChild(s);":"")+
+            "})()";
+        web.evaluateJavascript(script,null);
+    }
+    private void readerMenu(View anchor){
+        PopupMenu menu=new PopupMenu(this,anchor);
+        menu.getMenu().add(0,1,0,"Full screen");
+        menu.getMenu().add(0,2,1,darkReading?"Original page colors":"Dark reading mode");
+        menu.getMenu().add(0,3,2,"Reload article");
+        menu.setOnMenuItemClickListener(item->{
+            if(item.getItemId()==1)setReadingFullScreen(true);
+            else if(item.getItemId()==2){darkReading=!darkReading;readerPrefs.edit().putBoolean("dark-reading",darkReading).apply();if(viewer!=null)applyReadingTheme(viewer);}
+            else if(item.getItemId()==3&&viewer!=null)viewer.reload();
+            return true;
+        });
+        menu.show();
+    }
+    private void control(String text,String description,Runnable action){
+        Button b=button(text,action);b.setTextSize(12);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(2),0,dp(2),0);b.setContentDescription(description);
+        readerControls.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));
+    }
     private void showReader(String title,String initial){
-        shell(title.replaceFirst("(?i)\\.zim$",""));bar.addView(button("Library",this::showLibrary));bar.addView(button("Search",this::openSearch));bar.addView(button("‹",()->{if(!searching&&viewer!=null&&viewer.canGoBack())viewer.goBack();}));
+        shell(title.replaceFirst("(?i)\\.zim$",""));
+        heading.setTextSize(16);heading.setMaxLines(2);heading.setSingleLine(false);
         status.setVisibility(View.GONE);
+        readerControls=new LinearLayout(this);
+        control("‹","Previous article",()->{if(!searching&&viewer!=null&&viewer.canGoBack())viewer.goBack();});
+        control("Library","Return to library",this::showLibrary);
+        control("Home","Book home page",this::goBookHome);
+        control("Search","Search this book",this::openSearch);
+        Button more=button("⋮",()->{});more.setTextSize(20);more.setMinWidth(0);more.setMinimumWidth(0);more.setPadding(0,0,0,0);
+        more.setContentDescription("Reading options");more.setOnClickListener(this::readerMenu);
+        readerControls.addView(more,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        root.addView(readerControls);
         viewer=new WebView(this);
         viewer.setBackgroundColor(0xff101a14);
         WebSettings s=viewer.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
@@ -352,13 +442,20 @@ public final class KiwixActivity extends Activity {
                 });return true;
             }
             @Override public void onPageFinished(WebView v,String url){
+                if(v!=viewer||closed)return;
                 try{Uri u=Uri.parse(url);synchronized(archiveLock){if(allowed(u)&&currentId!=null)positions.edit().putString(currentId,path(u)).apply();}}catch(Exception ignored){}
+                if(allowed(Uri.parse(url)))applyReadingTheme(v);
             }
         });
         viewer.setDownloadListener((url,agent,disposition,mime,length)->Toast.makeText(this,"Archive downloads are disabled in this preview",Toast.LENGTH_SHORT).show());
-        root.addView(viewer,new LinearLayout.LayoutParams(-1,0,1));viewer.loadUrl(address(initial).toString());
+        readerFrame=new FrameLayout(this);
+        readerFrame.addView(viewer,new FrameLayout.LayoutParams(-1,-1));
+        restoreControls=button("Exit full screen",()->setReadingFullScreen(false));restoreControls.setTextSize(12);
+        FrameLayout.LayoutParams restore=new FrameLayout.LayoutParams(-2,dp(48),android.view.Gravity.TOP|android.view.Gravity.END);
+        restore.setMargins(0,dp(4),dp(4),0);readerFrame.addView(restoreControls,restore);restoreControls.setVisibility(View.GONE);
+        root.addView(readerFrame,new LinearLayout.LayoutParams(-1,0,1));viewer.loadUrl(address(initial).toString());
     }
-    @Override public void onBackPressed(){if(searching)return;if(viewer!=null){if(viewer.canGoBack())viewer.goBack();else showLibrary();}else super.onBackPressed();}
+    @Override public void onBackPressed(){if(searching)return;if(fullScreen){setReadingFullScreen(false);return;}if(viewer!=null){if(viewer.canGoBack())viewer.goBack();else showLibrary();}else super.onBackPressed();}
     @Override protected void onDestroy(){
         closed=true;if(searchDialog!=null){searchDialog.dismiss();searchDialog=null;}if(viewer!=null){viewer.stopLoading();viewer.destroy();viewer=null;}
         worker.execute(()->{synchronized(archiveLock){releaseLocked();}});worker.shutdown();super.onDestroy();

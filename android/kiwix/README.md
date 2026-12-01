@@ -38,3 +38,7 @@ Device verification of 0.5.1: food-preparation ZIM opened successfully and rende
 ## 0.5.3 Library usability
 
 Device-confirmed v0.5.2 retained at baseline-v0.5.2. Multi-select and user-authorized folder scanning (immediate children only, max 500 entries), native Title metadata, original size, duplicate detection by document identity, and Continue Reading. Existing IDs, saved positions and source files remain unchanged. Android may restrict selection of Downloads root; choose a dedicated subfolder or use multi-select. Folder permissions are retained to avoid breaking other linked books. Device validation remains required; reader rendering, search, PDF code and signing unchanged.
+
+## 0.5.4 Reader controls and warm switching
+
+Preserve device-confirmed v0.5.3 at baseline-v0.5.3. Keep at most two native archives open in the activity's bounded LRU (release on unlink/relink, memory pressure, or activity destruction); no disk duplication. Dedicated Home, Search, Library and back controls, optional immersive full-screen with visible exit button and Android back escape, persistent optional dark reading CSS with brighter links. Original page colors remain default to avoid changing archive appearance unexpectedly. No native bridge or changes to archive serving policy, PDF code, signing or stored links. Cold launch still reopens original archives; actual speed and rendering require device verification.
