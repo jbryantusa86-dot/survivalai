@@ -65,33 +65,33 @@ public final class MainActivity extends Activity {
   }
   return json(arr);
  }
- private void pickResources(){
+ private void pickResources(boolean multiple){
   Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);
-  i.setType("application/pdf");i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+  i.setType("application/pdf");i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,multiple);
   i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
   try{startActivityForResult(i,PICK_RESOURCES);}catch(Exception e){notifyResources("File picker unavailable");}
  }
  private void notifyResources(String message){
   web.evaluateJavascript("window.dispatchEvent(new CustomEvent('ll-native-resources',{detail:"+JSONObject.quote(message)+"}));",null);
  }
- private boolean addResource(Uri uri){
-  if(uri==null||!"content".equals(uri.getScheme()))return false;
+ private String addResource(Uri uri){
+  if(uri==null||!"content".equals(uri.getScheme()))return null;
   try{
    for(String id:resources().getAll().keySet()){
     JSONObject r=record(id);if(r!=null&&uri.toString().equals(r.optString("uri"))){
      // Re-selecting the same document refreshes the permission.
-     getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);return true;
+     getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);return id;
     }
    }
    String name="Document.pdf";long size=-1;
    try(Cursor cursor=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE},null,null,null)){
     if(cursor!=null&&cursor.moveToFirst()){if(!cursor.isNull(0))name=cursor.getString(0);if(!cursor.isNull(1))size=cursor.getLong(1);}
    }
-   if(!name.toLowerCase(Locale.ROOT).endsWith(".pdf")&&!"application/pdf".equals(getContentResolver().getType(uri)))return false;
+   if(!name.toLowerCase(Locale.ROOT).endsWith(".pdf")&&!"application/pdf".equals(getContentResolver().getType(uri)))return null;
    getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
    JSONObject data=new JSONObject();data.put("uri",uri.toString());data.put("name",name);data.put("size",size);
-   return resources().edit().putString(UUID.randomUUID().toString(),data.toString()).commit();
-  }catch(Exception e){return false;}
+   String id=UUID.randomUUID().toString();return resources().edit().putString(id,data.toString()).commit()?id:null;
+  }catch(Exception e){return null;}
  }
  private void unlinkResource(String id){
   if(!validId(id))return;JSONObject r=record(id);if(r==null)return;
@@ -168,7 +168,7 @@ public final class MainActivity extends Activity {
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){
     if(isLocal(req.getUrl())){
      String path=req.getUrl().getPath();
-     if(req.isForMainFrame()&&"/native/add-pdfs".equals(path)){pickResources();return true;}
+     if(req.isForMainFrame()&&"/native/add-pdfs".equals(path)){pickResources(false);return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/unlink/")){unlinkResource(path.substring("/native/unlink/".length()));return true;}
      return false;
     }
@@ -202,10 +202,12 @@ public final class MainActivity extends Activity {
   super.onActivityResult(request,result,data);
   if(request==PICK_RESOURCES){
    if(result==RESULT_OK&&data!=null){
-    int total=0,ok=0;
-    if(data.getClipData()!=null){android.content.ClipData clip=data.getClipData();for(int k=0;k<clip.getItemCount();k++){total++;if(addResource(clip.getItemAt(k).getUri()))ok++;}}
-    else if(data.getData()!=null){total++;if(addResource(data.getData()))ok++;}
-    notifyResources(ok+" of "+total+" PDFs linked"+(ok<total?" — some files could not be linked":"")+".");
+    Uri uri=data.getData();if(uri==null&&data.getClipData()!=null&&data.getClipData().getItemCount()>0)uri=data.getClipData().getItemAt(0).getUri();
+    String id=addResource(uri);
+    if(id!=null){
+     JSONObject r=record(id);
+     web.evaluateJavascript("window.dispatchEvent(new CustomEvent('ll-native-selected',{detail:{id:"+JSONObject.quote(id)+",name:"+JSONObject.quote(r.optString("name","Document.pdf"))+"}}));",null);
+    }else notifyResources("Could not link this PDF. Select a local PDF again.");
    }else notifyResources("No files selected.");
    return;
   }

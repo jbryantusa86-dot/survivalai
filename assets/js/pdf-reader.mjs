@@ -97,13 +97,32 @@ async function draw(){
  area.scrollTop=0;save();status('Page '+page+' of '+doc.numPages+' · '+Math.round(zoom*100)+'% of fit width');
 }
 async function run(fn){if(busy)return;busy=true;update();try{await fn();}catch(e){status('Unable to read PDF: '+(e?.message||String(e)));}finally{busy=false;update();}}
-async function open(source,name,storageKey,isLocal,allowSave=isLocal){
+async function open(source,name,storageKey,isLocal,allowSave=isLocal,nativeSize=null){
  await run(async()=>{
   if(task){await task.destroy();task=null;} if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null;}
   doc=null;localFile=null;page=1;zoom=1;marks=[];refreshMarks();$('search-results').replaceChildren();$('find-status').textContent='Searchable text only; scanned pages may need OCR.';canvas.hidden=true;key=storageKey;$('doc-title').textContent=name;status('Opening PDF…');
   const selected=allowSave?source:null;
   if(isLocal){blobUrl=URL.createObjectURL(source);source=blobUrl;}
-  task=pdfjs.getDocument({url:source,isEvalSupported:false,disableAutoFetch:true,disableStream:true});
+  const opts={isEvalSupported:false,disableAutoFetch:true,disableStream:true};
+  if(nativeSize!==null){
+   // WebView's custom HTTPS host is not a real network origin. Load the worker
+   // module in the page, avoiding a dedicated worker connection to that host.
+   if(!globalThis.pdfjsWorker?.WorkerMessageHandler){
+    const module=await import('../vendor/pdfjs/pdf.worker.mjs');globalThis.pdfjsWorker={WorkerMessageHandler:module.WorkerMessageHandler};
+   }
+   if(nativeSize>=0&&nativeSize<=128*1024*1024){
+    status('Reading original PDF from device…');
+    const response=await fetch(source,{cache:'no-store'});
+    if(!response.ok)throw Error('Original PDF unavailable (HTTP '+response.status+'). Choose the file again.');
+    const data=new Uint8Array(await response.arrayBuffer());
+    if(!data.length)throw Error('Original PDF is empty.');
+    if(nativeSize>0&&data.length!==nativeSize)throw Error('PDF read was incomplete ('+data.length+' of '+nativeSize+' bytes). Choose the file again.');
+    task=pdfjs.getDocument({...opts,data});
+   }else{
+    // Unknown or large size: retain range-based reading; never save a disk copy.
+    task=pdfjs.getDocument({...opts,url:source});
+   }
+  }else task=pdfjs.getDocument({...opts,url:source});
   doc=await task.promise;loadMarks();page=Math.min(doc.numPages,Math.max(1,savedPage()));await draw();localFile=selected;
  });
 }
@@ -119,7 +138,7 @@ if(native&&location.hostname==='last-light.reference.local'){
  if(!/^[a-f0-9-]{36}$/.test(native))status('Invalid linked resource.');
  else fetch('/native/resources.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Library unavailable');return r.json();}).then(items=>{
   const item=items.find(x=>x.id===native);if(!item)throw Error('Resource link missing. Add the file again.');
-  return open(new URL('/native/pdf/'+native,location.href).href,item.name,'last-light:pdf:native:'+native,false,false);
+  return open(new URL('/native/pdf/'+native,location.href).href,item.name,'last-light:pdf:native:'+native,false,false,typeof item.size==='number'?item.size:-1);
  }).catch(e=>status('Unable to open linked PDF: '+e.message));
 }else if(file){
  if(/^[a-zA-Z0-9_-]+\.pdf$/.test(file))open(new URL(file,location.href).href,file,'last-light:pdf:bundled:'+file,false);
