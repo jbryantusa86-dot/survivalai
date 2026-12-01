@@ -82,3 +82,7 @@ Replace UK-specific service rules, frequencies, price lists, distress guidance a
 ## 0.6.4 US navigation and frequency reference
 
 Localize Map & Compass with USGS, USNG/MGRS, UTM and lat/lon references; correct navigation and declination guidance; keep illustrations and anchor IDs. Add US offline map preparation instructions and clarify Android PMTiles/GPS limitations. Existing UK prototype data retained, no US tiles bundled. Expand radio reference tool with US frequencies and preserve custom entries. No native permissions, PDF/Kiwix changes or radio programming. Device verification pending.
+
+## 0.6.5 US Home Preparedness
+
+Rewrite the main home page for US household services, safe power, water, food, sanitation, HVAC, medical readiness and local hazards. Preserve house SVG and 3D geometry; revise both sets of labels and house model guidance. Keep original grab bag checklist in storage, use a new key for revised US items. Update search. Detailed solar-power, stockpile, purchasing, other models and related articles remain UK legacy pending their own review. No Kiwix, PDF, native permissions or signing changes. Device verification pending.

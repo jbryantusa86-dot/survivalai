@@ -40,3 +40,7 @@ Sources checked: 47 CFR Part 95 (GMRS/FRS channel designations), ARRL band plan,
 ## 0.6.4 US navigation
 
 Verified references: USGS topo map access, FGDC USNG instructions, NOAA magnetic declination, 47 CFR 95.563 and 95.1763. Replaced UK field map instructions, preserved anchors and main navigation figures. US topo PDFs can be linked in existing library; no US PMTiles file or GPS implementation added. Radio tool is static reference only; existing saved custom entries preserved. Other UK pages remain to be audited.
+
+## 0.6.5 US Home Preparedness
+
+Reviewed CDC emergency water and generator guidance, FoodSafety.gov outage chart, PHMSA gas leak response, USFA smoke/CO alarms, EPA septic guidance, FDA emergency medicine guidance, and DOE inverter/backup basics. Replace UK home page and house-specific 3D descriptions; preserve geometry. No whole-site electrical or medical audit claimed. Separate solar-power and stockpile pages still need localization. No new calculators or native functionality.
