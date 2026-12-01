@@ -1,0 +1,26 @@
+# US localization — phased review
+
+Baseline: baseline-v0.5.9. Preserve original attribution, existing offline assets, all 3D models, linked PDF and ZIM libraries, APK signing and user data. AI remains last.
+
+## First change (0.6.0 US preview)
+
+SOS and First 24 Hours: US 911, poison control contact, utility-specific reporting, food safety, generator placement, flood and tornado guidance, emergency water, gas/CO evacuation, snow and evacuation. First 24 Hours now uses static checklists rather than old UK timeline animations, which remain in the baseline. Printable SOS cards share the same data. This is not a completed medical or legal audit. Existing linked full medical articles may still contain UK-specific advice.
+
+Sources consulted 2026-12-01 (online references; emergency instructions in app work offline):
+- CDC emergency water: https://www.cdc.gov/water-emergency/about/how-to-create-and-store-an-emergency-water-supply.html
+- CDC generator safety: https://www.cdc.gov/natural-disasters/psa-toolkit/use-a-generator-safely.html
+- FoodSafety.gov: https://www.foodsafety.gov/food-safety-charts/food-safety-during-power-outage
+- NWS flood safety: https://www.weather.gov/safety/flood-during
+- NWS tornado safety: https://www.weather.gov/safety/tornado-during
+- PHMSA gas leak response: https://www.phmsa.dot.gov/safety-awareness/pipeline/pipeline-leak-recognition-and-what-do
+- Poison Control: https://www.poison.org/need-immediate-assistance
+
+## Outstanding audit
+
+1. UK-specific pages and navigation: replace British Regions hub and five UK regional pages with US regional planning; start Mid-South (Memphis/North Mississippi), then expand. No invented maps or live capabilities.
+2. Communications and signals-radio: FCC rules and radio services, NOAA weather radio, offline family contact plans, Meshtastic and MeshCore.
+3. Medical, first aid, emergency card, food/water and home preparedness: review US sources and reconcile inconsistencies; use Fahrenheit and US customary units alongside precise metric where needed.
+4. Hunting/fishing, public land and camping: jurisdiction-specific sources; do not relabel UK rules as US rules. Review agriculture, climate, construction, electrical, fuel, transport and utility sections.
+5. Offline maps, reference library, resources, skills, calculators and search: rebuild US-specific metadata/indexes, flag legacy books without deleting the owner's PDFs. Check all links and offline operation.
+6. Remove or consolidate unnecessary navigation and unavailable features after verifying dependencies; retain visual identity, 3D scenes, diagrams where accurate, and original credits.
+7. Device regression, Windows packaging, then local AI.

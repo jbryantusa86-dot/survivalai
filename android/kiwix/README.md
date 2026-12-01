@@ -62,3 +62,7 @@ Restore the upstream bookshelf design on Android as a top-level original referen
 ## 0.5.9 Compact personal library
 
 Android My Library starts collapsed, displays the personal PDF count, and expands on demand. Original catalogue filenames remain available from their original shelf; their duplicate management cards are filtered out by default but can be revealed with Include original collection. Search titles, filenames, author, tags and descriptions; show 12 matching cards at a time with Show more. No linked files or metadata are changed. Web layout remains expanded by default. Preserve Kiwix, original/curated shelves, 3D illustrations, PDF reader and signing. Next phase: audit the full guide for US localization, redundancy and disabled features before broader edits. Device verification required.
+
+## 0.6.0 US preview: emergency response
+
+Stable device-tested baseline retained at baseline-v0.5.9. Begin US localization with SOS home/weather/travel cards, printable emergency sheet, and First 24 Hours. Replace six generated UK timeline animations with matching static offline safety checklists until localized diagrams are rebuilt; add tornado guidance. Other interactive 3D models remain untouched. Broader UK pages, map data, communications law, medical detail and search index still need review. See docs/US-LOCALIZATION.md. No library, native code, signing or AI changes.
