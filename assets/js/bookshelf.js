@@ -143,7 +143,7 @@
       link.href = a.href;
       if (a.download) link.setAttribute('download', '');
       if (/^https?:/.test(a.href)) { link.target = '_blank'; link.rel = 'noopener'; }
-      else if (!a.download) link.target = '_blank';
+      else if (!a.download && !a.sameWindow) link.target = '_blank';
       foot.appendChild(link);
     });
     if (foot.childNodes.length) popInner.appendChild(foot);

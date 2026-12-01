@@ -164,6 +164,17 @@
 
     <!-- Filled from assets/js/library-data.js (the one list of bundled books) -->
     <div class="pdf-grid" id="bundled-grid"></div>
+    <div id="native-original-panel" hidden>
+      <div class="pdf-section-header" id="native-original-heading">📚 Original Reference Books</div>
+      <p style="color:var(--text-2);font-size:.85em;">The original collection is supplied in the Standard download from bunkerbot.co.uk. Extract it once, then select its <strong>pdfs</strong> folder. Linked books open offline directly from this shelf; no extra copies are made.</p>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0;">
+        <a class="btn btn-sm btn-primary" href="/native/scan-pdf-folder">Link Original PDF Folder</a>
+        <a class="btn btn-sm btn-outline" href="/native/add-pdf-batch">Select PDFs</a>
+      </div>
+      <p id="native-collection-count" role="status" style="color:var(--amber);font-weight:600;font-size:.9em;"></p>
+      <div id="native-original-shelf"></div>
+      <div id="native-collection-grid" class="pdf-grid"></div>
+    </div>
 
     <!-- ── PERSONAL LIBRARY ──────────────────────────────── -->
     <div class="pdf-section-header" style="margin-top:2rem;">
@@ -181,9 +192,7 @@
         <a class="btn btn-sm btn-primary" href="/native/scan-pdf-folder">Scan PDF Folder</a>
         <a class="btn btn-sm btn-outline" href="/native/add-pdf-batch">+ Add PDFs</a>
       </div>
-      <p style="color:var(--text-2);font-size:.85em;">The 33 original reference PDFs are a separate download, not included in this Android APK. Download the Standard package from the original project in your browser, extract it, then select its <strong>pdfs</strong> folder. Books stay in their original location.</p>
-      <p id="native-collection-count" style="color:var(--amber);font-weight:600;font-size:.9em;"></p>
-      <details style="margin:.5rem 0 1rem;"><summary>Original reference collection</summary><div id="native-collection-grid" class="pdf-grid"></div></details>
+      <p style="color:var(--text-2);font-size:.85em;">Add personal reference PDFs from local storage. Original files are not copied or deleted.</p>
       
       <p id="native-resources-status" role="status" style="font-size:.82em;color:var(--text-2);"></p>
       <div id="native-resources-grid" class="pdf-grid"></div>
@@ -1844,20 +1853,44 @@
     const isNativeLibrary=location.hostname==='last-light.reference.local';
     let linkedResources=[];
     function nativeMeta(id){try{return JSON.parse(localStorage.getItem('ll-native-meta:'+id)||'{}')||{};}catch{return {};}}
+    let originalShelf=null, originalAvailabilityKnown=false;
     function renderOriginalCollection(){
       const catalogue=window.LIBRARY_PDFS||[],grid=document.getElementById('native-collection-grid');
       if(!grid)return;grid.replaceChildren();let count=0;
+      const shelfItems=[];
       for(const b of catalogue){
-        const item=linkedResources.find(r=>r.available!==false&&r.name.toLowerCase()===b.file.toLowerCase());
+        const item=linkedResources.find(r=>r.available!==false&&String(r.name||'').toLowerCase()===b.file.toLowerCase());
+        const state=item?'Available offline':originalAvailabilityKnown?'Not linked':'Checking files';
+        const readHref=item?'pdfs/reader.html?native='+encodeURIComponent(item.id):null;
+        const actionHref=readHref||'/native/scan-pdf-folder';
+        const actionLabel=item?'Read PDF':'Link PDF folder';
+        const cover='assets/covers/'+b.file.replace(/\.pdf$/i,'')+'.jpg';
         const card=document.createElement('div');card.className='pdf-card';
         const title=document.createElement('div');title.className='pdf-card-title';title.textContent=b.title;
-        const info=document.createElement('div');info.className='pdf-card-author';info.textContent=item?'Linked · available offline':'Not linked · '+b.size;
-        card.append(title,info);
-        if(item){count++;const a=document.createElement('a');a.className='pdf-open-btn';a.textContent='Read PDF';a.href='pdfs/reader.html?native='+encodeURIComponent(item.id);card.append(a);}
-        grid.append(card);
+        const info=document.createElement('div');info.className='pdf-card-author';info.textContent=state+' · '+b.size;
+        const a=document.createElement('a');a.className='pdf-open-btn';a.textContent=actionLabel;a.href=actionHref;
+        card.append(title,info,a);grid.append(card);
+        if(item)count++;
+        shelfItems.push({title:b.title,author:b.author,desc:b.desc,cover,
+          tags:[{text:state,tone:item?'ok':'muted'},{text:b.size,tone:'muted'}],
+          note:item?'Ready to read without internet.':'The PDF must be present in your linked original collection.',
+          actions:[{text:actionLabel,href:actionHref,primary:true,sameWindow:true}],
+          ribbon:!!item,spineNote:item?'Ready':'Link'});
       }
-      document.getElementById('native-collection-count').textContent=count+' of '+catalogue.length+' original reference PDFs linked';
+      document.getElementById('native-collection-count').textContent=originalAvailabilityKnown?count+' of '+catalogue.length+' original books ready offline':'Checking linked original books…';
       document.querySelectorAll('[data-count="bundled"]').forEach(el=>el.textContent=count);
+      if(window.Bookshelf){
+        const host=document.getElementById('native-original-shelf');
+        if(!originalShelf){
+          originalShelf=Bookshelf.mount(host,shelfItems,{label:'Original reference PDFs bookshelf'});
+          const toggle=Bookshelf.viewToggle('native-original-pdfs',mode=>{
+            host.classList.toggle('is-shelf-hidden',mode!=='shelf');
+            grid.classList.toggle('is-shelf-hidden',mode==='shelf');
+          });
+          toggle.style.marginLeft='auto';
+          document.getElementById('native-original-heading').append(toggle);
+        }else{Bookshelf.hide();originalShelf.update(shelfItems);}
+      }
     }
     function syncEmpty(){const empty=document.getElementById('lib-empty-msg');if(empty)empty.style.display=(linkedResources.length||Librarian.loadEntries().length)?'none':'';}
     async function refreshNative(message){
@@ -1865,7 +1898,7 @@
       const status=document.getElementById('native-resources-status'),grid=document.getElementById('native-resources-grid');
       try{
         const res=await fetch('/native/resources.json',{cache:'no-store'});if(!res.ok)throw Error('Library unavailable');
-        linkedResources=await res.json();grid.replaceChildren();renderOriginalCollection();
+        linkedResources=await res.json();originalAvailabilityKnown=true;grid.replaceChildren();renderOriginalCollection();
         for(const item of linkedResources){
           const meta=nativeMeta(item.id),card=document.createElement('div');card.className='pdf-card';const catalogueBook=(window.LIBRARY_PDFS||[]).find(b=>b.file.toLowerCase()===item.name.toLowerCase());
           const name=document.createElement('div');name.className='pdf-card-title';name.textContent=meta.title||(catalogueBook&&catalogueBook.title)||item.name.replace(/\.pdf$/i,'').replace(/_/g,' ');
@@ -1881,7 +1914,7 @@
         }
         status.textContent=(message?message+' ':'')+linkedResources.length+' linked '+(linkedResources.length===1?'PDF':'PDFs')+'. No copies created.';
         syncEmpty();
-      }catch(e){status.textContent='Unable to load linked resources: '+e.message;}
+      }catch(e){originalAvailabilityKnown=false;document.getElementById('native-collection-count').textContent='Unable to check linked books. Open the library again or relink the folder.';status.textContent='Unable to load linked resources: '+e.message;}
     }
     function fillLinkedResource(item,meta={}){
       document.getElementById('modal-native-id').value=item.id;
@@ -1893,6 +1926,8 @@
     if(isNativeLibrary){
       document.getElementById('native-resource-picker').hidden=false;
       document.getElementById('native-resources-panel').hidden=false;
+      document.getElementById('native-original-panel').hidden=false;
+      renderOriginalCollection();
       const ragLoad=document.getElementById('rag-load-btn');if(ragLoad){ragLoad.disabled=true;ragLoad.title='AI indexing is not included in this Android preview';}
       const ragStatus=document.getElementById('rag-status-text');if(ragStatus)ragStatus.textContent='AI indexing is not included in this Android preview';
       document.getElementById('native-browse').onclick=()=>{location.href='/native/add-pdfs';};
