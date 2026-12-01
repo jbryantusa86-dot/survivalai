@@ -1,10 +1,11 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
-function sample(){
+function sample(padding=0){
  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>','<< /Length 15 >>\nstream\n0 0 50 50 re f\nendstream'];
  let s='%PDF-1.4\n',offsets=[0];
  objects.forEach((v,i)=>{offsets.push(Buffer.byteLength(s));s+=(i+1)+' 0 obj\n'+v+'\nendobj\n';});
+ if(padding)s+=('% padding\n').repeat(Math.ceil(padding/10));
  const x=Buffer.byteLength(s);s+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF\n';return Buffer.from(s);
 }
 (async()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'last-light-pdf-'));const file=path.join(dir,'reader-test.pdf');fs.writeFileSync(file,sample());const browser=await chromium.launch({headless:true});try{
@@ -69,7 +70,7 @@ function sample(){
  // Exercise the actual native-reader JS path, using a mocked Android bridge.
  // Reject all /native network requests so a regression to fetch cannot pass.
  const nativeContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
- const fixture=sample(),id='11111111-1111-1111-1111-111111111111';
+ const fixture=sample(2*1024*1024),id='11111111-1111-1111-1111-111111111111';
  await nativeContext.addInitScript(({encoded,id})=>{
   const raw=atob(encoded);window.__nativeReads=0;
   window.LastLightPdf={describe:key=>JSON.stringify(key===id?{name:'Linked book.pdf',size:raw.length}:{error:'Missing'}),
@@ -87,7 +88,7 @@ function sample(){
  await linked.goto('https://last-light.reference.local/pdfs/reader.html?native='+id);
  await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 1 of 2'));
  assert(await linked.locator('.pdf-page[data-page="1"] canvas').isVisible());
- assert(await linked.evaluate(()=>window.__nativeReads>0));
+ assert(await linked.evaluate(()=>window.__nativeReads>1));
  await linked.locator('#next').click();await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 2 of 2'));
  await nativeContext.close();
  console.log('PDF reader smoke test passed: local rendering, paging, offline zoom, mobile width, resume, bookmarks, scanned-page search, personal library offline reopen and removal');

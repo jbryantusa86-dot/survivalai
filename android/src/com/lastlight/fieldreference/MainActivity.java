@@ -105,7 +105,7 @@ public final class MainActivity extends Activity {
  }
  // Narrow, read-only bridge: only original PDFs explicitly selected by the user.
  // No arbitrary filesystem paths, network requests, writes or deletion.
- private final class NativePdf {
+ public final class NativePdf {
   @JavascriptInterface public String describe(String id){
    JSONObject result=new JSONObject();
    try{
