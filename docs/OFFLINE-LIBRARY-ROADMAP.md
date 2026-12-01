@@ -35,3 +35,7 @@ The existing Add Resource form is the only native picker entry point. Selecting 
 ## 0.4 reading interface
 
 Compact toolbar, single-line title, overflow menu for library/bookmarks/search/zoom, bottom page controls and continuous vertical scrolling with a bounded nearby-page canvas set. Full screen hides reader controls and requests Android immersive mode, with a visible exit button and Android Back support. The actual large PDF and immersive behavior need phone testing; the browser tests cover scrolling, full-screen layout, navigation and existing reader features. No AI changes.
+
+## 0.4.1 Android PDF transport
+
+Replace native linked-PDF HTTP fetch with a restricted read-only Android bridge to user-approved document IDs. PDF.js consumes local file chunks via PDFDataRangeTransport, with no full-file copy and no dependence on WebView network interception. Native file access errors are reported separately from renderer startup errors. Browser CI mocks the bridge and blocks the simulated native HTTP endpoints to exercise the new route. Android document-provider behavior remains to be tested on a physical phone. Preserve continuous scrolling and fullscreen from 0.4.0.

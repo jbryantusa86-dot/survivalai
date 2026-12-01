@@ -65,5 +65,30 @@ function sample(){
  await page.waitForFunction(()=>document.querySelector('#library-status').textContent.includes('0 saved copies'));
  assert(fs.existsSync(file),'Original PDF must remain untouched');
  await context.setOffline(false);
- assert.deepEqual(errors,[]);console.log('PDF reader smoke test passed: local rendering, paging, offline zoom, mobile width, resume, bookmarks, scanned-page search, personal library offline reopen and removal');
+ assert.deepEqual(errors,[]);
+ // Exercise the actual native-reader JS path, using a mocked Android bridge.
+ // Reject all /native network requests so a regression to fetch cannot pass.
+ const nativeContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ const fixture=sample(),id='11111111-1111-1111-1111-111111111111';
+ await nativeContext.addInitScript(({encoded,id})=>{
+  const raw=atob(encoded);window.__nativeReads=0;
+  window.LastLightPdf={describe:key=>JSON.stringify(key===id?{name:'Linked book.pdf',size:raw.length}:{error:'Missing'}),
+   readChunk:(key,start,count)=>{window.__nativeReads++;return key===id?btoa(raw.slice(start,start+count)):'!Missing';}};
+ },{encoded:fixture.toString('base64'),id});
+ await nativeContext.route('https://last-light.reference.local/**',async route=>{
+  const url=new URL(route.request().url());
+  if(url.pathname.startsWith('/native/'))return route.abort();
+  const p=path.join(process.cwd(),url.pathname);
+  if(!fs.existsSync(p)||!fs.statSync(p).isFile())return route.fulfill({status:404,body:'Missing'});
+  const type=p.endsWith('.mjs')?'application/javascript':p.endsWith('.html')?'text/html':p.endsWith('.css')?'text/css':'application/octet-stream';
+  return route.fulfill({status:200,contentType:type,body:fs.readFileSync(p)});
+ });
+ const linked=await nativeContext.newPage();
+ await linked.goto('https://last-light.reference.local/pdfs/reader.html?native='+id);
+ await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 1 of 2'));
+ assert(await linked.locator('.pdf-page[data-page="1"] canvas').isVisible());
+ assert(await linked.evaluate(()=>window.__nativeReads>0));
+ await linked.locator('#next').click();await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 2 of 2'));
+ await nativeContext.close();
+ console.log('PDF reader smoke test passed: local rendering, paging, offline zoom, mobile width, resume, bookmarks, scanned-page search, personal library offline reopen and removal');
  }finally{await browser.close();fs.rmSync(dir,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exit(1);});

@@ -103,6 +103,43 @@ public final class MainActivity extends Activity {
   }
   notifyResources("Resource removed from library. Original file unchanged.");
  }
+ // Narrow, read-only bridge: only original PDFs explicitly selected by the user.
+ // No arbitrary filesystem paths, network requests, writes or deletion.
+ private final class NativePdf {
+  @JavascriptInterface public String describe(String id){
+   JSONObject result=new JSONObject();
+   try{
+    if(!validId(id))throw new IOException("Invalid library ID");
+    JSONObject r=record(id);if(r==null)throw new IOException("Resource missing; choose the PDF again");
+    try(ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(Uri.parse(r.getString("uri")),"r")){
+     if(fd==null)throw new IOException("Original file unavailable");
+     long length=fd.getStatSize();if(length<0)length=r.optLong("size",-1);
+     if(length<=0)throw new IOException("File size unavailable; choose a local downloaded PDF");
+     result.put("name",r.optString("name","Document.pdf"));result.put("size",length);
+    }
+   }catch(Exception e){try{result.put("error",e.getMessage()==null?"Cannot access original PDF":e.getMessage());}catch(JSONException ignored){}}
+   return result.toString();
+  }
+  @JavascriptInterface public String readChunk(String id,double offset,int count){
+   if(!validId(id)||offset<0||!Double.isFinite(offset)||offset!=Math.floor(offset)||offset>9007199254740991d||count<1||count>524288)return "!Invalid PDF read request";
+   JSONObject r=record(id);if(r==null)return "!Resource missing; choose the PDF again";
+   try{
+    Uri uri=Uri.parse(r.getString("uri"));long start=(long)offset;
+    ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(uri,"r");
+    if(fd==null)return "!Original file unavailable";
+    try(ParcelFileDescriptor.AutoCloseInputStream in=new ParcelFileDescriptor.AutoCloseInputStream(fd)){
+     long size=fd.getStatSize();if(size<0)size=r.optLong("size",-1);
+     if(size<=0||start>=size||count>size-start)return "!Invalid file size or range";
+     try{in.getChannel().position(start);}
+     catch(IOException nonSeekable){
+      long remaining=start;while(remaining>0){long skipped=in.skip(remaining);if(skipped<=0){if(in.read()<0)throw new EOFException("File ended early");skipped=1;}remaining-=skipped;}
+     }
+     byte[] bytes=new byte[count];int pos=0;while(pos<count){int n=in.read(bytes,pos,count-pos);if(n<0)throw new EOFException("File ended early");if(n==0)continue;pos+=n;}
+     return android.util.Base64.encodeToString(bytes,android.util.Base64.NO_WRAP);
+    }
+   }catch(Exception e){return "!"+(e.getMessage()==null?"Cannot read original PDF":e.getMessage());}
+  }
+ }
  private WebResourceResponse resourceFile(WebResourceRequest request,String id){
   if(!validId(id))return error(404,"Resource not found");
   JSONObject r=record(id);if(r==null)return error(404,"Resource not found");
@@ -166,6 +203,7 @@ public final class MainActivity extends Activity {
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setMediaPlaybackRequiresUserGesture(true);
+  web.addJavascriptInterface(new NativePdf(),"LastLightPdf");
   web.setWebViewClient(new WebViewClient(){
    @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req){return asset(req);}
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){
@@ -229,5 +267,5 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onSaveInstanceState(Bundle state){if(web!=null)web.saveState(state);super.onSaveInstanceState(state);}
  @Override public void onBackPressed(){if(readerFullscreen){readerFullscreen(false);if(web!=null)web.evaluateJavascript("document.getElementById('exit-full')?.click()",null);return;}if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
- @Override protected void onDestroy(){if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onDestroy(){if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){web.removeJavascriptInterface("LastLightPdf");web.destroy();web=null;}super.onDestroy();}
 }
