@@ -44,11 +44,9 @@ PYKEY
   ALIAS=lastlight
   SIGNING_MODE=personal
 else
-  rm -f "$KEY_FILE"
-  export APK_SIGN_PASS="$(openssl rand -hex 24)"
-  keytool -genkeypair -keystore "$KEY_FILE" -storetype PKCS12 -storepass:env APK_SIGN_PASS -keypass:env APK_SIGN_PASS -alias preview -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Last Light temporary preview"
-  ALIAS=preview
-  SIGNING_MODE=temporary
+  echo "Personal signing secret missing; refusing to produce an incompatible APK." >&2
+  exit 1
+
 fi
 "$BT/apksigner" sign --ks "$KEY_FILE" --ks-type PKCS12 --ks-key-alias "$ALIAS" --ks-pass env:APK_SIGN_PASS --key-pass env:APK_SIGN_PASS --out dist/Last-Light-Preview.apk android-build/aligned.apk
 unset APK_SIGN_PASS
