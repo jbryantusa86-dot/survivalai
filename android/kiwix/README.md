@@ -70,3 +70,7 @@ Stable device-tested baseline retained at baseline-v0.5.9. Begin US localization
 ## 0.6.1 Mid-South guide and SOS CI correction
 
 Fix the emergency card ID formatting recognized by the static link validator. Replace the British Regions landing page with a source-based Mid-South guide, with local hazard advice, verified NOAA frequencies/SAME codes and local agency contacts, map download planning and family readiness. Retain old UK pages under a clearly labeled Legacy UK Guides menu and keep their navigation/links intact until replacements are ready. Update relevant search entries and offline index. No US map tiles, live alerts, radio programming or AI changes. Device verification pending.
+
+## 0.6.2 Communications reference desk
+
+User requested references only: offline radio quick reference for UV-5R, UV-9G and KG-935G; US radio service comparison, mesh reference, family plan, manual sources and search entries. No app launchers, programming logic, Bluetooth, USB or native Java changes. Full manufacturer PDFs must be downloaded separately and linked in the existing library. Existing Signals & Radio page is still UK legacy content and requires subsequent localization. Existing drawings and 3D assets preserved.

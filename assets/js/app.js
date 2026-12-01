@@ -142,7 +142,7 @@
     { id: 'solar-power',       href: 'sections/solar-power.html',             icon: ICONS.sun, label: 'Solar & Off-Grid Power' },
     { id: 'shelter',          href: 'sections/shelter.html',           icon: ICONS.shelter,  label: 'Shelter & Construction' },
     { id: 'build-structures', href: 'sections/build-structures.html',  icon: ICONS.building, label: 'Building & Structures' },
-    { id: 'communications',   href: 'sections/communications.html',    icon: ICONS.comms,    label: 'Communications' },
+    { id: 'communications',   href: 'sections/communications.html',    icon: ICONS.comms,    label: 'Communications Reference' },
     { id: 'navigation',       href: 'sections/navigation.html',        icon: ICONS.compass,  label: 'Navigation & Maps' },
     { id: 'security',         href: 'sections/security.html',          icon: ICONS.shield,   label: 'Security & Defense' },
 

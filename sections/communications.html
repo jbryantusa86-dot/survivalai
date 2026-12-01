@@ -50,15 +50,16 @@
     <h1 style="display:flex;align-items:center;gap:.5rem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="width:1.4rem;height:1.4rem;flex-shrink:0;color:var(--amber)"><line x1="12" y1="9" x2="12" y2="18"/><path d="M9 12a4 4 0 006 0"/><path d="M6 9a8 8 0 0012 0"/><path d="M3 6a12 12 0 0018 0"/></svg>Communications &amp; Signals</h1>
     <p class="section-desc">Information is power. Knowing what's happening, being able to reach help, and coordinating with your community are force multipliers. This section covers every layer of the communications stack from radio to hand signals.</p>
     <div class="section-meta">
-      <span class="meta-item">📅 Updated: <span data-updated="2025-06"></span></span>
+      <span class="meta-item">📅 Updated: <span data-updated="2026-12"></span></span>
       <span class="meta-item">⏱️ <span id="reading-time"></span></span>
-      <span class="meta-item">📖 Section 5 of 8</span>
+      <span class="meta-item">US reference · December 2026</span>
     </div>
   </div>
 
   <nav class="toc" aria-label="Page contents">
     <div class="toc-title">Contents</div>
     <ol>
+      <li><a href="#radio-reference">Radio reference desk</a></li><li><a href="#us-radio-services">US radio services</a></li><li><a href="#mesh-reference">Mesh reference</a></li><li><a href="#family-comms">Family communications plan</a></li>
       <li><a href="#ham-radio">Ham Radio Basics</a></li>
       <li><a href="#baofeng">Baofeng Radio Setup Guide</a></li>
       <li><a href="#morse">Morse Code Reference</a></li>
@@ -72,21 +73,43 @@
   </nav>
   <p class="see-also no-print"><span>See also:</span> <a href="signals-radio.html">Signals &amp; Radio</a></p>
 
-  <div class="callout callout-info">
-    <span class="callout-icon">🇬🇧</span>
-    <div class="callout-content">
-      <strong>In the UK? Start with Signals &amp; Radio</strong>
-      <p>This page covers radio worldwide and leans on US services. For what you can legally use in the UK (PMR446, CB, Meshtastic, amateur licences), UK frequencies, and rescue signals, see <a href="signals-radio.html">Signals &amp; Radio</a>.</p>
-    </div>
-  </div>
-
+  <div class="callout callout-info"><div class="callout-content"><strong>US communications reference</strong><p>Read these guides offline. Last Light does not program radios, connect to hardware or launch other applications. Install and test your separate radio apps before an outage. The original <a href="signals-radio.html">Signals &amp; Radio</a> page still contains UK-specific rules and frequencies; do not use those rules in the US.</p></div></div>
+  <section id="radio-reference"><h2>Radio reference desk</h2>
+  <div class="table-wrap"><table><thead><tr><th>Radio</th><th>Service and field reference</th><th>Manual source (download while connected)</th></tr></thead><tbody>
+  <tr><td>Baofeng UV-5R</td><td>Amateur VHF/UHF handheld. Verify your exact variant and FCC authorization. Save the original channel configuration before making changes. Use receive-only settings for weather or other channels not authorized for transmission.</td><td><a href="https://baofengtech.com/support/">BTECH UV-5R support</a></td></tr>
+  <tr><td>Baofeng UV-9G</td><td>GMRS handheld. Use its model-matched cable, manual and approved GMRS channels. Confirm transmit permission and repeater settings.</td><td><a href="https://www.baofengradio.com/pages/download">Baofeng download area</a></td></tr>
+  <tr><td>Wouxun KG-935G</td><td>GMRS handheld. Keep the manual for your exact model; KG-935G Plus is a separate model. Record your channel names, tone settings and scan lists.</td><td><a href="https://www.wouxun.com/radios/KG-935G.aspx">Wouxun product support</a> · <a href="https://www.buytwowayradios.com/wouxun-kg-935g.html">Distributor manuals</a></td></tr></tbody></table></div>
+  <h3>Settings glossary</h3><dl><dt><strong>VFO / memory</strong></dt><dd>Direct frequency mode / stored channel mode.</dd><dt><strong>Squelch</strong></dt><dd>Suppresses receiver noise when no usable signal is present.</dd><dt><strong>CTCSS / DCS</strong></dt><dd>Selective receiver opening or repeater access tones; neither provides privacy.</dd><dt><strong>Simplex / repeater</strong></dt><dd>Direct radio-to-radio communication / communication through a relay with its own channel and access requirements.</dd><dt><strong>VOX / TOT</strong></dt><dd>Voice-triggered transmission / transmit time limit. Disable VOX when accidental transmission is a concern.</dd></dl>
+  <h3>Keep a radio backup kit</h3><ol><li>Download the manual for the exact model and save its PDF in your linked <a href="../literature.html">Reference Library</a>.</li><li>Keep model-matched software, cable and drivers; consult the <a href="https://chirpmyradio.com/projects/chirp/wiki/Supported_Radios">CHIRP supported radio list</a>. PocketCHIRP is a separate Android option; confirm its current device support and offline requirements yourself.</li><li>Read and save your existing radio configuration before editing. Store backups with model, date and firmware version; never write a different model's image.</li><li>Test the installed programming software and hardware without internet in advance. This guide does not perform or verify those operations.</li></ol>
+  <p>Full manufacturer PDFs are not bundled. Source links require internet outside Last Light; the reference text on this page works offline.</p></section>
+  <section id="us-radio-services"><h2>US radio services at a glance</h2>
+  <div class="table-wrap"><table><thead><tr><th>Service</th><th>License and equipment</th><th>Typical role</th></tr></thead><tbody>
+  <tr><td>FRS</td><td>Authorized by rule; use certified FRS equipment.</td><td>Short-range family communication.</td></tr>
+  <tr><td>GMRS</td><td>Individual FCC license covers eligible immediate family; use certified GMRS equipment.</td><td>Family handhelds, base stations and repeaters where allowed.</td></tr>
+  <tr><td>MURS</td><td>Authorized by rule; use certified MURS equipment.</td><td>Short-range VHF communication.</td></tr>
+  <tr><td>Amateur radio</td><td>Individual operator license and applicable privileges.</td><td>Licensed local and regional radio contacts.</td></tr>
+  <tr><td>CB</td><td>Authorized by rule; compliant CB equipment.</td><td>Local road and community communication.</td></tr>
+  <tr><td>NOAA Weather Radio</td><td>Receive only.</td><td>Official weather and hazard broadcasts.</td></tr>
+  <tr><td>LoRa mesh</td><td>Use compliant equipment and correct US settings.</td><td>Short text and optional location sharing without cellular service.</td></tr>
+  </tbody></table></div>
+  <p>The regular UV-5R is not a substitute for certified GMRS, FRS or MURS equipment. A GMRS license does not authorize use of an uncertified transmitter. Do not transmit on public safety, aviation or other unauthorized channels. For immediate danger use 911 when available. Amateur emergency exceptions are narrowly defined in 47 CFR 97.403 and 97.405; they are not a blanket license exemption.</p>
+  <p>Official rules: <a href="https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-95">47 CFR Part 95</a> · <a href="https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97">47 CFR Part 97</a>.</p></section>
+  <section id="mesh-reference"><h2>Meshtastic &amp; MeshCore reference</h2>
+  <div class="table-wrap"><table><thead><tr><th>System</th><th>Preparation and troubleshooting</th></tr></thead><tbody>
+  <tr><td>Meshtastic</td><td>Use supported US-band hardware and US region. Confirm matching radio preset, channel settings and frequency slot on your family nodes. Test local messages over Bluetooth with Wi-Fi and mobile data disabled. Export configuration securely before changing firmware. See <a href="https://meshtastic.org/docs/getting-started/joining-your-local-mesh/">official setup guide</a>.</td></tr>
+  <tr><td>MeshCore</td><td>Match firmware role to device: companion for personal messaging; repeater for fixed relay; room server for shared messages. Verify compatible radio settings, test local messages and acknowledgements, and document the device-specific recovery procedure. See <a href="https://docs.meshcore.io/">official documentation</a>.</td></tr></tbody></table></div>
+  <p>These are separate mesh systems; do not assume native interoperability, guaranteed delivery, or emergency-service monitoring. Internet maps may be incomplete and do not prove that a local link works. Test actual coverage before relying on it. Do not include private keys or precise home coordinates in shared reference sheets.</p></section>
+  <section id="family-comms"><h2>Family communications plan</h2>
+  <p>Choose a primary and backup method, an out-of-area contact, meeting points, check-in times and a missed-contact procedure. Keep a paper copy with each radio and practice while cellular service is unavailable.</p>
+  <div class="table-wrap"><table><thead><tr><th>Planning item</th><th>Record before an outage</th></tr></thead><tbody><tr><td>Primary voice radio</td><td>Authorized service, channel, tone, call sign if required</td></tr><tr><td>Backup voice / mesh</td><td>Compatible equipment and tested settings</td></tr><tr><td>Weather alerts</td><td>Dedicated battery NOAA receiver and county codes; see <a href="regions.html#same-rules">Mid-South local alerts</a></td></tr><tr><td>Check-ins</td><td>Scheduled times, backup meeting place and out-of-area contact</td></tr><tr><td>Power</td><td>Charged spare batteries, safe chargers and tested backup supply</td></tr></tbody></table></div>
+  <p>Send brief messages with identity, location, situation and needs. Use 911 and official emergency channels through authorized means for immediate danger; a family radio or mesh is not a substitute.</p></section>
   <div class="callout callout-amber">
     <span class="callout-icon">⏱️</span>
     <div class="callout-content">
       <strong>First 24 Hours — Communications Priorities</strong>
       <ol style="margin:.5rem 0 0;padding-left:1.2rem">
-        <li>Turn on a battery or wind-up radio for official news: in the UK, BBC Radio 4 on long wave (198 kHz) and your BBC local station. (In the US, NOAA Weather Radio.)</li>
-        <li>Listen on the calling frequencies: UK amateur <strong>145.500 MHz</strong>, PMR446 channel 1, CB channels 9 and 19. (US amateur calling: 146.520 MHz.)</li>
+        <li>Turn on a battery radio for official local news and NOAA Weather Radio alerts.</li>
+        <li>Monitor your agreed family channel and local authorized radio services. Do not assume any calling frequency is monitored by rescuers.</li>
         <li>Make contact with immediate neighbors — share information, assess who has working radios.</li>
         <li>Establish a check-in schedule: agree on frequency, time of day, and interval (every 4 hours, every sunrise, etc.).</li>
         <li>Charge all radios and power banks right now — while power may still be available.</li>
@@ -116,8 +139,8 @@
     <div class="callout callout-info">
       <span class="callout-icon">💡</span>
       <div class="callout-content">
-        <strong>Emergency Use Without a License</strong>
-        <p>FCC rules allow unlicensed operation of any amateur radio in an immediate threat to life or property (47 CFR 97.405). In a genuine emergency, transmit for help on any frequency available. In non-emergency situations, unlicensed transmission is illegal and can interfere with emergency services. Get your licence now — the Technician exam is not open book, but the whole question pool is published, so it is very learnable. (UK: Foundation, Intermediate and Full licences.)</p>
+        <strong>Amateur emergency provisions</strong>
+        <p>Normal amateur operation requires an appropriate license. The emergency provisions in 47 CFR 97.403 and 97.405 address exceptional immediate distress and unavailable normal communication systems. They do not grant blanket permission to transmit anywhere. Call 911 when available.</p>
       </div>
     </div>
 
@@ -161,7 +184,7 @@
       <span class="callout-icon">⚖️</span>
       <div class="callout-content">
         <strong>You need a licence to transmit on one</strong>
-        <p>In the UK (and the US), transmitting on a Baofeng needs an amateur radio licence. That includes the PMR446 channels: these radios aren't approved for licence-free use, because they put out too much power and have a removable antenna. Listening is fine. The UK Foundation licence is a short course and an exam (Ofcom, RSGB). Licence-free options and the one exception, a genuine distress call: <a href="signals-radio.html#law">Signals &amp; Radio: UK radio law</a>.</p>
+        <p>For the standard UV-5R, amateur transmission requires an appropriate license. Use a certified, service-specific radio for GMRS, FRS or MURS. See <a href="#us-radio-services">US radio services</a>.</p>
       </div>
     </div>
 
@@ -198,7 +221,7 @@
       <span class="callout-icon">⚠️</span>
       <div class="callout-content">
         <strong>Legal Frequency Use</strong>
-        <p>Baofeng radios can transmit on frequencies they shouldn't. Transmitting on FRS, GMRS (without license), or public safety frequencies (police, fire, EMS) is illegal and can interfere with emergency services. Program your radio carefully. Amateur frequencies require a ham license. In a genuine emergency, the law allows transmitting on any frequency to preserve life.</p>
+        <p>Do not transmit outside your authorized radio service. Use receive-only settings for NOAA and other monitoring channels; a GMRS license alone does not authorize an uncertified radio.</p>
       </div>
     </div>
 
@@ -388,7 +411,7 @@ SK (end of contact)        · · · — · —
   <section id="noaa">
     <h2>6. NOAA Weather Radio</h2>
 
-    <p><strong>US only.</strong> The UK has no equivalent weather-radio network: use BBC radio, the Met Office, and the government's Emergency Alerts on your phone. See <a href="signals-radio.html#freqs">Signals &amp; Radio: frequencies to write down</a>.</p>
+    <p>NOAA Weather Radio is receive-only. A dedicated SAME alert receiver can warn automatically when properly configured. See <a href="regions.html#same-rules">local Mid-South information</a>.</p>
 
     <p>NOAA Weather Radio All Hazards (NWR) broadcasts continuous 24/7 weather information plus emergency alerts — including not just weather but also industrial accidents, nuclear plant issues, law enforcement alerts, and AMBER alerts.</p>
 
@@ -409,7 +432,7 @@ SK (end of contact)        · · · — · —
     </div>
 
     <ul>
-      <li>All Baofeng and most ham radios can receive NOAA. Program all 7 channels into memory.</li>
+      <li>Many VHF handhelds can receive NOAA weather broadcasts; confirm your model supports these frequencies and disable transmission on weather channels.</li>
       <li>Dedicated weather radios (S.A.M.E. type) can be programmed to only alert for your specific county/region — reduces nuisance alerts.</li>
       <li>Battery backup or hand-crank weather radio is essential when grid power is down.</li>
       <li>The Emergency Alert System (EAS) tone — a distinctive digital tone followed by voice — precedes all emergency broadcasts.</li>

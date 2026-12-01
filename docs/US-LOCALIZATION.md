@@ -28,3 +28,7 @@ Sources consulted 2026-12-01 (online references; emergency instructions in app w
 ## 0.6.1 Mid-South
 
 Verified NWS Memphis weather radio and county codes, county emergency contacts, USGS seismic hazard and map access against the sources listed in sections/regions.html. Legacy UK pages remain accessible under a separate labeled group for now. Correct SOS static-check format; no change to the emergency card instructions in this revision. Prior 0.6.0 signed APK passed but site checks failed on quoted id keys. Full CI must pass before device testing.
+
+## 0.6.2 Communications references
+
+Sources reviewed: 47 CFR Parts 95 and 97 (eCFR), Baofeng and Wouxun product/support pages, CHIRP supported radios, Meshtastic and MeshCore official documentation. References only; no software integration. Correct misleading licensing statements in the main communications page. Full field Signals & Radio page still requires US rewrite. No claim that external programming apps were tested offline.
