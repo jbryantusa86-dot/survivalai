@@ -216,6 +216,7 @@ public final class MainActivity extends Activity {
     return score!=0?score:a.optString("name").compareToIgnoreCase(b.optString("name"));
    });
    ArrayList<JSONObject> ranked=new ArrayList<>();long deadline=android.os.SystemClock.elapsedRealtime()+6500;
+   HashSet<String> searchedFiles=new HashSet<>();HashSet<String> matchedArticles=new HashSet<>();int skipped=0;
    for(JSONObject book:books){
     if(searched+failed>=AI_ZIM_BOOK_LIMIT||android.os.SystemClock.elapsedRealtime()>=deadline||pdfImportClosed){partial=true;break;}
     long handle=0;
@@ -223,6 +224,8 @@ public final class MainActivity extends Activity {
     String bookName=book.optString("title").trim().isEmpty()?book.optString("name"):book.optString("title");
     try(android.content.res.AssetFileDescriptor fd=getContentResolver().openAssetFileDescriptor(Uri.parse(book.getString("uri")),"r")){
      if(fd==null||fd.getLength()<=0)throw new IOException("Archive unavailable");
+     String identity=documentIdentity(Uri.parse(book.getString("uri")));
+     if(searchedFiles.contains(identity)){skipped++;continue;}
      stage="Open archive";
      handle=ZimArchive.open(fd.getParcelFileDescriptor().getFd(),fd.getStartOffset(),fd.getLength());
      if(handle==0)throw new IOException("Archive could not be opened");
@@ -257,18 +260,23 @@ public final class MainActivity extends Activity {
        String excerpt=zimExcerpt(plain,terms);
        int rank=3*wordMatches(title,terms)+wordMatches(excerpt,terms);
        if(rank==0||excerpt.length()<40)continue;
+       String articleKey=book.optString("name").toLowerCase(Locale.ROOT)+"|"+book.optLong("size")+"|"+path+"|"+excerpt;
+       if(!matchedArticles.add(articleKey))continue;
        JSONObject hit=new JSONObject();hit.put("id",book.getString("id"));hit.put("path",path);hit.put("title",title);hit.put("book",book.optString("title").trim().isEmpty()?book.optString("name"):book.optString("title"));hit.put("text",excerpt);hit.put("rank",rank);ranked.add(hit);
       }catch(Exception ignored){}
      }
-     searched++;
+     searched++;searchedFiles.add(identity);
      JSONObject d=new JSONObject();d.put("book",bookName);d.put("status",ranked.size()>before?"Matching article found":searchMode+" — no relevant excerpt");diagnostics.put(d);
-    }catch(Exception e){failed++;JSONObject d=new JSONObject();d.put("book",bookName);String msg=String.valueOf(e.getMessage());d.put("status",stage+": "+msg.substring(0,Math.min(180,msg.length())));diagnostics.put(d);}finally{if(handle!=0)ZimArchive.close(handle);}
+    }catch(Exception e){failed++;JSONObject d=new JSONObject();d.put("book",bookName);String msg=String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT);
+     String reason=stage.equals("Open file")?(e instanceof SecurityException||msg.contains("permission")||msg.contains("denial")?"Access expired — relink book":msg.contains("missing")||msg.contains("not found")||msg.contains("child of")?"Original file missing or moved — relink book":"Original file unavailable — check storage"):stage.equals("Search index")?"Search index unavailable":stage.equals("Open archive")?"Archive could not be opened":"Article unavailable";
+     d.put("status",reason);diagnostics.put(d);}finally{if(handle!=0)ZimArchive.close(handle);}
    }
    ranked.sort((a,b)->Integer.compare(b.optInt("rank"),a.optInt("rank")));
    for(int i=0;i<Math.min(2,ranked.size());i++)hits.put(ranked.get(i));
+   result.put("skipped",skipped);
   }catch(Exception e){partial=true;try{result.put("error",String.valueOf(e.getMessage()));}catch(JSONException ignored){}}
   finally{if(locked)zimSearchBusy.set(false);}
-  try{result.put("hits",hits);result.put("diagnostics",diagnostics);result.put("searched",searched);result.put("total",total);result.put("failed",failed);result.put("partial",partial||searched+failed<total);}catch(JSONException ignored){}
+  try{result.put("hits",hits);result.put("diagnostics",diagnostics);result.put("searched",searched);result.put("total",total);result.put("failed",failed);result.put("partial",partial||searched+failed+result.optInt("skipped")<total);}catch(JSONException ignored){}
   return json(result);
  }
  private WebResourceResponse listZims(){

@@ -618,6 +618,7 @@ async function browserChecks() {
   if(await pHome.evaluate(()=>!window.kiwixPrompt.includes('WikiMed — Heat exhaustion')||!window.kiwixPrompt.includes('This is a test excerpt.')))fail('offline-bunker','linked Kiwix excerpt missing from AI prompt');
   if(await pHome.locator('a[href="/native/kiwix-open/22222222-2222-2222-2222-222222222222?article=Heat_exhaustion"]').count()!==1)fail('offline-bunker','linked article citation missing');
   if(await pHome.locator('.aria-kiwix-sources details summary').filter({hasText:'Book search details'}).count()!==1)fail('offline-bunker','per-book diagnostics missing');
+  if(await pHome.evaluate(()=>window.kiwixPrompt.length>1700))fail('offline-bunker','linked-article prompt too long');
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
   await pHome.goto('http://last-light.reference.local/expansion.html');

@@ -90,9 +90,49 @@ public final class KiwixActivity extends Activity {
         add.addView(button("Scan ZIM Folder",this::pickFolder),new LinearLayout.LayoutParams(0,-2,1));
         root.addView(add);
         root.addView(button("Change Kiwix Folder",this::chooseFolder));
+        root.addView(button("Clean Up Book Links",this::checkLinks));
         ScrollView sc=new ScrollView(this);list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         if(!ZimArchive.AVAILABLE){tell("Native Kiwix engine not included in this build.");return;}
         refresh();
+    }
+    // Check actual readable descriptors off the UI thread. Never delete a file or
+    // revoke a shared grant. Only remove records after an explicit confirmation.
+    private void checkLinks(){
+        if(loading||closed||viewer!=null)return;
+        loading=true;tell("Checking linked files…");
+        worker.execute(()->{
+            ArrayList<String> bad=new ArrayList<>(),duplicates=new ArrayList<>();
+            HashMap<String,String> seen=new HashMap<>();
+            ArrayList<String> ids=new ArrayList<>(books.getAll().keySet());
+            // Keep a readable link with a saved reading position in preference to another.
+            ids.sort(Comparator.comparing((String id)->!positions.contains(id)).thenComparing(id->id));
+            for(String id:ids){
+                if(closed)break;
+                JSONObject r=record(id);if(r==null)continue;
+                try(AssetFileDescriptor fd=getContentResolver().openAssetFileDescriptor(Uri.parse(r.getString("uri")),"r")){
+                    if(fd==null||fd.getLength()<=0)throw new IOException("Unavailable");
+                    String key=identity(Uri.parse(r.getString("uri")));
+                    if(seen.putIfAbsent(key,id)!=null)duplicates.add(id);
+                }catch(Exception e){bad.add(id);}
+            }
+            runOnUiThread(()->{
+                if(closed)return;loading=false;
+                if(bad.isEmpty()&&duplicates.isEmpty()){tell("All links accessible; no duplicate links to the same file.");return;}
+                ArrayList<String> removeIds=new ArrayList<>(bad);removeIds.addAll(duplicates);
+                new AlertDialog.Builder(this).setTitle("Clean up book links")
+                    .setMessage(bad.size()+" unavailable link(s) and "+duplicates.size()+" duplicate link(s) to the same file. Remove these links from Last Light? Original ZIM files and folder permissions will not be changed. Files on disconnected storage may need to be linked again later.")
+                    .setNegativeButton("Keep links",(d,w)->tell("Library unchanged"))
+                    .setPositiveButton("Remove links",(d,w)->{
+                        if(loading||closed)return;
+                        SharedPreferences.Editor edit=books.edit();
+                        for(String id:removeIds)edit.remove(id);
+                        if(!edit.commit()){tell("Could not save cleanup");return;}
+                        synchronized(archiveLock){for(String id:removeIds)discardWarmLocked(id);}
+                        // Keep reading positions and grants in case the original is relinked.
+                        refresh();tell(removeIds.size()+" links removed · Original files unchanged");
+                    }).show();
+            });
+        });
     }
     private JSONObject record(String id){
         try{return new JSONObject(books.getString(id,""));}catch(Exception e){return null;}
@@ -101,13 +141,15 @@ public final class KiwixActivity extends Activity {
         list.removeAllViews();
         ArrayList<String> ids=new ArrayList<>(books.getAll().keySet());Collections.sort(ids,Comparator.comparing(id->{JSONObject r=record(id);return r==null?"":bookTitle(r).toLowerCase(Locale.ROOT);}));
         int count=0;
+        HashMap<String,Integer> editions=new HashMap<>();
+        for(String id:ids){JSONObject r=record(id);if(r!=null){String key=r.optString("name").toLowerCase(Locale.ROOT)+"|"+r.optLong("size");editions.put(key,editions.getOrDefault(key,0)+1);}}
         for(String id:ids){
             JSONObject r=record(id);if(r==null)continue;count++;
             LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);row.setPadding(dp(8),dp(8),dp(8),dp(8));row.setBackgroundColor(0xff19271d);
             TextView title=label(bookTitle(r),18);title.setTypeface(null,android.graphics.Typeface.BOLD);row.addView(title);
             title.setOnClickListener(view->openBook(id));
             long size=r.optLong("size");
-            row.addView(label((size>=1000000000L?String.format(Locale.US,"%.2f GB",size/1000000000.0):String.format(Locale.US,"%.1f MB",size/1000000.0))+" · Linked original",12));
+            row.addView(label((size>=1000000000L?String.format(Locale.US,"%.2f GB",size/1000000000.0):String.format(Locale.US,"%.1f MB",size/1000000.0))+" · Linked original"+(editions.getOrDefault(r.optString("name").toLowerCase(Locale.ROOT)+"|"+size,0)>1?" · Possible duplicate edition":""),12));
             LinearLayout actions=new LinearLayout(this);actions.addView(button(positions.contains(id)?"Continue Reading":"Read",()->openBook(id)));actions.addView(button("Remove",()->remove(id)));row.addView(actions);
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(dp(8),dp(5),dp(8),dp(5));list.addView(row,p);
         }
