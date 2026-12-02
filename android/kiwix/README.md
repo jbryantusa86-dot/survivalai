@@ -213,3 +213,7 @@ The 0.6.27 signed package and actual Memphis archive rendering succeeded, but it
 
 ## 0.6.30 simplified separate libraries
 Android PDF Reference Library now exposes Scan PDF Folder, Select PDFs and Change PDF Folder, without unrelated combined or Kiwix scans. The personal PDF collection shares those scan controls and retains Add PDFs. Expansion Library keeps My Kiwix Library first in gold, followed by Scan ZIM Folder and Change ZIM Folder. Removed combined-scan actions from shelf popups too. Existing stored grants, original PDF and ZIM links, native readers and maps remain intact; the combined-scan native route is retained for compatibility, but no longer shown in these libraries. Browser checks cover the simplified controls. Physical device validation pending.
+
+
+## 0.6.31 map label and road readability
+Thicker road strokes at all native vector zooms, full rotated label bounds and collision checks including the text halo, small bounded place-label nudges away from tile edges, and clipped road segment candidates. Labels that cannot fit are omitted instead of visibly cut off. This is not a global label compositor; some labels may still be omitted or repeat across adjacent tiles. Existing archive reading, GPS, saved map views and folder grants are unchanged. Adds real Memphis label bounds checks. Fixes 0.6.30 library regression selector to count only toolbar actions instead of bookshelf links. Physical-device checks pending.

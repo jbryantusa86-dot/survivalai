@@ -677,6 +677,10 @@ async function browserChecks() {
     await pHome.waitForFunction(()=>[...document.querySelectorAll('#map canvas[data-vector-features]')].some(c=>Number(c.dataset.vectorFeatures)>0&&c.classList.contains('leaflet-tile-loaded')),{},{timeout:30000});
     for(let i=0;i<3;i++)await pHome.locator('#map .leaflet-control-zoom-in').click();
     await pHome.waitForFunction(()=>[...document.querySelectorAll('#map canvas[data-vector-features]')].some(c=>Number(c.dataset.vectorFeatures)>0&&c.classList.contains('leaflet-tile-loaded')),{},{timeout:30000});
+    // Check full label extents, not only text anchors, against each tile.
+    await pHome.waitForFunction(()=>[...document.querySelectorAll('#map canvas[data-label-bounds].leaflet-tile-loaded')].some(c=>JSON.parse(c.dataset.labelBounds).length>0),{},{timeout:30000});
+    const labels=await pHome.evaluate(()=>[...document.querySelectorAll('#map canvas[data-label-bounds].leaflet-tile-loaded')].flatMap(c=>JSON.parse(c.dataset.labelBounds)));
+    if(!labels.length||labels.some(b=>b.left<2||b.top<2||b.right>254||b.bottom>254))fail('map-labels','label crosses tile boundary');
     // Exercise the display-only improvements using the actual regional archive.
     if(!(await pHome.locator('#map .leaflet-control-scale').isVisible()))fail('map-polish','imperial scale missing');
     await pHome.locator('#btn-map-full').click();
@@ -697,8 +701,8 @@ async function browserChecks() {
     console.log('Real Memphis regional archive decoded and rendered');
   }
   await pHome.goto('http://last-light.reference.local/literature.html');
-  if(await pHome.locator('#native-original-panel a[href="/native/scan-pdf-folder"]').count()!==1)fail('library-scan','PDF scan missing or duplicated');
-  if(await pHome.locator('#native-original-panel a[href="/native/change-pdf-folder"]').count()!==1)fail('library-scan','change PDF folder missing');
+  if(await pHome.locator('#native-pdf-toolbar a[href="/native/scan-pdf-folder"]').count()!==1)fail('library-scan','PDF scan missing or duplicated');
+  if(await pHome.locator('#native-pdf-toolbar a[href="/native/change-pdf-folder"]').count()!==1)fail('library-scan','change PDF folder missing');
   if(await pHome.locator('a[href="/native/scan-reference-folder"],a[href="/native/scan-zim-folder"]').count())fail('library-scan','unrelated scan controls remain on PDF library');
   await pHome.goto('http://last-light.reference.local/expansion.html');
   await pHome.waitForFunction(()=>!!document.querySelector('#personal-expansion a[href="/native/scan-zim-folder"]'));
