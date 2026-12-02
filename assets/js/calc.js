@@ -780,7 +780,7 @@
       g += '<path class="dg-line" d="' + pipe + '" style="stroke-width:5;fill:none"/>';
       g += '<path class="dg-blue-s" d="' + pipe + '" style="stroke-width:2;fill:none" stroke-dasharray="5 7" stroke-dashoffset="' + (-(fill * 400) % 12).toFixed(1) + '"/>';
       g += '<rect class="dg-key" x="314" y="' + (tapY - 4) + '" width="18" height="8" rx="2"/>';
-      g += '<path class="dg-guide" d="M64 ' + tapY + ' H314"/><path class="dg-thin" d="M58 ' + ty + ' V' + tapY + ' M52 ' + ty + ' H64 M52 ' + tapY + ' H64"/>' + '<text class="dg-tb dg-end" x="50" y="' + ((ty + tapY) / 2 + 4).toFixed(0) + '">' + h.toFixed(1) + ' m</text>';
+      g += '<path class="dg-guide" d="M64 ' + tapY + ' H314"/><path class="dg-thin" d="M58 ' + ty + ' V' + tapY + ' M52 ' + ty + ' H64 M52 ' + tapY + ' H64"/>' + '<text class="dg-tb dg-end" x="50" y="' + ((ty + tapY) / 2 + 4).toFixed(0) + '">' + (+H.value).toFixed(0) + ' ft</text>';
       const sw = Math.max(1.5, Math.min(9, q / 4));
       g += '<path class="dg-blue-s" d="M323 ' + (tapY + 4) + ' Q324 212 323 222" style="stroke-width:' + sw.toFixed(1) + '"/>';
       const lvl = Math.min(1, fill);
