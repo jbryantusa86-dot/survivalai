@@ -57,6 +57,11 @@ public final class KiwixActivity extends Activity {
         String requested=getIntent().getStringExtra("open-id");
         if(requested!=null&&requested.matches("[a-f0-9-]{36}")&&record(requested)!=null)openBook(requested);
         else if(getIntent().getBooleanExtra("scan-folder",false))pickFolder();
+        else if(getIntent().hasExtra("reference-folder")&&ZimArchive.AVAILABLE){
+            Uri folder=Uri.parse(getIntent().getStringExtra("reference-folder"));
+            boolean granted=false;for(android.content.UriPermission p:getContentResolver().getPersistedUriPermissions())if(p.isReadPermission()&&p.getUri().equals(folder)){granted=true;break;}
+            if(granted)importZims(folder,new ArrayList<Uri>());else tell("Select the reference folder again.");
+        }
     }
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
     private TextView label(String s,int size){
@@ -183,7 +188,10 @@ public final class KiwixActivity extends Activity {
             if(clip!=null){for(int n=0;n<clip.getItemCount()&&n<MAX_SCAN_DOCUMENTS;n++)files.add(clip.getItemAt(n).getUri());}
             else if(data.getData()!=null)files.add(data.getData());
         }
-        if(folder==null&&files.isEmpty())return;
+        importZims(folder,files);
+    }
+    private void importZims(final Uri folder,final ArrayList<Uri> files){
+        if(loading||closed||(folder==null&&files.isEmpty()))return;
         loading=true;tell(folder==null?"Checking books…":"Scanning selected folder…");
         worker.execute(()->{
             int added=0,known=0,failed=0;String error="";

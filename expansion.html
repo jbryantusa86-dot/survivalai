@@ -309,13 +309,22 @@ document.getElementById('maps').innerHTML=MAPS.map(card).join('');
   function plain(h){ var d=document.createElement('div'); d.innerHTML=h; return d.textContent; }
   [['tier1',TIER1,'Pen-drive essentials'],['tier2',TIER2,'The big archives'],['maps',MAPS,'Offline maps']].forEach(function(g){
     var grid=document.getElementById(g[0]); if(!grid) return;
+    function chooseArchive(z,books){
+      const d=document.createElement('dialog');d.style.cssText='max-width:90vw;max-height:75vh;overflow:auto;background:var(--bg-2);color:var(--text-1);border:1px solid var(--border);border-radius:8px;padding:1rem';
+      const title=document.createElement('h3');title.textContent='Link archive: '+z.name;d.append(title);
+      const close=document.createElement('button');close.type='button';close.className='btn';close.textContent='Cancel';close.onclick=()=>d.close();d.append(close);
+      books.filter(b=>b.available!==false).forEach(b=>{const button=document.createElement('button');button.type='button';button.className='btn btn-outline';button.style.cssText='display:block;margin:.5rem 0;white-space:normal;text-align:left';button.textContent=b.name;button.onclick=()=>{localStorage.setItem('ll-zim-shelf:'+z.name,b.id);d.close();window.dispatchEvent(new Event('ll-zim-refresh'));};d.append(button);});
+      d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
+    }
     function makeItems(books){return g[1].map(function(z){
       var note=/^Free|app|browser|government|raster/.test(z.file)?z.file:'File: '+z.file;
       const isArchive=g[0]!=='maps';
       const pattern=z.file.endsWith('.zim')?z.file.split('*'):null;
       const matches=personalExpansion&&pattern?books.filter(b=>b.available!==false&&String(b.name||'').toLowerCase().startsWith(pattern[0].toLowerCase())&&String(b.name||'').toLowerCase().endsWith(pattern[pattern.length-1].toLowerCase())):[];
+      if(personalExpansion&&isArchive){const saved=localStorage.getItem('ll-zim-shelf:'+z.name);const selected=books.find(b=>b.id===saved&&b.available!==false);if(selected&&!matches.some(b=>b.id===selected.id))matches.push(selected);}
       const ready=matches.length>0;
-      const actions=personalExpansion&&isArchive?(ready?matches.map(b=>({text:'Read '+(b.title||b.name),href:'/native/kiwix-open/'+encodeURIComponent(b.id),primary:true,sameWindow:true})):[{text:'Scan ZIM folder',href:'/native/scan-zim-folder',primary:true,sameWindow:true},{text:'My Kiwix Library',href:'/native/kiwix-library',sameWindow:true}]):[{text:z.label||'Download from Kiwix →',href:z.url,primary:true}];
+      const actions=personalExpansion&&isArchive?(ready?matches.map(b=>({text:'Read '+(b.title||b.name),href:'/native/kiwix-open/'+encodeURIComponent(b.id),primary:true,sameWindow:true})):[{text:'Scan reference folder',href:'/native/scan-reference-folder',primary:true,sameWindow:true},{text:'My Kiwix Library',href:'/native/kiwix-library',sameWindow:true}]):[{text:z.label||'Download from Kiwix →',href:z.url,primary:true}];
+      if(personalExpansion&&isArchive&&books.some(b=>b.available!==false))actions.push({text:'Choose linked archive',href:'#personal-expansion',sameWindow:true,onClick:e=>{e.preventDefault();chooseArchive(z,books);}});
       return {
         title:z.name, author:z.size, desc:plain(z.desc), note:note,
         ribbon:ready,tags:personalExpansion&&isArchive?[{text:ready?'Available offline':'Not linked',tone:ready?'ok':'muted'}]:[],
@@ -335,13 +344,13 @@ document.getElementById('maps').innerHTML=MAPS.map(card).join('');
             const c=document.createElement('div');c.className='zim-card';
             const n=document.createElement('strong');n.textContent=item.title;c.append(n);
             const p=document.createElement('div');p.textContent=item.tags[0].text;c.append(p);
-            item.actions.forEach(a=>{const link=document.createElement('a');link.className='dl';link.href=a.href;link.textContent=a.text;c.append(link)});grid.append(c);
+            item.actions.forEach(a=>{const link=document.createElement('a');link.className='dl';link.href=a.href;link.textContent=a.text;if(a.onClick)link.addEventListener('click',a.onClick);c.append(link)});grid.append(c);
           });
         }).catch(()=>{});
       }
       window.addEventListener('ll-zim-refresh',refresh);refresh();
     }
-    var t=Bookshelf.viewToggle('expansion',function(mode){
+    var t=Bookshelf.viewToggle('expansion-'+g[0],function(mode){
       host.classList.toggle('is-shelf-hidden',mode!=='shelf');
       grid.classList.toggle('is-shelf-hidden',mode==='shelf');
     });
@@ -355,7 +364,7 @@ document.getElementById('maps').innerHTML=MAPS.map(card).join('');
 if(location.hostname==='last-light.reference.local'){
  const panel=document.getElementById('personal-expansion');
  if(panel){
-   panel.querySelector('.callout-content').innerHTML='<strong>My offline ZIM archives</strong><p>Scan the reference folder to link ZIMs. Files already linked show Ready on the shelves. PDF references use the Reference Library. No copies are made.</p><p><a class="btn btn-primary" href="/native/scan-zim-folder">Scan ZIM Folder</a> <a class="btn btn-outline" href="/native/kiwix-library">My Kiwix Library</a></p>';
+   panel.querySelector('.callout-content').innerHTML='<strong>My offline ZIM archives</strong><p>Scan the reference folder to link ZIMs. Files already linked show Ready on the shelves. PDF references use the Reference Library. No copies are made.</p><p><a class="btn btn-primary" href="/native/scan-reference-folder">Scan Reference Folder</a> <a class="btn btn-outline" href="/native/kiwix-library">My Kiwix Library</a></p>';
    const header=document.querySelector('.section-header');if(header)header.after(panel);
  }
  document.querySelectorAll('.step-row').forEach(e=>e.hidden=true);

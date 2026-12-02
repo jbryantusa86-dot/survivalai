@@ -19,7 +19,7 @@ import java.util.*;
 public final class MainActivity extends Activity {
  private static final String HOST = "last-light.reference.local";
  private static final String HOME = "https://" + HOST + "/index.html";
- private static final int PICK = 21, PICK_RESOURCES = 22, PICK_PDF_FOLDER = 23, PICK_PDF_BATCH = 24;
+ private static final int PICK = 21, PICK_RESOURCES = 22, PICK_PDF_FOLDER = 23, PICK_PDF_BATCH = 24, PICK_REFERENCE_FOLDER = 25;
  private final ExecutorService pdfImports=Executors.newSingleThreadExecutor();
  private volatile boolean pdfImportClosed=false;
  private boolean pdfImportBusy=false;
@@ -103,10 +103,10 @@ public final class MainActivity extends Activity {
   i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
   try{startActivityForResult(i,multiple?PICK_PDF_BATCH:PICK_RESOURCES);}catch(Exception e){notifyResources("File picker unavailable");}
  }
- private void pickPdfFolder(){
+ private void pickPdfFolder(boolean both){
   if(pdfImportBusy)return;
   Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-  try{startActivityForResult(i,PICK_PDF_FOLDER);}catch(Exception e){notifyResources("Folder picker unavailable");}
+  try{startActivityForResult(i,both?PICK_REFERENCE_FOLDER:PICK_PDF_FOLDER);}catch(Exception e){notifyResources("Folder picker unavailable");}
  }
  private void notifyResources(String message){
   if(web==null||pdfImportClosed)return;
@@ -151,7 +151,7 @@ public final class MainActivity extends Activity {
    return resources().edit().putString(id,data.toString()).commit()?id:null;
   }catch(Exception e){return null;}
  }
- private void importPdfSelection(Intent data,boolean folder){
+ private void importPdfSelection(Intent data,boolean folder,boolean both){
   if(pdfImportBusy||pdfImportClosed)return;
   final Uri tree=folder?data.getData():null;
   final ArrayList<Uri> files=new ArrayList<>();
@@ -162,7 +162,7 @@ public final class MainActivity extends Activity {
   if(tree==null&&files.isEmpty()){notifyResources("No files selected.");return;}
   pdfImportBusy=true;notifyResources("Linking original PDFs…");
   pdfImports.execute(()->{
-   int added=0,known=0,failed=0;boolean limited=false;String error="";
+   int added=0,known=0,failed=0;boolean limited=false,hasZim=false;String error="";
    try{
     if(tree!=null){
      getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -174,6 +174,7 @@ public final class MainActivity extends Activity {
       while(cursor.moveToNext()){
        if(scanned++>=500){limited=true;break;}
        String name=cursor.getString(1);
+       if(name!=null&&name.toLowerCase(Locale.ROOT).endsWith(".zim")&&!DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2)))hasZim=true;
        if(name!=null&&name.toLowerCase(Locale.ROOT).endsWith(".pdf")&&!DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2)))
         files.add(DocumentsContract.buildDocumentUriUsingTree(tree,cursor.getString(0)));
       }
@@ -187,7 +188,8 @@ public final class MainActivity extends Activity {
     }
    }catch(Exception e){failed++;error=e.getMessage()==null?"Cannot access folder":e.getMessage();}
    final String message=added+" linked · "+known+" already linked"+(failed>0?" · "+failed+" failed":"")+(error.isEmpty()?"":": "+error)+(limited?" · Scan limited to 500 entries":"")+(files.isEmpty()&&failed==0?" · No PDF files found":"");
-   runOnUiThread(()->{pdfImportBusy=false;if(!pdfImportClosed)notifyResources(message);});
+   final boolean openZims=both&&hasZim&&tree!=null;
+   runOnUiThread(()->{pdfImportBusy=false;if(!pdfImportClosed){notifyResources(message);if(openZims)startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("reference-folder",tree.toString()));}});
   });
  }
  private String resourceForFilename(String file){
@@ -328,7 +330,8 @@ public final class MainActivity extends Activity {
      if(req.isForMainFrame()&&"/native/scan-zim-folder".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("scan-folder",true));return true;}
      if(req.isForMainFrame()&&"/native/add-pdfs".equals(path)){if(!pdfImportBusy)pickResources(false);return true;}
      if(req.isForMainFrame()&&"/native/add-pdf-batch".equals(path)){if(!pdfImportBusy)pickResources(true);return true;}
-     if(req.isForMainFrame()&&"/native/scan-pdf-folder".equals(path)){pickPdfFolder();return true;}
+     if(req.isForMainFrame()&&"/native/scan-pdf-folder".equals(path)){pickPdfFolder(false);return true;}
+     if(req.isForMainFrame()&&"/native/scan-reference-folder".equals(path)){pickPdfFolder(true);return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/pdfs/")&&path.toLowerCase(Locale.ROOT).endsWith(".pdf")&&openCataloguePdf(path.substring(6)))return true;
      if(req.isForMainFrame()&&"/pdfs/reader.html".equals(path)&&req.getUrl().getQueryParameter("native")==null&&openCataloguePdf(req.getUrl().getQueryParameter("file")))return true;
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/unlink/")){unlinkResource(path.substring("/native/unlink/".length()));return true;}
@@ -362,8 +365,8 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
-  if(request==PICK_PDF_FOLDER||request==PICK_PDF_BATCH){
-   if(result==RESULT_OK&&data!=null)importPdfSelection(data,request==PICK_PDF_FOLDER);else notifyResources("No files selected.");
+  if(request==PICK_PDF_FOLDER||request==PICK_PDF_BATCH||request==PICK_REFERENCE_FOLDER){
+   if(result==RESULT_OK&&data!=null)importPdfSelection(data,request!=PICK_PDF_BATCH,request==PICK_REFERENCE_FOLDER);else notifyResources("No files selected.");
    return;
   }
   if(request==PICK_RESOURCES){

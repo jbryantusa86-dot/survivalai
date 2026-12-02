@@ -521,6 +521,8 @@ async function browserChecks() {
   const personal = await browser.newContext({ viewport: {width:390,height:844}, isMobile:true, hasTouch:true, serviceWorkers:'block' });
   await personal.route('http://last-light.reference.local/**', async route => {
     const u = new URL(route.request().url());
+    if(u.pathname==='/native/resources.json'){await route.fulfill({json:[{id:'11111111-1111-1111-1111-111111111111',name:'Wouxun KG-935G User Manual.pdf',size:12345,available:true}]});return;}
+    if(u.pathname==='/native/zims.json'){await route.fulfill({json:[{id:'22222222-2222-2222-2222-222222222222',name:'wikipedia_en_medicine_mini_2026-10.zim',title:'WikiMed',size:12345,available:true}]});return;}
     const response = await route.fetch({url:new URL(u.pathname.slice(1)+u.search, BASE_URL).href});
     await route.fulfill({response});
   });
@@ -535,6 +537,10 @@ async function browserChecks() {
   await pHome.locator('#personal-search').click();
   if (!(await pHome.locator('.palette').isVisible())) fail('personal-home','search shortcut did not open search');
   if (await pHome.evaluate(() => document.documentElement.scrollWidth) > 392) fail('personal-home','horizontal overflow');
+  await pHome.goto('http://last-light.reference.local/literature.html');
+  await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
+  await pHome.goto('http://last-light.reference.local/expansion.html');
+  await pHome.waitForFunction(()=>!!document.querySelector('#tier1 a[href="/native/kiwix-open/22222222-2222-2222-2222-222222222222"]'));
   await personal.close();
   await browser.close();
 }
