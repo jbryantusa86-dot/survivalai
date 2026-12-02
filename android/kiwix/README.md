@@ -118,3 +118,7 @@ Replace UK-specific water and preservation guidance with CDC/EPA, USDA/NCHFP, Fo
 ## 0.6.10 US medical safety pass 1
 
 Update emergency contacts, bleeding, wounds, abdominal/dental emergencies, medication preparedness, herbal safety, open chest wounds, snakebite and poisoning with current US public first-aid references. Preserve five existing tested interactive figures; retire pressure-immobilization figure from general US snakebite article, retain anchor and Git history. Align quick reference water table with core EPA values and poisoning/snake emergency cards. Remaining medical sections, field first aid, printable references and diagrams still require review; no clinician review claimed. Kiwix, PDFs, signing and native features unchanged. CI/device verification pending.
+
+## 0.6.11 US medical safety pass 2
+
+Update core lay first aid and SOS cards using 2025 AHA BLS, 2024 AHA/Red Cross first aid, CDC and Ohio State emergency delivery guidance. Retain five tested interactive figures; move splint animation to fractures, update adult CPR/choking captions, retire professional triage figure from lay page. Replace UK field first aid with concise US cross-references, new checklist key; old saved data not erased. No clinical review claimed; remaining graphic labels, printable reference and search wording require audit. Native libraries and signing unchanged. JS syntax verified; CI and device verification pending.

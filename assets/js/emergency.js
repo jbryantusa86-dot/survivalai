@@ -18,139 +18,79 @@
     {
       id: 'bleeding', title: 'Heavy bleeding', tile: 'Blood pouring or spurting', icon: 'drop', tone: 'red', fig: 'tourniquet',
       more: 'sections/medical.html#wound-care', moreLabel: 'Wound care & bleeding control',
-      steps: [
-        ['Press hard, right on the wound.', 'Use a cloth, clothing or your hand. Press firmly and keep pressing for 10 minutes — do not lift to look. If blood soaks through, add more cloth on top and keep pressing.'],
-        ['Arm or leg still pouring? Tourniquet.', 'Put it 5–7 cm (2–3 in) above the wound, not on a joint. Tighten until the bleeding stops. Write down the time. Do not loosen it.'],
-        ['No tourniquet? Improvise one.', 'A wide strip of cloth (not rope or wire), wrapped twice round the limb and tied over a stick. Twist the stick until bleeding stops, then tie the stick down so it can’t unwind.'],
-        ['Deep wound in neck, groin or armpit?', 'Pack clean cloth or gauze tightly into the wound, then press hard with both hands for at least 5 minutes.'],
-        ['Then treat for shock.', 'Lay them down, keep them warm, raise their legs if there’s no head, chest or spine injury. Once bleeding stops, clean and cover the wound.']
-      ],
-      dont: ['Don’t keep lifting the cloth to check — it restarts the bleeding.', 'Don’t pull out anything stuck in the wound — press around it.', 'Don’t remove a tourniquet once it’s on.'],
-      watch: 'Shock: pale, cold, sweaty skin, fast weak pulse, confusion. Get them to help urgently.'
+      steps: [["Call 911 and press firmly on the wound.","Use gauze or clean cloth. Maintain pressure; do not wait a fixed time for life-threatening bleeding."],["Life-threatening limb bleeding? Use a commercial tourniquet.","Apply 2–3 inches above the wound, not over a joint. Tighten until bleeding stops, note time and leave it in place."],["If trained, pack appropriate deep wounds.","Do not pack chest or abdominal wounds. Maintain direct pressure and follow dispatcher guidance."],["Monitor breathing and keep the person warm.","Do not remove embedded objects or tourniquets."]],
+      dont: ["Do not delay emergency help or loosen a tourniquet."],
+      watch: "Severe bleeding or signs of shock require emergency care."
     },
     {
       id: 'cpr', title: 'Not breathing', tile: 'Unresponsive — start CPR', icon: 'heart', tone: 'red', fig: 'cpr', beat: true,
       more: 'sections/medical.html#cpr', moreLabel: 'CPR & resuscitation',
-      steps: [
-        ['Check they’re safe to reach, then shout and tap their shoulders.', 'No response? Shout for help. Send someone to call emergency services and fetch a defibrillator (AED) if one exists.'],
-        ['Tilt the head back, lift the chin, check breathing for up to 10 seconds.', 'Gasping or occasional noisy breaths are NOT normal breathing — start CPR.'],
-        ['Push hard and fast in the centre of the chest — 30 times.', 'Heel of one hand on the middle of the chest, other hand on top, arms straight. Push down 5–6 cm (2–2½ in), 100–120 per minute — the beat of “Stayin’ Alive”. Let the chest come fully back up.'],
-        ['Give 2 rescue breaths.', 'Pinch the nose, seal your mouth over theirs, breathe for about 1 second each — watch the chest rise. If you can’t or won’t give breaths, just keep doing compressions non-stop.'],
-        ['Keep going: 30 pushes, 2 breaths.', 'Don’t stop until they start breathing normally, a defibrillator or help arrives, or you’re too exhausted to continue. Swap with someone every 2 minutes if you can.']
-      ],
-      dont: ['Don’t stop to check for a pulse — keep going.', 'If they start breathing normally: roll them onto their side (recovery position) and keep watching their breathing.'],
-      watch: 'Drowning, and children: give 5 rescue breaths first, then 30:2. Child: one hand, press a third of the chest depth. Baby: two fingers, about 4 cm. Very cold casualty: “not dead until warm and dead” — keep going.'
+      steps: [["Check safety, response and normal breathing.","Unresponsive and not breathing normally, including gasping: call 911 on speaker and send for an AED."],["Start chest compressions.","Adult: center of chest, 100–120/minute, about 2 inches deep, avoid exceeding 2.4 inches. Allow full recoil."],["If trained and able, give two breaths after 30 compressions.","Each breath about one second to visible chest rise. Otherwise continue compressions."],["Use an AED as soon as available.","Follow prompts. Resume CPR promptly; follow dispatcher guidance."]],
+      dont: ["Do not delay CPR for a pulse check."],
+      watch: "Children and infants need breaths when possible; depth about one-third of chest. Infant CPR uses one hand or two-thumb encircling technique, not two fingers. Drowning: breaths with compressions are important. See full guide."
     },
     {
       id: 'choking', title: 'Choking', tile: 'Can’t breathe, cough or speak', icon: 'alert', tone: 'red', fig: 'choking',
       more: 'sections/medical.html#choking', moreLabel: 'Choking & airway obstruction',
-      steps: [
-        ['Can they cough or speak?', 'Then the airway is only partly blocked. Tell them to keep coughing hard and stay with them. Act only if the cough goes silent.'],
-        ['5 back blows.', 'Bend them forward, head lower than chest. Strike firmly between the shoulder blades with the heel of your hand. Check the mouth after each.'],
-        ['5 abdominal thrusts.', 'Stand behind them, arms round the waist. Fist just above the belly button, other hand over it, pull sharply in and up.'],
-        ['Keep alternating 5 and 5.', 'Until the object comes out or they go unconscious. Shout for help, but don’t stop.'],
-        ['If they go unconscious: lower them down and start CPR.', 'Each time you open the mouth for breaths, look — remove the object only if you can see it.']
-      ],
-      dont: ['Never do abdominal thrusts on a baby under 1 — use 5 back blows (face-down along your forearm) and 5 chest thrusts with two fingers.', 'Don’t sweep blindly with a finger — it can push the object deeper.'],
-      watch: 'Anyone given abdominal thrusts should be checked afterwards for internal injury.'
+      steps: [["Effective cough? Encourage coughing.","For inability to breathe, speak or cough effectively, call 911."],["Adult or child: five back blows.","Alternate with five abdominal thrusts; use chest thrusts in late pregnancy or if unable to encircle abdomen."],["Infant: five back blows, five chest thrusts.","Support head and neck; use heel of one hand for chest thrusts. No abdominal thrusts."],["If unresponsive, start CPR with compressions.","Remove an object only if visible when opening the airway."]],
+      dont: ["No blind finger sweep; no abdominal thrusts on infants."],
+      watch: "Seek assessment after thrusts."
     },
     {
       id: 'allergy', title: 'Severe allergy', tile: 'Swelling, can’t breathe after a sting or food', icon: 'alert', tone: 'red', fig: 'epipen',
       more: 'sections/medical.html#anaphylaxis', moreLabel: 'Anaphylaxis & severe allergy',
-      steps: [
-        ['Use their adrenaline (epinephrine) auto-injector now.', 'Into the outer thigh — through clothing is fine. Hold it there for 3 seconds. This is the only treatment that works.'],
-        ['Lay them flat and raise their legs.', 'If they’re struggling to breathe, let them sit up. If vomiting, lie them on their side. Never stand them up suddenly.'],
-        ['No better after 5 minutes? Give a second dose', 'if another auto-injector is available.'],
-        ['Antihistamine only as an extra.', 'It helps itching and hives but does not open the airway or fix blood pressure.'],
-        ['Stay with them for hours.', 'Symptoms can come back 1–12 hours later.']
-      ],
-      dont: ['Don’t wait to see if it gets better — give adrenaline first.', 'Don’t make them stand or walk.'],
-      watch: 'Signs: swelling of lips/tongue/throat, hoarse voice, wheeze, faintness, pale clammy skin — usually two body systems at once.'
+      steps: [["Call 911 and assist with prescribed epinephrine.","Follow the specific auto-injector instructions. Do not delay for antihistamines."],["Keep the person still in a position that supports breathing.","Do not make them stand or walk."],["If symptoms persist, follow their emergency plan.","A repeat dose may be appropriate after 5–10 minutes if EMS is delayed; follow device and dispatcher instructions."],["Monitor breathing until help arrives.","Emergency evaluation is needed even if symptoms improve."]],
+      dont: ["Do not substitute antihistamines for epinephrine."],
+      watch: "Breathing difficulty, throat swelling or collapse can indicate anaphylaxis."
     },
     {
       id: 'burn', title: 'Burn', tile: 'Fire, hot liquid, chemical', icon: 'fire', tone: 'orange', fig: 'burn',
       more: 'sections/medical.html#burns', moreLabel: 'Burns',
-      steps: [
-        ['Cool it under cool running water for 20 minutes.', 'Cool, not cold — no ice. Start as soon as possible; it still helps up to 3 hours later.'],
-        ['Take off rings, watches and tight clothing near the burn', 'before it swells. Leave anything stuck to the skin.'],
-        ['Cover loosely with cling film or a clean non-stick dressing.', 'Not cotton wool or anything fluffy.'],
-        ['Keep them warm and give sips of fluid', 'if they’re conscious and not vomiting — big burns lose a lot of fluid.']
-      ],
-      dont: ['No butter, toothpaste, oil, egg or creams.', 'Don’t pop blisters.', 'Don’t use ice.'],
-      watch: 'Urgent if: larger than their hand, on the face, hands, feet or groin, white/charred skin, or signs of an airway burn (singed nose hair, hoarse voice) — keep them upright.'
+      steps: [["Stop the burning process safely.","For serious burns or breathing difficulty, call 911."],["Cool thermal burns with clean cool running water.","5–20 minutes; prevent whole-body chilling."],["Remove loose jewelry or clothing.","Leave anything stuck to the skin."],["Cover loosely with a clean nonstick dressing.","For chemicals, protect yourself and follow Poison Control or EMS advice."]],
+      dont: ["No ice, greasy remedies or breaking blisters."],
+      watch: "Deep, extensive, electrical, chemical or airway burns need urgent care."
     },
     {
       id: 'cold', title: 'Too cold', tile: 'Hypothermia — shivering, confused', icon: 'snow', tone: 'blue', fig: 'cold',
       more: 'sections/medical.html#temperature', moreLabel: 'Hypothermia & heat emergencies',
-      steps: [
-        ['Get them out of the wind, wet and cold.', 'Take off wet clothes. Insulate them from the ground as well as above.'],
-        ['Wrap them up — head included.', 'Blankets, sleeping bag, dry clothes, shared body heat.'],
-        ['Warm the core only: armpits, groin and neck.', 'Warm (not hot) bottles or packs wrapped in cloth. Not the hands and feet.'],
-        ['Warm sweet drinks only if fully awake', 'and able to swallow. No alcohol.'],
-        ['Handle gently and keep them lying flat.', 'Rough movement or sitting up can stop the heart in severe cases.']
-      ],
-      dont: ['Don’t rub arms and legs or warm them first.', 'Don’t give alcohol.'],
-      watch: 'Shivering stopped, very drowsy, or unconscious = severe. If not breathing, start CPR — “not dead until warm and dead”.'
+      steps: [["Move out of cold, wind and wet conditions.","Call 911 for suspected severe hypothermia or impaired alertness."],["Remove wet clothing gently and insulate.","Warm the trunk with wrapped warm packs; protect skin from burns."],["Monitor breathing and handle gently.","Warm drinks only if fully alert and able to swallow."]],
+      dont: ["No alcohol, rubbing or vigorous movement."],
+      watch: "If unresponsive and not breathing normally, start CPR and follow 911 guidance."
     },
     {
       id: 'heat', title: 'Too hot', tile: 'Heat stroke — hot, confused', icon: 'solar', tone: 'orange', fig: 'heat',
       more: 'sections/medical.html#temperature', moreLabel: 'Hypothermia & heat emergencies',
-      steps: [
-        ['Hot skin and confused or collapsed = heat stroke. It’s an emergency.', 'Pale, sweaty and weak but thinking clearly is heat exhaustion: shade, rest, fluids, legs up.'],
-        ['Move them somewhere cool now.', 'Shade, water, anywhere out of the sun.'],
-        ['Cool aggressively.', 'Best: put them in cool water. Otherwise soak their clothes and fan hard. Ice or cold packs on neck, armpits and groin.'],
-        ['Keep cooling until they’re thinking clearly again,', 'then give cool drinks with salt and sugar (rehydration solution).']
-      ],
-      dont: ['Don’t give paracetamol, aspirin or ibuprofen — they don’t help and can harm.', 'Don’t make them drink if confused or vomiting.'],
-      watch: 'Every minute counts — aim to bring them down within 30 minutes.'
+      steps: [["Confusion or collapse during heat exposure? Call 911.","Move to a cooler location and remove excess clothing."],["Begin active cooling immediately.","Safe supervised neck-down cool-to-cold water immersion, or cold wet towels and fanning."],["Monitor breathing and follow dispatcher instructions.","No oral fluids unless fully alert and able to swallow."]],
+      dont: ["Do not delay cooling or give fever medicines for heat stroke."],
+      watch: "Heat stroke can occur even with sweating."
     },
     {
       id: 'seizure', title: 'Seizure', tile: 'Fitting, shaking, jerking', icon: 'brain', tone: 'amber', fig: 'recovery',
       more: 'sections/medical.html#seizures', moreLabel: 'Seizures',
-      steps: [
-        ['Note the time it started.', 'Most stop on their own within 3 minutes.'],
-        ['Move hard or sharp things away. Don’t hold them down.', 'Cushion their head if you can.'],
-        ['When the shaking stops, roll them onto their side.', 'Recovery position — keeps the airway clear of saliva or vomit.'],
-        ['Stay with them while they come round.', 'Confusion and sleepiness for 5–30 minutes is normal. No food or drink until fully alert.']
-      ],
-      dont: ['Never put anything in their mouth — the “swallowing the tongue” idea is a myth.', 'Don’t restrain them.'],
-      watch: 'Emergency if: it lasts over 5 minutes, another starts before they recover, it’s their first ever, they’re injured, or they’re pregnant.'
+      steps: [["Time the seizure and clear hazards.","Protect the head; do not restrain."],["Turn gently onto the side when possible.","Stay with them and monitor breathing."],["Call 911 when indicated.","First seizure, over 5 minutes, repeated without recovery, injury, water, pregnancy, breathing difficulty or abnormal recovery."]],
+      dont: ["Nothing in the mouth. No food or drink until fully alert."],
+      watch: "Follow their prescribed seizure action plan if trained."
     },
     {
       id: 'stroke', title: 'Stroke', tile: 'Face drooping, weak arm, slurred speech', icon: 'brain', tone: 'amber', fig: 'stroke',
       more: 'sections/medical.html#stroke', moreLabel: 'Stroke recognition',
-      steps: [
-        ['Check FAST.', 'Face — ask them to smile: does one side droop? Arms — raise both: does one drift down? Speech — slurred or strange? Time — any one sign: act now.'],
-        ['Note the time symptoms started.', 'It decides treatment if you can reach help.'],
-        ['Lay them down with head and shoulders raised a little.', 'If drowsy or unconscious, put them on their side.'],
-        ['Nothing to eat or drink.', 'Swallowing is often affected.']
-      ],
-      dont: ['Don’t give aspirin — without a scan you can’t tell a clot from a bleed, and aspirin worsens a bleed.'],
-      watch: 'If they’re diabetic, low blood sugar can look like a stroke — check sugar if you can.'
+      steps: [["Call 911 for any sudden stroke sign.","Facial droop, arm weakness, speech changes, sudden vision or balance problems."],["Record onset or last known well.","Do not wait even if symptoms resolve."],["Keep safe and monitor breathing.","No food, drink or aspirin. Follow dispatcher advice."]],
+      dont: ["Do not delay emergency care."],
+      watch: "Sudden neurologic symptoms need immediate evaluation."
     },
     {
       id: 'sugar', title: 'Low blood sugar', tile: 'Diabetic — shaky, sweaty, confused', icon: 'food', tone: 'amber', fig: 'sugar',
       more: 'sections/medical.html#diabetic', moreLabel: 'Diabetic emergencies',
-      steps: [
-        ['Awake and can swallow? Give sugar now.', '4 glucose tablets, a small glass of fruit juice, or a tablespoon of honey or sugar in water.'],
-        ['Wait 15 minutes. Still shaky or confused? Give the same again.', ''],
-        ['Once better, give a proper snack', 'such as bread or crackers with cheese or peanut butter.'],
-        ['Unconscious? Nothing by mouth.', 'Rub honey or glucose gel inside the cheek, lay them on their side. Glucagon injection if available and you know how.']
-      ],
-      dont: ['Don’t pour drinks into someone who can’t swallow.'],
-      watch: 'If in doubt, give sugar — too much for a short while is far less dangerous than too little.'
+      steps: [["Fully awake and able to swallow? Follow the diabetes plan.","A typical adult low-blood-sugar approach is 15 g fast carbohydrate; recheck after 15 minutes and repeat if low."],["Unable to swallow or unconscious? Call 911.","Nothing by mouth, including gel or honey. Use prescribed glucagon as directed if available."],["Monitor breathing.","Follow dispatcher instructions. Once recovered follow the prescribed meal or snack plan."]],
+      dont: ["No oral food or drink if unable to swallow. Do not improvise insulin doses."],
+      watch: "Children may need different amounts; use their plan."
     },
     {
       id: 'fracture', title: 'Broken bone', tile: 'Deformed, very painful limb', icon: 'firstaid', tone: 'amber', fig: 'fracture',
       more: 'sections/medical.html#fractures', moreLabel: 'Fractures & splinting',
-      steps: [
-        ['Stop any bleeding first.', 'Bone through the skin? Cover it with a clean damp cloth — don’t push it back.'],
-        ['Check below the injury: pulse, feeling, movement.', 'Can they feel you touch their fingers or toes, and wiggle them?'],
-        ['Splint it in the position you found it.', 'Something rigid (stick, board, rolled magazine) covering the joint above and below. Pad it, tie it with cloth strips.'],
-        ['Check pulse, feeling and movement again.', 'Lost? The splint is too tight — loosen it.']
-      ],
-      dont: ['Don’t try to straighten it unless there’s no pulse below and help is far away.'],
-      watch: 'A broken thigh bone can bleed heavily inside — watch for shock.'
+      steps: [["Call 911 for severe injury or open fracture.","Control severe bleeding and cover open wounds."],["Keep the limb still in the position found.","Do not straighten or push exposed bone back."],["If trained and needed, pad and support the limb.","Check circulation and sensation before and after. Do not delay help."]],
+      dont: ["Do not attempt reduction or traction."],
+      watch: "Loss of feeling or circulation, shock or severe deformity requires urgent care."
     },
     {
       id: 'snake', title: 'Snakebite', tile: 'Bitten by a snake', icon: 'alert', tone: 'amber', fig: 'snake',
@@ -176,7 +116,7 @@
         ['Swallowed: rinse the mouth and keep them still and watched.', 'Call US Poison Control at 1-800-222-1222 for exposure-specific advice. Call 911 for collapse, seizures, breathing problems or inability to wake. Do not give remedies unless instructed.']
       ],
       dont: ['Don’t make them vomit — it burns twice and fuels get into the lungs.', 'No salt water, no milk “cures”, no fingers down the throat.'],
-      watch: 'Headache, dizziness or sickness in several people at once = carbon monoxide: everyone into fresh air, generators and stoves outside. Paracetamol overdose can look fine for a day and still kill — get treatment.'
+      watch: 'Headache, dizziness or sickness in several people at once = carbon monoxide: everyone into fresh air, generators and stoves outside. Acetaminophen overdose can look fine for a day and still kill — get treatment.'
     },
     {
       id: 'head', title: 'Head injury', tile: 'Knocked out, fall, blow to the head', icon: 'brain', tone: 'amber', fig: 'head',

@@ -64,3 +64,7 @@ US references verified: CDC emergency water and portable treatment, EPA emergenc
 ## 0.6.10 Medical safety pass 1
 
 Reviewed 2024 AHA/Red Cross first-aid guidance, Red Cross severe bleeding, CDC venomous snakes and medication preparedness, Poison Control, FDA animal drug warning, NIH NCCIH supplement safety and 988. Remove invasive self-treatment and unsupervised prescription recommendations from selected sections; preserve tested CPR, choking, splint, recovery and tourniquet figure IDs. Broader clinical review outstanding.
+
+## 0.6.11 Medical safety pass 2
+
+Reviewed AHA 2025 adult and pediatric BLS (including changed infant hand technique), AHA/Red Cross 2024 first aid, CDC seizures, stroke, low blood sugar, rabies, tetanus, concussion, and Ohio State emergency delivery. Synchronize SOS texts, remove unsafe oral glucose in unconscious people and self-treatment recommendations. Preserve five interactive regression-tested figures, move splint demonstration, revise field first aid. No clinician review; remaining graphic assets and printable references still need audit.
