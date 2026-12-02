@@ -114,3 +114,7 @@ The v0.6.8 Android signed package and static site checks passed. Browser checks 
 ## 0.6.9 US Field Water and Food Preservation
 
 Replace UK-specific water and preservation guidance with CDC/EPA, USDA/NCHFP, FoodSafety.gov and USU Extension references reviewed December 1, 2026. Retain six water media figures with clearer limitations, all section anchors, navigation and search. Replace cost-based water kit checklists with US readiness checklists (new keys; previous stored values preserved). No validated recipes or external PDFs bundled; official sources linked. Remove unsafe generalized storage and processing claims. No native library, calculator or signing changes. Other specialist water systems, game and medical pages remain for review. CI and device verification pending.
+
+## 0.6.10 US medical safety pass 1
+
+Update emergency contacts, bleeding, wounds, abdominal/dental emergencies, medication preparedness, herbal safety, open chest wounds, snakebite and poisoning with current US public first-aid references. Preserve five existing tested interactive figures; retire pressure-immobilization figure from general US snakebite article, retain anchor and Git history. Align quick reference water table with core EPA values and poisoning/snake emergency cards. Remaining medical sections, field first aid, printable references and diagrams still require review; no clinician review claimed. Kiwix, PDFs, signing and native features unchanged. CI/device verification pending.

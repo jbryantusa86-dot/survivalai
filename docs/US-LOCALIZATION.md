@@ -60,3 +60,7 @@ Sources: CDC emergency water and hygiene, EPA emergency disinfection, NCHFP test
 ## 0.6.9 Specialist Field Water and Food Preservation
 
 US references verified: CDC emergency water and portable treatment, EPA emergency disinfection, NCHFP recommended canners/processing time/fermentation/drying, USDA FSIS jerky, FoodSafety.gov power outage, USU Extension freeze-drying. Preserve water media and original section anchors; update search and navigation, link existing calculators and stockpile tracker. No actual tested recipes or PDF files bundled. Readiness checklist keys revised because content changed; legacy storage not erased.
+
+## 0.6.10 Medical safety pass 1
+
+Reviewed 2024 AHA/Red Cross first-aid guidance, Red Cross severe bleeding, CDC venomous snakes and medication preparedness, Poison Control, FDA animal drug warning, NIH NCCIH supplement safety and 988. Remove invasive self-treatment and unsupervised prescription recommendations from selected sections; preserve tested CPR, choking, splint, recovery and tourniquet figure IDs. Broader clinical review outstanding.

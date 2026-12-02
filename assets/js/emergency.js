@@ -163,17 +163,17 @@
         ['Get them to antivenom (hospital) as fast as possible.', 'It is the only real treatment.']
       ],
       dont: ['No cutting, sucking, tourniquet, ice or alcohol.'],
-      watch: 'Pressure-bandaging the whole limb is only for cobra/mamba/coral/Australian snakes — never for vipers or rattlesnakes. See the full section.'
+      watch: 'Do not use a pressure bandage or tourniquet for a suspected US venomous snakebite. Call 911; do not drive yourself.'
     },
     {
       id: 'poison', title: 'Poisoning', tile: 'Swallowed, breathed in, overdose', icon: 'flask', tone: 'red', fig: 'poison',
       more: 'sections/medical.html#poisoning', moreLabel: 'Poisoning & overdose',
       steps: [
-        ['Keep yourself safe first.', 'Fumes or gas? Open up or get them into fresh air. Chemicals on skin? Wear gloves.'],
-        ['Not breathing? Start CPR.', 'Use a cloth over their mouth for breaths if there’s poison on their lips. Breathing but drowsy: lie them on their side.'],
+        ['Keep yourself safe first.', 'Leave a contaminated area; never enter an unsafe atmosphere. Move the person to fresh air only if safe.'],
+        ['Not breathing? Start CPR.', 'Call 911 and follow dispatcher instructions. Avoid exposing yourself to chemicals or contaminated body fluids.'],
         ['Find out what, how much and when.', 'Keep the bottle, packet, plant or mushroom — and any vomit.'],
         ['On skin or in eyes: rinse with running water for 15–20 minutes.', 'Take off contaminated clothing first.'],
-        ['Swallowed: rinse the mouth and keep them still and watched.', 'Corrosive (bleach, drain cleaner) and they can swallow: small sips of water only. Call US Poison Control at 1-800-222-1222. Call 911 for collapse, seizures, breathing problems or inability to wake.']
+        ['Swallowed: rinse the mouth and keep them still and watched.', 'Call US Poison Control at 1-800-222-1222 for exposure-specific advice. Call 911 for collapse, seizures, breathing problems or inability to wake. Do not give remedies unless instructed.']
       ],
       dont: ['Don’t make them vomit — it burns twice and fuels get into the lungs.', 'No salt water, no milk “cures”, no fingers down the throat.'],
       watch: 'Headache, dizziness or sickness in several people at once = carbon monoxide: everyone into fresh air, generators and stoves outside. Paracetamol overdose can look fine for a day and still kill — get treatment.'
