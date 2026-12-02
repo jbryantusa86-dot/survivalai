@@ -396,7 +396,7 @@
     const tpl = document.getElementById('lk-cards'); if (!tpl) return;
     const all = [...tpl.content.querySelectorAll('svg')].map(svg => ({ svg, group: svg.dataset.group, name: svg.dataset.name, verdict: svg.dataset.verdict, safe: svg.dataset.safe === '1' }));
     box.innerHTML =
-      '<p class="calc-title">Plant or lookalike?</p><p class="calc-sub">Look at the plant, decide which one it is, then turn the card. Practice for your eye only: in the field, be 100% certain or don’t eat it.</p>' +
+      '<p class="calc-title">Plant or lookalike?</p><p class="calc-sub">Look at the plant, decide which one it is, then turn the card. Original UK educational illustrations only. No quiz result establishes safe consumption; seek qualified local identification.</p>' +
       '<div class="lk-play"><div class="lk-stage"><div class="lk-card"><div class="lk-face lk-front"></div><div class="lk-face lk-back"></div></div></div>' +
       '<div class="lk-side"><p class="lk-q">Which is it?</p><div class="lk-choices"></div><div class="lk-res" aria-live="polite"></div>' +
       '<div class="calc-btns"><button type="button" class="dg-ctl-btn lk-next" hidden>Next card →</button></div>' +
@@ -436,7 +436,7 @@
     function finish() {
       card.classList.remove('turned');
       front.innerHTML = '<div class="lk-done"><b>' + right + ' / ' + deck.length + '</b><span>' + (right === deck.length ? 'Every one right.' : 'Look again at: ' + missed.join(', ')) + '</span></div>';
-      choices.innerHTML = ''; res.innerHTML = 'Even a perfect score here is not enough to forage on. Use every tell together, and if any one doesn’t fit, leave it.';
+      choices.innerHTML = ''; res.innerHTML = 'A perfect score does not establish a plant is edible. Do not eat unidentified specimens; seek qualified local identification.';
       $(box, '.lk-q').textContent = 'Finished';
       next.hidden = false; next.textContent = '↺ Play again';
     }

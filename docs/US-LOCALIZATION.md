@@ -72,3 +72,7 @@ Reviewed AHA 2025 adult and pediatric BLS (including changed infant hand techniq
 ## 0.6.12 Hunting, fishing and game processing
 
 Sources checked Dec 1, 2026: MDWFP general hunting and fishing, seasons, CWD zones and 2026–27 notice, fish ID guide and public water rules; TWRA; USFWS migratory birds; MDMR; MDEQ fish advisories; MSU Extension Forgotten Foods; Poison Control wild mushrooms; CDC CWD and hunters/bird flu; FoodSafety.gov temperatures and Penn State Extension wild game handling. Rebuild US content, link live regulatory resources, preserve conventional fishing and butchery media, archive legacy trap instructions in Git history. No blanket emergency legal exception. Foraging is safety and expert-ID reference, not a validated field key. Other UK climate and livestock articles still outstanding.
+
+## 0.6.13 Mid-South climate, gardening and homesteading
+
+Verified MSU Extension Mississippi Vegetable Gardener's Guide, Planting Zones, Planting Dates, Composting, Backyard Chickens, goat mineral requirements; USDA 2023 Plant Hardiness Zone Map and APHIS Defend the Flock; CDC backyard poultry and bird flu. Added seasonal planning, soil, rotation, seed storage, care capacity and biosecurity. No unverified local ordinance or fixed planting date claims. Preserve tested interactive graphics with educational limits. Legacy climate zone content and other technical sections remain for future review.
