@@ -677,6 +677,21 @@ async function browserChecks() {
     await pHome.waitForFunction(()=>[...document.querySelectorAll('#map canvas[data-vector-features]')].some(c=>Number(c.dataset.vectorFeatures)>0&&c.classList.contains('leaflet-tile-loaded')),{},{timeout:30000});
     for(let i=0;i<3;i++)await pHome.locator('#map .leaflet-control-zoom-in').click();
     await pHome.waitForFunction(()=>[...document.querySelectorAll('#map canvas[data-vector-features]')].some(c=>Number(c.dataset.vectorFeatures)>0&&c.classList.contains('leaflet-tile-loaded')),{},{timeout:30000});
+    // Exercise the display-only improvements using the actual regional archive.
+    if(!(await pHome.locator('#map .leaflet-control-scale').isVisible()))fail('map-polish','imperial scale missing');
+    await pHome.locator('#btn-map-full').click();
+    if(!(await pHome.locator('.map-wrap.map-full').isVisible()))fail('map-polish','full screen did not open');
+    await pHome.locator('#btn-map-full').click();
+    if(await pHome.locator('.map-wrap.map-full').count())fail('map-polish','full screen did not close');
+    await pHome.locator('#btn-home').click();
+    await pHome.locator('#map .leaflet-control-zoom-in').click();
+    await pHome.waitForFunction(id=>{const v=JSON.parse(localStorage.getItem('ll-map-view-v1:'+id)||'null');return v&&v.zoom>0;},mapId);
+    const saved=await pHome.evaluate(id=>localStorage.getItem('ll-map-view-v1:'+id),mapId);
+    await pHome.reload();
+    await pHome.waitForFunction(()=>document.querySelector('#map-status').textContent.includes('Real Memphis map · street map · linked'));
+    if(await pHome.evaluate(id=>localStorage.getItem('ll-map-view-v1:'+id),mapId)!==saved)fail('map-polish','saved view unexpectedly changed');
+    await pHome.locator('#forget-map-view').click();
+    if(await pHome.evaluate(id=>localStorage.getItem('ll-map-view-v1:'+id),mapId))fail('map-polish','clear saved view failed');
     console.log('Real Memphis regional archive decoded and rendered');
   }
   await pHome.goto('http://last-light.reference.local/literature.html');

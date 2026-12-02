@@ -11,6 +11,17 @@
   <link rel="stylesheet" href="assets/vendor/maps/leaflet.css">
   <style>
     .map-wrap { position: relative; }
+    #native-map-quick[hidden],#map-view-settings[hidden],#btn-map-full[hidden]{display:none!important;}
+    #native-map-quick{display:flex;flex-wrap:wrap;gap:.4rem;}
+    .map-wrap.map-full{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;background:var(--bg-1,#101815);padding:.5rem;box-sizing:border-box;gap:.35rem;}
+    .map-wrap.map-full #map-main-controls{flex:0 0 auto;margin:0;}
+    .map-wrap.map-full #map{flex:1 1 auto;min-height:0;height:auto;width:100%;}
+    .map-wrap.map-full .map-missing{top:auto;bottom:0;height:60%;box-sizing:border-box;}
+    body.ll-map-full{overflow:hidden;}
+    #map-view-settings{font-size:.78rem;color:var(--text-2);margin:.4rem 0;}
+    #map-view-settings input{width:auto;}
+    .leaflet-control-scale-line{color:#161b19;background:rgba(255,255,255,.88);font-weight:600;}
+
     #map { width: 100%; height: 72vh; min-height: 420px; border: 1px solid var(--border); border-radius: 8px; background: #e8e6e0; }
     .leaflet-container { font-family: var(--font); background:#dfe3e8; }
     .map-controls { display:flex; gap:.5rem; flex-wrap:wrap; margin:.75rem 0; align-items:center; }
@@ -115,6 +126,7 @@
     </label>
     <button class="btn btn-sm btn-primary" id="btn-locate">📍 Locate me (GPS)</button>
     <button class="btn btn-sm btn-outline" id="btn-home">Reset view</button>
+    <button class="btn btn-sm btn-outline" id="btn-map-full" hidden aria-pressed="false">Full Screen</button>
     <select id="map-flavor" class="btn btn-sm btn-outline" style="padding:.3rem .5rem">
       <option value="light">Light</option>
       <option value="dark">Dark</option>
@@ -122,6 +134,7 @@
       <option value="white">Minimal</option>
     </select>
     <button class="btn btn-sm btn-ghost" id="btn-add-region">＋ Add any region</button>
+    <div id="native-map-quick" hidden></div>
     <span id="map-status" role="status" aria-live="polite">Loading map…</span>
   </div>
 
@@ -150,6 +163,7 @@
     </div>
   </div>
 
+  <div id="map-view-settings" hidden><label><input type="checkbox" id="remember-map-view" checked> Remember last map view on this device (may include GPS-centered position)</label> <button class="btn btn-sm btn-outline" type="button" id="forget-map-view">Clear Saved Views</button></div>
   <div class="map-wrap">
     <div id="map"></div>
     <div class="map-missing" id="map-missing">
@@ -211,6 +225,7 @@
   if (window.L) L.Icon.Default.imagePath = 'assets/vendor/maps/images/';
   var map = L.map('map', { zoomControl: true, attributionControl: true }).setView(home, homeZoom);
   map.attributionControl.setPrefix('');
+  if(nativeAndroid)L.control.scale({imperial:true,metric:false,maxWidth:130,position:'bottomleft'}).addTo(map);
 
   var currentSource = null;   // a PMTiles instance (local, in-memory) OR a URL string (live world)
   var layer = null, theme = 'light', rasterHeader = null, nativeVectorHeader = null;
@@ -253,13 +268,19 @@
       if(mono)Object.assign(p,{background:'#f3f3f3',earth:'#eeeeee',landuse:'#e0e0e0',natural:'#e4e4e4',water:'#cccccc',buildings:'#c0c0c0',minor:'#ffffff',major:'#999999',casing:'#b0b0b0'});
       const Vector=L.GridLayer.extend({
         createTile:function(c,done){
-          const canvas=document.createElement('canvas'),scale=Math.min(2,window.devicePixelRatio||1);
+          const canvas=document.createElement('canvas'),scale=Math.min(3,window.devicePixelRatio||1);
           canvas.width=canvas.height=256*scale;canvas.style.width=canvas.style.height='256px';
           const ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.fillStyle=p.background;ctx.fillRect(0,0,256,256);
           const controller=new AbortController();canvas._abort=controller;
           const parser=new protomapsL.PmtilesSource({getZxy:(z,x,y)=>archive.getZxy(z,x,y,controller.signal)},false);
           function path(feature){ctx.beginPath();for(const part of feature.geom||[]){if(!part.length)continue;ctx.moveTo(part[0].x,part[0].y);for(let i=1;i<part.length;i++)ctx.lineTo(part[i].x,part[i].y);if(feature.geomType===3)ctx.closePath();}}
-          parser.get(c,256).then(layers=>{
+          // For up to two levels of overzoom, redraw the parent MVT geometry
+          // directly into the visible child tile instead of stretching its canvas.
+          const dataZ=Math.min(c.z,header.maxZoom),factor=2**(c.z-dataZ);
+          const parent={z:dataZ,x:Math.floor(c.x/factor),y:Math.floor(c.y/factor)};
+          const shiftX=(c.x-parent.x*factor)*256,shiftY=(c.y-parent.y*factor)*256;
+          parser.get(parent,256*factor).then(layers=>{
+            if(factor>1){for(const fs of layers.values())for(const f of fs)for(const part of f.geom||[])for(const point of part){point.x-=shiftX;point.y-=shiftY;}}
             if(controller.signal.aborted)return;
             const features=name=>layers.get(name)||[];
             for(const name of ['earth','landuse','natural','water','buildings']){
@@ -275,12 +296,33 @@
             for(const big of [false,true])for(const f of roads){if(isMajor(f)!==big)continue;path(f);ctx.strokeStyle=p.casing;ctx.lineWidth=big?4:2.3;ctx.stroke();ctx.strokeStyle=big?p.major:p.minor;ctx.lineWidth=big?2.8:1.4;ctx.stroke();}
             ctx.font='11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle=p.background;ctx.fillStyle=p.text;
             const occupied=new Set();
+            function claim(x,y,w){const x0=Math.max(0,Math.floor((x-w/2)/36)),x1=Math.min(7,Math.floor((x+w/2)/36)),y0=Math.max(0,Math.floor((y-9)/18)),y1=Math.min(14,Math.floor((y+9)/18));const cells=[];for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++)cells.push(i+':'+j);if(!cells.length||cells.some(k=>occupied.has(k)))return false;cells.forEach(k=>occupied.add(k));return true;}
             for(const f of [...features('places'),...features('physical_point')]){
               const label=f.props?.['name:en']||f.props?.name,pt=f.geom?.[0]?.[0];
               if(f.geomType!==1||typeof label!=='string'||!pt||pt.x<4||pt.x>252||pt.y<4||pt.y>252)continue;
-              const cell=Math.floor(pt.x/55)+':'+Math.floor(pt.y/22);if(occupied.has(cell))continue;occupied.add(cell);
-              ctx.strokeText(label.slice(0,55),pt.x,pt.y);ctx.fillText(label.slice(0,55),pt.x,pt.y);
+              const text=label.slice(0,55);if(!claim(pt.x,pt.y,ctx.measureText(text).width))continue;
+              ctx.strokeText(text,pt.x,pt.y);ctx.fillText(text,pt.x,pt.y);
             }
+            let roadLabels=0;
+            if(c.z>=10){
+              ctx.font='10px sans-serif';ctx.lineWidth=3;
+              for(const f of [...roads].sort((a,b)=>Number(isMajor(b))-Number(isMajor(a)))){
+                const props=f.props||{},ref=props.ref||props['ref:us']||props['pmap:ref'],name=props['name:en']||props.name;
+                const label=(isMajor(f)&&ref?ref:(c.z>=14?name:ref));
+                if(typeof label!=='string'||!label.trim())continue;
+                const text=label.trim().slice(0,45),width=ctx.measureText(text).width;
+                let best=null;
+                for(const part of f.geom||[])for(let i=1;i<part.length;i++){
+                  const a=part[i-1],b=part[i],x=(a.x+b.x)/2,y=(a.y+b.y)/2,len=Math.hypot(b.x-a.x,b.y-a.y);
+                  if(x<width/2+5||x>251-width/2||y<10||y>246||len<Math.max(20,width+4))continue;
+                  if(!best||len>best.len)best={x,y,len,angle:Math.atan2(b.y-a.y,b.x-a.x)};
+                }
+                if(!best||!claim(best.x,best.y,width))continue;
+                let angle=best.angle;if(angle>Math.PI/2)angle-=Math.PI;if(angle< -Math.PI/2)angle+=Math.PI;
+                ctx.save();ctx.translate(best.x,best.y);ctx.rotate(angle);ctx.strokeText(text,0,0);ctx.fillText(text,0,0);ctx.restore();roadLabels++;
+              }
+            }
+            canvas.dataset.roadLabels=String(roadLabels);
             canvas.dataset.vectorFeatures=String([...layers.values()].reduce((n,fs)=>n+fs.length,0));
             done(null,canvas);
           }).catch(e=>{if(!controller.signal.aborted)done(e,canvas);});
@@ -288,7 +330,7 @@
         },
         _removeTile:function(key){const t=this._tiles[key];if(t?.el?._abort)t.el._abort.abort();L.GridLayer.prototype._removeTile.call(this,key);}
       });
-      layer=new Vector({minNativeZoom:header.minZoom,maxNativeZoom:header.maxZoom,minZoom:header.minZoom,maxZoom:Math.min(24,header.maxZoom+2),bounds:[[header.minLat,header.minLon],[header.maxLat,header.maxLon]],noWrap:true,attribution:'© <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a> · Protomaps'});
+      layer=new Vector({minNativeZoom:header.minZoom,minZoom:header.minZoom,maxZoom:Math.min(24,header.maxZoom+2),bounds:[[header.minLat,header.minLon],[header.maxLat,header.maxLon]],noWrap:true,attribution:'© <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a> · Protomaps'});
       layer.on('tileerror',e=>{statusEl.textContent='Street tile error: '+String(e.error?.message||e.error||'Unknown error').slice(0,180)+' — tap Refresh.';});
       layer.addTo(map);return;
     }
@@ -326,7 +368,17 @@
   if(nativeAndroid){
     const intro=document.querySelector('.section-header'),panel=$('native-map-panel'),mainControls=$('map-main-controls'),wrap=document.querySelector('.map-wrap');
     // Keep the map and common controls together before the longer field tools.
-    intro.after(panel);panel.after(mainControls);mainControls.after(wrap);
+    intro.after(panel);panel.after(mainControls);mainControls.after(wrap);wrap.after($('map-view-settings'));
+    $('map-view-settings').hidden=false;$('btn-map-full').hidden=false;$('native-map-quick').hidden=false;
+    const fullButton=$('btn-map-full');
+    function setMapFull(on){
+      if(on){wrap.prepend(mainControls);wrap.classList.add('map-full');document.body.classList.add('ll-map-full');}
+      else{wrap.before(mainControls);wrap.classList.remove('map-full');document.body.classList.remove('ll-map-full');}
+      fullButton.textContent=on?'Exit Full Screen':'Full Screen';fullButton.setAttribute('aria-pressed',String(on));
+      requestAnimationFrame(()=>map.invalidateSize({pan:false}));
+    }
+    fullButton.addEventListener('click',()=>setMapFull(!wrap.classList.contains('map-full')));
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&wrap.classList.contains('map-full'))setMapFull(false);});
     panel.hidden=false;
     $('native-navigation').hidden=false; $('btn-add-region').hidden=true;
     $('ll-globe').hidden=true;
@@ -335,7 +387,27 @@
     missingEl.querySelector('h3').textContent='No offline map selected';
     const missingText=missingEl.querySelectorAll('p');missingText[0].textContent='Choose Add Map Files above and select a compatible local .pmtiles street or raster archive.';missingText[1].textContent='US map data is not bundled. Download your regional map pack, extract it and link the .pmtiles file. Coordinates and compass still work without a map.';
     let generation=0, activeRead=null;
-    let mapLabel='';
+    let mapLabel='',activeRegion=null,restoringView=false;
+    const viewPrefix='ll-map-view-v1:',viewSetting='ll-map-remember-view';
+    const remember=$('remember-map-view');
+    try{remember.checked=localStorage.getItem(viewSetting)!=='off';theme=localStorage.getItem('ll-map-theme')||'light';if(!['light','dark','grayscale','white'].includes(theme))theme='light';$('map-flavor').value=theme;}catch(e){}
+    function clearSavedViews(){try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k?.startsWith(viewPrefix))localStorage.removeItem(k);}}catch(e){}}
+    remember.addEventListener('change',()=>{try{localStorage.setItem(viewSetting,remember.checked?'on':'off');}catch(e){}if(!remember.checked)clearSavedViews();});
+    $('forget-map-view').addEventListener('click',()=>{clearSavedViews();$('native-map-message').textContent='Saved map views cleared.';});
+    function saveView(){if(!remember.checked||!activeRegion||restoringView||!currentSource)return;const c=map.getCenter();if(!insideMap({lat:c.lat,lon:c.lng}))return;try{localStorage.setItem(viewPrefix+activeRegion,JSON.stringify({lat:c.lat,lon:c.lng,zoom:map.getZoom()}));}catch(e){}}
+    map.on('moveend zoomend',saveView);
+    function viewFor(region,header){
+      if(!remember.checked)return null;
+      try{const v=JSON.parse(localStorage.getItem(viewPrefix+region.id)||'null');if(v&&Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&Number.isFinite(v.zoom)&&v.lat>=header.minLat&&v.lat<=header.maxLat&&v.lon>=header.minLon&&v.lon<=header.maxLon)return v;}catch(e){}
+      return null;
+    }
+    function quickRegions(){
+      const q=$('native-map-quick');q.replaceChildren();
+      for(const [pattern,label] of [[/memphis.*olive.branch/i,'Memphis / Local'],[/mid.south/i,'Mid-South / Regional']]){
+        const r=regions.find(r=>r.available&&pattern.test(r.name));if(!r)continue;
+        const b=document.createElement('button');b.type='button';b.className='btn btn-sm btn-outline';b.textContent=label;b.setAttribute('aria-pressed',String($('region-select').value===r.id));b.addEventListener('click',()=>{$('region-select').value=r.id;openLinked(r);});q.append(b);
+      }
+    }
     let lastFix=null,fixMarker=null,accuracyCircle=null;
     $('native-waypoints').hidden=false;
     $('native-grid').hidden=false;
@@ -467,9 +539,9 @@
     $('copy-coordinates').addEventListener('click',async()=>{if(!lastFix)return;const t=lastFix.lat.toFixed(6)+', '+lastFix.lon.toFixed(6);try{await navigator.clipboard.writeText(t);$('copy-coordinates').textContent='Copied';}catch(e){$('gps-result').textContent+=' · Copy unavailable; record coordinates manually.';}});
     window.addEventListener('ll-compass',e=>{const d=e.detail||{};const heading=Number.isFinite(d.heading)?Math.round(d.heading)%360:null;const dirs=['N','NE','E','SE','S','SW','W','NW'];$('compass-result').textContent=heading===null?(d.message||'Compass unavailable'):'Magnetic heading '+heading+'° '+dirs[Math.round(heading/45)%8]+(d.accuracy<2?' · Low accuracy; calibrate away from metal':'');});
     window.addEventListener('ll-nav-paused',()=>{$('compass-result').textContent='Compass stopped. Tap Start Compass to resume.';if(!lastFix)$('gps-result').textContent='GPS stopped. Tap Locate me to request a fix.';});
-    function clearMap(){if(activeRead){activeRead.abort();activeRead=null;}currentSource=null;rasterHeader=null;nativeVectorHeader=null;mapLabel='';map.setMinZoom(0);map.setMaxZoom(24);$('map-flavor').disabled=false;if(layer){map.removeLayer(layer);layer=null;}clearMeasure();renderWaypoints();missingEl.classList.add('show');$('native-map-remove').hidden=true;}
+    function clearMap(){activeRegion=null;if(activeRead){activeRead.abort();activeRead=null;}currentSource=null;rasterHeader=null;nativeVectorHeader=null;mapLabel='';map.setMinZoom(0);map.setMaxZoom(24);$('map-flavor').disabled=false;if(layer){map.removeLayer(layer);layer=null;}clearMeasure();renderWaypoints();missingEl.classList.add('show');$('native-map-remove').hidden=true;}
     async function openLinked(region){
-      const token=++generation;clearMap();
+      const token=++generation;clearMap();quickRegions();
       if(!region){statusEl.textContent='No linked map files';return;}
       const remove=$('native-map-remove');remove.href='/native/unlink-map/'+encodeURIComponent(region.id);remove.hidden=false;
       if(!region.available){statusEl.textContent='Original file unavailable — reconnect storage or use Add Map Files to relink it.';return;}
@@ -499,7 +571,7 @@
         if(header.specVersion!==3||![1,2,3,4].includes(header.tileType))throw Error('Unsupported map type');
         rasterHeader=header.tileType===1?null:header;nativeVectorHeader=header.tileType===1?header:null;$('map-flavor').disabled=!!rasterHeader;
         home=[header.centerLat,header.centerLon];const fitted=map.getBoundsZoom([[header.minLat,header.minLon],[header.maxLat,header.maxLon]]);homeZoom=Math.min(header.maxZoom,Math.max(header.minZoom,header.centerZoom,Math.min(12,fitted)));
-        currentSource=archive;map.invalidateSize({pan:false});map.setMinZoom(header.minZoom);map.setMaxZoom(Math.min(24,header.maxZoom+2));map.setView(home,homeZoom);buildLayer();renderWaypoints();missingEl.classList.remove('show');
+        currentSource=archive;restoringView=true;map.invalidateSize({pan:false});map.setMinZoom(header.minZoom);map.setMaxZoom(Math.min(24,header.maxZoom+2));const saved=viewFor(region,header);map.setView(saved?[saved.lat,saved.lon]:home,saved?Math.max(header.minZoom,Math.min(map.getMaxZoom(),saved.zoom)):homeZoom);activeRegion=region.id;restoringView=false;buildLayer();renderWaypoints();missingEl.classList.remove('show');
         mapLabel=region.name+(rasterHeader?' · raster map':' · street map')+' · linked ('+(region.size/1048576).toFixed(1)+' MB)';statusEl.textContent=mapLabel;
         try{localStorage.setItem('ll-selected-map',region.id);}catch(e){}
       }catch(e){if(token===generation){clearMap();remove.hidden=false;statusEl.textContent='Unable to read map: '+e.message+'. Reconnect storage or relink the file.';}}
@@ -587,7 +659,7 @@
   });
 
   /* ── Theme, reset, GPS ── */
-  $('map-flavor').addEventListener('change', function (e) { theme = e.target.value; buildLayer(); });
+  $('map-flavor').addEventListener('change', function (e) { theme = e.target.value; if(nativeAndroid)try{localStorage.setItem('ll-map-theme',theme);}catch(err){} buildLayer(); });
   $('btn-home').addEventListener('click', function () { map.setView(home, homeZoom); });
 
   var youMarker = null;
