@@ -590,12 +590,16 @@ async function browserChecks() {
   // Mock only the native bridge to exercise compact prompts and staged UI.
   await pHome.evaluate(()=>{
     let active=false,checks=0;
-    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:active?(++checks>3?'ready':'processing'):'idle',promptDone:128,promptTotal:512,text:checks>3?'Test offline answer.':''}),start:(sys,q)=>{window.testPrompt={sys,q};active=true;return true;},cancel:()=>{}};
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:active?(++checks>3?'ready':'processing'):'idle',promptDone:128,promptTotal:512,text:checks>3?'Test offline answer. **Backup plan** <img src=x onerror=alert(1)>':''}),start:(sys,q)=>{window.testPrompt={sys,q};active=true;return true;},cancel:()=>{}};
   });
   await pHome.locator('#aria-input').fill('prepare for a power outage');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Test offline answer.'),{},{timeout:60000});
-  if(await pHome.evaluate(()=>window.testPrompt.sys.length>3500))fail('offline-bunker','mobile prompt too long');
+  if(await pHome.evaluate(()=>window.testPrompt.sys.length>1800||!window.testPrompt.sys.includes('Home Preparedness (US)')))fail('offline-bunker','compact household guide missing');
+  if(await pHome.locator('#aria-messages .aria-message-content strong').filter({hasText:'Backup plan'}).count()!==1)fail('offline-bunker','bold answer not rendered');
+  if(await pHome.locator('#aria-messages .aria-message-content img').count())fail('offline-bunker','model output interpreted as HTML');
+  if(await pHome.locator('#aria-messages a[href="/sections/prep-home.html#light"]').count()!==1)fail('offline-bunker','home guide citation missing');
+  if(await pHome.locator('.aria-answer-timing').count()!==1)fail('offline-bunker','answer timing missing');
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
   await pHome.goto('http://last-light.reference.local/expansion.html');

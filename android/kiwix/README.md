@@ -229,3 +229,7 @@ Physical-device feedback confirms original indexed excerpts and source badges ar
 
 ## 0.7.2 mobile generation responsiveness
 Device report: initial model answer took too long. Actual cause not yet confirmed. Compact mobile system instructions and at most two 850-character retrieved passages, limited prior chat, native prompt-token progress and elapsed time, cancellation and reference fallback after 90 seconds without first output or 60 seconds without further text. The CPU engine, selected GGUF grant, desktop prompts, original search index, maps and libraries remain. Browser test mocks native generation and checks prompt length; actual ARM64 generation speed requires device testing. No speed guarantee.
+
+
+## 0.7.3 mobile answer readability and household outage routing
+Physical device v0.7.2 produced a coherent local Qwen2.5 3B response; user clarified the full streamed answer took a little over one minute. Preserve native runtime and model. Render bold Markdown via text-only DOM nodes, show first-text and total elapsed time (plus observed load/prompt stage durations when available). For general household outage preparedness questions, use a short extract of the existing US Home Preparedness guide and link directly to it, instead of military generator-manual passages. Technical questions retain original retrieval. No model changes or performance claims; verify real-device timing. Browser regression uses mocked native inference and checks guide routing, bold rendering, timing and literal HTML output.
