@@ -289,7 +289,7 @@
         _removeTile:function(key){const t=this._tiles[key];if(t?.el?._abort)t.el._abort.abort();L.GridLayer.prototype._removeTile.call(this,key);}
       });
       layer=new Vector({minNativeZoom:header.minZoom,maxNativeZoom:header.maxZoom,minZoom:header.minZoom,maxZoom:Math.min(24,header.maxZoom+2),bounds:[[header.minLat,header.minLon],[header.maxLat,header.maxLon]],noWrap:true,attribution:'© <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a> · Protomaps'});
-      layer.on('tileerror',()=>{statusEl.textContent='Street tile could not be drawn — tap Refresh or relink the map.';});
+      layer.on('tileerror',e=>{statusEl.textContent='Street tile error: '+String(e.error?.message||e.error||'Unknown error').slice(0,180)+' — tap Refresh.';});
       layer.addTo(map);return;
     }
     layer = protomapsL.leafletLayer({
@@ -486,7 +486,7 @@
           const timeout=setTimeout(cancel,15000);
           try{
             if(readController.signal.aborted||signal?.aborted)cancel();
-            const response=await fetch('/native/map-bytes/'+encodeURIComponent(region.id),{headers:{Range:'bytes='+start+'-'+end},cache:'no-store',signal:controller.signal});
+            const response=await fetch('/native/map-bytes/'+encodeURIComponent(region.id)+'?start='+start+'&end='+end,{headers:{Range:'bytes='+start+'-'+end},cache:'no-store',signal:controller.signal});
             if(response.status!==206||response.headers.get('Content-Range')!=='bytes '+start+'-'+end+'/'+region.size)throw Error('Map range unavailable (HTTP '+response.status+')');
             const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length!==n)throw Error('Incomplete map read');output.set(bytes,done);done+=n;
           }catch(e){if(!readController.signal.aborted&&!signal?.aborted&&token===generation){statusEl.textContent='Map read failed — reconnect storage or tap Refresh.';}throw e;}
@@ -498,7 +498,7 @@
         if(token!==generation)return;
         if(header.specVersion!==3||![1,2,3,4].includes(header.tileType))throw Error('Unsupported map type');
         rasterHeader=header.tileType===1?null:header;nativeVectorHeader=header.tileType===1?header:null;$('map-flavor').disabled=!!rasterHeader;
-        home=[header.centerLat,header.centerLon];homeZoom=Math.min(header.maxZoom,Math.max(header.minZoom,header.centerZoom));
+        home=[header.centerLat,header.centerLon];const fitted=map.getBoundsZoom([[header.minLat,header.minLon],[header.maxLat,header.maxLon]]);homeZoom=Math.min(header.maxZoom,Math.max(header.minZoom,header.centerZoom,Math.min(12,fitted)));
         currentSource=archive;map.invalidateSize({pan:false});map.setMinZoom(header.minZoom);map.setMaxZoom(Math.min(24,header.maxZoom+2));map.setView(home,homeZoom);buildLayer();renderWaypoints();missingEl.classList.remove('show');
         mapLabel=region.name+(rasterHeader?' · raster map':' · street map')+' · linked ('+(region.size/1048576).toFixed(1)+' MB)';statusEl.textContent=mapLabel;
         try{localStorage.setItem('ll-selected-map',region.id);}catch(e){}

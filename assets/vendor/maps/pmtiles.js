@@ -1081,18 +1081,20 @@ var pmtiles = (() => {
         return buf;
       }
       if (compression === 2 /* Gzip */) {
-        if (typeof globalThis.DecompressionStream === "undefined") {
-          return decompressSync(new Uint8Array(buf));
-        }
-        const stream = new Response(buf).body;
-        if (!stream) {
-          throw Error("Failed to read response stream");
-        }
-        const result = stream.pipeThrough(
-          // biome-ignore lint: needed to detect DecompressionStream in browser+node+cloudflare workers
-          new globalThis.DecompressionStream("gzip")
-        );
-        return new Response(result).arrayBuffer();
+        // Consistent ArrayBuffer output on Android, including nonzero-offset typed arrays.
+        const data = new Uint8Array(buf);
+        if(data.length < 18 || data[0] !== 31 || data[1] !== 139 || data[2] !== 8) throw Error("Invalid gzip tile bytes");
+        const expected = new DataView(data.buffer,data.byteOffset+data.byteLength-4,4).getUint32(0,true);
+        if(expected > 64*1024*1024) throw Error("Decompressed map block exceeds 64 MB");
+        try {
+          if(typeof globalThis.DecompressionStream !== "undefined"){
+            const stream = new Response(data).body.pipeThrough(new globalThis.DecompressionStream("gzip"));
+            return yield new Response(stream).arrayBuffer();
+          }
+        } catch(e) { /* WebView stream implementation may fail; use bundled inflater. */ }
+        const output = gunzipSync(data);
+        if(output.byteLength !== expected) throw Error("Incomplete gzip map block");
+        return output.buffer.slice(output.byteOffset,output.byteOffset+output.byteLength);
       }
       throw Error("Compression method not supported");
     });

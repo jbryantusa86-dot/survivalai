@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   check:
@@ -33,7 +34,16 @@ jobs:
           node tests/site-check.js --static
           node tests/field-coordinates-check.js
 
+      - name: Download actual Memphis regional archive for regression
+        uses: actions/download-artifact@v4
+        with:
+          name: Last-Light-Map-memphis-olive-branch
+          run-id: 46813597383
+          github-token: ${{ github.token }}
+          path: /tmp/last-light-map-test
       - name: Browser checks
+        env:
+          LL_REAL_MAP: /tmp/last-light-map-test/memphis-olive-branch.pmtiles
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
           for i in $(seq 1 20); do curl -fs http://localhost:8765/ >/dev/null && break; sleep 0.5; done

@@ -538,17 +538,27 @@ async function browserChecks() {
   const vroot=Buffer.concat([Buffer.from([1,0,1]),varint(vectorTile.length),Buffer.from([1])]);
   if(vroot.length!==root.length)throw Error('Unexpected vector fixture root length');
   const vectorFixture=Buffer.concat([vh,vroot,meta,vectorTile]);
+  const gzip=require('node:zlib').gzipSync;
+  const compressedTile=gzip(vectorTile),compressedRoot=gzip(Buffer.concat([Buffer.from([1,0,1]),varint(compressedTile.length),Buffer.from([1])])),compressedMeta=gzip(meta);
+  const gh=Buffer.from(vh),go=127+compressedRoot.length+compressedMeta.length;
+  gh[97]=gh[98]=2;
+  for(const [pos,value] of [[16,compressedRoot.length],[24,127+compressedRoot.length],[32,compressedMeta.length],[40,go],[56,go],[64,compressedTile.length]])gh.writeBigUInt64LE(BigInt(value),pos);
+  const gzipFixture=Buffer.concat([gh,compressedRoot,compressedMeta,compressedTile]);
+  const realFile=process.env.LL_REAL_MAP;
+  const realMap=realFile?require('node:fs').readFileSync(realFile):null;
+  const realHeader=realMap?{west:realMap.readInt32LE(102)/1e7,south:realMap.readInt32LE(106)/1e7,east:realMap.readInt32LE(110)/1e7,north:realMap.readInt32LE(114)/1e7}:null;
+  const archiveForMode=mode=>mode==='real'?realMap:mode==='gzip'?gzipFixture:mode==='vector'?vectorFixture:fixture;
   const mapId='33333333-3333-3333-3333-333333333333',missingId='44444444-4444-4444-4444-444444444444';
   let mapMode='empty',rangeReads=0;
   await personal.route('http://last-light.reference.local/**', async route => {
     const u = new URL(route.request().url());
     if(u.pathname==='/native/resources.json'){await route.fulfill({json:[{id:'11111111-1111-1111-1111-111111111111',name:'Wouxun KG-935G User Manual.pdf',size:12345,available:true}]});return;}
-    if(u.pathname==='/native/maps.json'){await route.fulfill({json:mapMode==='empty'?[]:[{id:missingId,name:'Disconnected map',size:fixture.length,available:false},{id:mapId,name:mapMode==='vector'?'Vector fixture':'Raster fixture',size:mapMode==='vector'?vectorFixture.length:fixture.length,tileType:mapMode==='vector'?1:2,west:-180,south:-85,east:180,north:85,available:true}]});return;}
+    if(u.pathname==='/native/maps.json'){await route.fulfill({json:mapMode==='empty'?[]:[{id:missingId,name:'Disconnected map',size:fixture.length,available:false},{id:mapId,name:mapMode==='real'?'Real Memphis map':mapMode==='gzip'?'Gzip fixture':mapMode==='vector'?'Vector fixture':'Raster fixture',size:archiveForMode(mapMode).length,tileType:['vector','gzip','real'].includes(mapMode)?1:2,...(mapMode==='real'?realHeader:{west:-180,south:-85,east:180,north:85}),available:true}]});return;}
     if(u.pathname==='/native/map-bytes/'+mapId){
       if(mapMode==='broken'){await route.fulfill({status:409,body:'changed'});return;}
-      const m=/^bytes=(\d+)-(\d+)$/.exec(route.request().headers().range||'');
+      const m=/^bytes=(\d+)-(\d+)$/.exec('bytes='+u.searchParams.get('start')+'-'+u.searchParams.get('end'));
       if(!m){await route.fulfill({status:416,body:'range required'});return;}
-      const archive=mapMode==='vector'?vectorFixture:fixture;
+      const archive=archiveForMode(mapMode);
       const start=Number(m[1]),end=Math.min(Number(m[2]),archive.length-1);rangeReads++;
       await route.fulfill({status:206,headers:{'Content-Range':'bytes '+start+'-'+end+'/'+archive.length,'Content-Type':'application/octet-stream'},body:archive.subarray(start,end+1)});return;
     }
@@ -656,6 +666,19 @@ async function browserChecks() {
   await pHome.locator('#native-map-refresh').click();
   await pHome.waitForFunction(()=>document.querySelector('#map-status').textContent.includes('Vector fixture · street map · linked'));
   await pHome.waitForFunction(()=>[...document.querySelectorAll('#map canvas[data-vector-features]')].some(c=>Number(c.dataset.vectorFeatures)>0&&c.classList.contains('leaflet-tile-loaded')));
+  mapMode='gzip';
+  await pHome.evaluate(()=>{Object.defineProperty(globalThis,'DecompressionStream',{value:undefined,configurable:true});});
+  await pHome.locator('#native-map-refresh').click();
+  await pHome.waitForFunction(()=>document.querySelector('#map-status').textContent.includes('Gzip fixture · street map · linked'));
+  await pHome.waitForFunction(()=>[...document.querySelectorAll('#map canvas[data-vector-features]')].some(c=>Number(c.dataset.vectorFeatures)>0&&c.classList.contains('leaflet-tile-loaded')));
+  if(realMap){
+    mapMode='real';await pHome.reload();
+    await pHome.waitForFunction(()=>document.querySelector('#map-status').textContent.includes('Real Memphis map · street map · linked'));
+    await pHome.waitForFunction(()=>[...document.querySelectorAll('#map canvas[data-vector-features]')].some(c=>Number(c.dataset.vectorFeatures)>0&&c.classList.contains('leaflet-tile-loaded')),{},{timeout:30000});
+    for(let i=0;i<3;i++)await pHome.locator('#map .leaflet-control-zoom-in').click();
+    await pHome.waitForFunction(()=>[...document.querySelectorAll('#map canvas[data-vector-features]')].some(c=>Number(c.dataset.vectorFeatures)>0&&c.classList.contains('leaflet-tile-loaded')),{},{timeout:30000});
+    console.log('Real Memphis regional archive decoded and rendered');
+  }
   await pHome.goto('http://last-light.reference.local/literature.html');
   if(await pHome.locator('a[href="/native/scan-zim-folder"]').count()<1)fail('library-scan','separate Kiwix scan missing');
   await pHome.goto('http://last-light.reference.local/expansion.html');

@@ -272,6 +272,8 @@ public final class MainActivity extends Activity {
  private WebResourceResponse mapBytes(WebResourceRequest request,String id){
   JSONObject r=mapRecord(id);if(r==null)return error(404,"Map not linked");
   String range=null;for(Map.Entry<String,String> e:request.getRequestHeaders().entrySet())if("Range".equalsIgnoreCase(e.getKey()))range=e.getValue();
+  String first=request.getUrl().getQueryParameter("start"),last=request.getUrl().getQueryParameter("end");
+  if(first!=null&&last!=null){String explicit="bytes="+first+"-"+last;if(range!=null&&!range.equals(explicit))return error(416,"Conflicting byte ranges");range=explicit;}
   if(range==null)return error(416,"Byte range required");
   android.content.res.AssetFileDescriptor fd=null;FileInputStream in=null;
   try{
@@ -284,12 +286,21 @@ public final class MainActivity extends Activity {
    if(size!=r.getLong("size")){fd.close();return error(409,"Map changed; relink it");}
    end=Math.min(end,size-1);
    if(start>=size||end<start||end-start>=8388608){fd.close();return error(416,"Range outside map or too large");}
-   in=fd.createInputStream();in.getChannel().position(fd.getStartOffset()+start);fd=null;
+   long absolute=fd.getStartOffset()+start;
+   android.os.ParcelFileDescriptor dup=android.os.ParcelFileDescriptor.dup(fd.getFileDescriptor());
+   in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(dup);
+   fd.close();fd=null;
    final long count=end-start+1;
+   final java.nio.channels.FileChannel channel=in.getChannel();
    InputStream bounded=new FilterInputStream(in){
-    long remaining=count;
-    @Override public int read()throws IOException{if(remaining==0)return -1;int b=super.read();if(b>=0)remaining--;return b;}
-    @Override public int read(byte[] b,int off,int len)throws IOException{if(len==0)return 0;if(remaining==0)return -1;int n=super.read(b,off,(int)Math.min(remaining,len));if(n>0)remaining-=n;return n;}
+    long remaining=count,position=absolute;
+    @Override public int read()throws IOException{byte[] one=new byte[1];int n=read(one,0,1);return n<0?-1:one[0]&255;}
+    @Override public int read(byte[] b,int off,int len)throws IOException{
+     if(len==0)return 0;if(remaining==0)return -1;
+     int n=channel.read(java.nio.ByteBuffer.wrap(b,off,(int)Math.min(remaining,len)),position);
+     if(n<0)throw new EOFException("Short map range");
+     if(n>0){position+=n;remaining-=n;}return n;
+    }
    };
    Map<String,String> headers=new HashMap<>();headers.put("Cache-Control","no-store");headers.put("Accept-Ranges","bytes");headers.put("Content-Range","bytes "+start+"-"+end+"/"+size);headers.put("Content-Length",Long.toString(count));headers.put("X-Content-Type-Options","nosniff");
    return new WebResourceResponse("application/octet-stream",null,206,"Partial Content",headers,bounded);
