@@ -110,3 +110,7 @@ Revise core food page water sourcing, microbial disinfection, water storage, rai
 ## 0.6.8.1 water chooser regression test compatibility
 
 The v0.6.8 Android signed package and static site checks passed. Browser checks reported one failure: the old water chooser test still targeted removed .wt-step markup. Update that test for the new decision output and real select events, retaining default boiling and saltwater rejection coverage and adding high-elevation boiling and saltwater rejection even with heat. New chemical-contamination and 8/16 drop checks remain unchanged. Test syntax validated; no runtime, library or signing changes. CI pending.
+
+## 0.6.9 US Field Water and Food Preservation
+
+Replace UK-specific water and preservation guidance with CDC/EPA, USDA/NCHFP, FoodSafety.gov and USU Extension references reviewed December 1, 2026. Retain six water media figures with clearer limitations, all section anchors, navigation and search. Replace cost-based water kit checklists with US readiness checklists (new keys; previous stored values preserved). No validated recipes or external PDFs bundled; official sources linked. Remove unsafe generalized storage and processing claims. No native library, calculator or signing changes. Other specialist water systems, game and medical pages remain for review. CI and device verification pending.

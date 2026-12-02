@@ -56,3 +56,7 @@ Reviewed CDC emergency water, USDA FSIS canned goods and dating, USU Extension o
 ## 0.6.8 Food & Water Safety
 
 Sources: CDC emergency water and hygiene, EPA emergency disinfection, NCHFP tested canning guidance. Remove unsafe general chemical-water treatment claims, generic cure/smoking shelf-life and latrine advice from main food article; retain original assets. Water tool rejects suspect chemical sources. Rainwater yield is nonpotable volume planning. Separate specialist articles and legacy foraging/hunting/fishing still require audit.
+
+## 0.6.9 Specialist Field Water and Food Preservation
+
+US references verified: CDC emergency water and portable treatment, EPA emergency disinfection, NCHFP recommended canners/processing time/fermentation/drying, USDA FSIS jerky, FoodSafety.gov power outage, USU Extension freeze-drying. Preserve water media and original section anchors; update search and navigation, link existing calculators and stockpile tracker. No actual tested recipes or PDF files bundled. Readiness checklist keys revised because content changed; legacy storage not erased.
