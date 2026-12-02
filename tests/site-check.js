@@ -562,7 +562,7 @@ async function browserChecks() {
       const start=Number(m[1]),end=Math.min(Number(m[2]),archive.length-1);rangeReads++;
       await route.fulfill({status:206,headers:{'Content-Range':'bytes '+start+'-'+end+'/'+archive.length,'Content-Type':'application/octet-stream'},body:archive.subarray(start,end+1)});return;
     }
-    if(u.pathname==='/native/ai-zim-search.json'){await route.fulfill({json:{hits:[{id:'22222222-2222-2222-2222-222222222222',path:'Heat_exhaustion',title:'Heat exhaustion',book:'WikiMed',text:'Move to a cooler place and rest. This is a test excerpt.'}],searched:1,total:1,failed:0,partial:false}});return;}
+    if(u.pathname==='/native/ai-zim-search.json'){await route.fulfill({json:{hits:[{id:'22222222-2222-2222-2222-222222222222',path:'Heat_exhaustion',title:'Heat exhaustion',book:'WikiMed',text:'Move to a cooler place and rest. This is a test excerpt.'}],searched:1,total:1,failed:0,partial:false,diagnostics:[{book:'WikiMed',status:'Matching article found'}]}});return;}
     if(u.pathname==='/native/zims.json'){await route.fulfill({json:[{id:'22222222-2222-2222-2222-222222222222',name:'wikipedia_en_medicine_mini_2026-10.zim',title:'WikiMed',size:12345,available:true}]});return;}
     const response = await route.fetch({url:new URL(u.pathname.slice(1)+u.search, BASE_URL).href});
     await route.fulfill({response});
@@ -617,6 +617,7 @@ async function browserChecks() {
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Test Kiwix answer.'),{},{timeout:60000});
   if(await pHome.evaluate(()=>!window.kiwixPrompt.includes('WikiMed — Heat exhaustion')||!window.kiwixPrompt.includes('This is a test excerpt.')))fail('offline-bunker','linked Kiwix excerpt missing from AI prompt');
   if(await pHome.locator('a[href="/native/kiwix-open/22222222-2222-2222-2222-222222222222?article=Heat_exhaustion"]').count()!==1)fail('offline-bunker','linked article citation missing');
+  if(await pHome.locator('.aria-kiwix-sources details summary').filter({hasText:'Book search details'}).count()!==1)fail('offline-bunker','per-book diagnostics missing');
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
   await pHome.goto('http://last-light.reference.local/expansion.html');

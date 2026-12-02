@@ -170,7 +170,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
   }
   async function searchPersonalZims(q){
     if(!$('ll-ai-kiwix')?.checked)return {hits:[],disabled:true};
-    const stop=new Set('how do i what is are a an the to for of in on can could should would my me tell about please explain detail detailed prepare with during and or when from by using use'.split(' '));
+    const stop=new Set('how do i what is are a an the to for of in on can could should would my me tell about please explain detail detailed prepare with during and or when from by using use signs sign symptoms symptom'.split(' '));
     const words=[...new Set((q.toLowerCase().match(/[a-z0-9][a-z0-9-]+/g)||[]).filter(w=>!stop.has(w)))].slice(0,5);
     if(!words.length)return {hits:[]};
     const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8500);
@@ -189,6 +189,14 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     const note=document.createElement('div');
     note.textContent=search.error?'Kiwix: '+search.error:'Kiwix: '+(search.searched||0)+' of '+(search.total||0)+' linked books searched'+(search.failed?' · '+search.failed+' unavailable':'')+(search.partial?' · limited search':'')+(hits.length?'':' · no relevant excerpts');
     box.append(note);
+    if(Array.isArray(search.diagnostics)&&search.diagnostics.length){
+      const details=document.createElement('details'),summary=document.createElement('summary');
+      summary.textContent='Book search details';details.append(summary);
+      for(const d of search.diagnostics.slice(0,6)){
+        const line=document.createElement('div');line.textContent=String(d.book||'Book')+': '+String(d.status||'Unknown status');details.append(line);
+      }
+      box.append(details);
+    }
     for(const hit of hits){
       const a=document.createElement('a');a.href='/native/kiwix-open/'+hit.id+'?article='+encodeURIComponent(hit.path);a.textContent=hit.book+' — '+hit.title;a.style.display='block';box.append(a);
     }
@@ -217,7 +225,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       if(indexed)showLibraryBadge(text,originalLimit);
       addKiwixSources(personal,zimHits);
       const zimExcerpts=zimHits.map(h=>'['+h.book+' — '+h.title+']\n'+h.text.slice(0,700));
-      const compactContext=outage?OUTAGE_GUIDE:[...zimExcerpts,...hits.map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,850))].join('\n---\n');
+      const compactContext=outage?OUTAGE_GUIDE:[...zimExcerpts,...hits.map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,500))].join('\n---\n');
       const fallback=()=> outage?'Reference guide — not an AI-generated answer.\n\n'+OUTAGE_GUIDE:(guidance?guidance+'\n\n':'')+(hits.length||zimExcerpts.length?'Reference excerpts — not an AI-generated answer. Older references may be outdated.\n\n'+[...zimExcerpts,...hits.map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,420))].join('\n\n'):'No matching indexed reference found.');
       if(!useAI){
         const excerpts=indexed?Librarian.searchChunks(text).map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,420)+(c.t.trim().length>420?'…':'')): [];

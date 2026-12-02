@@ -5,6 +5,7 @@
 #include <zim/search.h>
 #include <zim/suggestion.h>
 #include <algorithm>
+#include <cctype>
 #include <unordered_set>
 #include <vector>
 #include <cstdint>
@@ -82,12 +83,26 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_com_lastlight_fieldreference_ZimA
                 rows.push_back(p); rows.push_back(title.empty()?p:title);
             }
         };
-        if(a.hasFulltextIndex()){
+        // Exact article lookup works even when an archive's Xapian indexes are unusable.
+        std::vector<std::string> variants{query};
+        std::string capital=query;
+        if(!capital.empty())capital[0]=static_cast<char>(std::toupper(static_cast<unsigned char>(capital[0])));
+        if(capital!=query)variants.push_back(capital);
+        for(auto candidate:variants){
+            try{auto entry=a.getEntryByTitle(candidate);add(entry.getPath(),entry.getTitle());}catch(const std::exception&){}
+            std::replace(candidate.begin(),candidate.end(),' ','_');
+            for(const auto& prefix:std::vector<std::string>{"","A/"}){
+                try{auto entry=a.getEntryByPath(prefix+candidate);add(entry.getPath(),entry.getTitle());}catch(const std::exception&){}
+            }
+        }
+        bool usable=!seen.empty();
+        if(usable)rows[0]="Exact article";
+        if(seen.empty()&&a.hasFulltextIndex()){
             try{
                 zim::Searcher searcher(a);
                 auto result=searcher.search(zim::Query(query)).getResults(0,count);
                 for(auto it=result.begin();it!=result.end();++it)add(it.getPath(),it.getTitle());
-                rows[0]="Full-text search";
+                rows[0]="Full-text search";usable=true;
             }catch(const std::exception&){rows[0]="Title search";rows.resize(1);seen.clear();}
         }
         if(seen.empty()){
@@ -100,8 +115,10 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_com_lastlight_fieldreference_ZimA
                 zim::SuggestionSearcher suggestions(a);
                 auto result=suggestions.suggest(query).getResults(0,count);
                 for(auto it=result.begin();it!=result.end();++it)add(it->getPath(),it->getTitle());
+                usable=true;
             }catch(const std::exception&){
-                if(seen.empty())rows[0]="Title index unavailable";
+                if(seen.empty()&&!usable)rows[0]="Title index unavailable";
+                else if(seen.empty())rows[0]="No matching articles";
             }
         }
         auto out=env->NewObjectArray(static_cast<jsize>(rows.size()),env->FindClass("[B"),nullptr);

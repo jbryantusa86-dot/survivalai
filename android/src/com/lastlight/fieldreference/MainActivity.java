@@ -197,7 +197,7 @@ public final class MainActivity extends Activity {
   return (from>0?"…":"")+clean.substring(from,end)+(end<clean.length()?"…":"");
  }
  private WebResourceResponse searchZims(String query){
-  JSONArray hits=new JSONArray();JSONObject result=new JSONObject();
+  JSONArray hits=new JSONArray(),diagnostics=new JSONArray();JSONObject result=new JSONObject();
   int searched=0,failed=0,total=0;boolean partial=false;
   boolean locked=zimSearchBusy.compareAndSet(false,true);
   try{
@@ -219,14 +219,32 @@ public final class MainActivity extends Activity {
    for(JSONObject book:books){
     if(searched+failed>=AI_ZIM_BOOK_LIMIT||android.os.SystemClock.elapsedRealtime()>=deadline||pdfImportClosed){partial=true;break;}
     long handle=0;
+    String stage="Open file";
+    String bookName=book.optString("title").trim().isEmpty()?book.optString("name"):book.optString("title");
     try(android.content.res.AssetFileDescriptor fd=getContentResolver().openAssetFileDescriptor(Uri.parse(book.getString("uri")),"r")){
      if(fd==null||fd.getLength()<=0)throw new IOException("Archive unavailable");
+     stage="Open archive";
      handle=ZimArchive.open(fd.getParcelFileDescriptor().getFd(),fd.getStartOffset(),fd.getLength());
-     byte[][] matches=ZimArchive.search(handle,ZimArchive.encode(query),2);
-     if(matches==null||matches.length<1)throw new IOException("Invalid search result");
-     if(matches.length==1&&terms.length>1)matches=ZimArchive.search(handle,ZimArchive.encode(terms[0]),2);
-     if(matches==null||matches.length<1)throw new IOException("Invalid search result");
-     if("Title index unavailable".equals(ZimArchive.decode(matches[0])))throw new IOException("No usable index");
+     if(handle==0)throw new IOException("Archive could not be opened");
+     stage="Search index";
+     ArrayList<String> alternatives=new ArrayList<>(Arrays.asList(terms));
+     alternatives.sort((a,b)->Integer.compare(b.length(),a.length()));
+     alternatives.add(0,query);
+     byte[][] matches=null;
+     boolean usable=false;
+     String searchMode="No usable index";
+     for(String term:new LinkedHashSet<>(alternatives)){
+      if(android.os.SystemClock.elapsedRealtime()>=deadline){partial=true;break;}
+      byte[][] attempt=ZimArchive.search(handle,ZimArchive.encode(term),2);
+      if(attempt==null||attempt.length<1||(attempt.length-1)%2!=0)continue;
+      String mode=ZimArchive.decode(attempt[0]);
+      if(!"Title index unavailable".equals(mode)){usable=true;searchMode=mode;}
+      if(attempt.length>1){matches=attempt;break;}
+     }
+     if(!usable)throw new IOException(searchMode);
+     if(matches==null)matches=new byte[][]{ZimArchive.encode(searchMode)};
+     int before=ranked.size();
+     stage="Read article";
      for(int i=1;i+1<matches.length;i+=2){
       if(android.os.SystemClock.elapsedRealtime()>=deadline){partial=true;break;}
       try{
@@ -243,13 +261,14 @@ public final class MainActivity extends Activity {
       }catch(Exception ignored){}
      }
      searched++;
-    }catch(Exception e){failed++;}finally{if(handle!=0)ZimArchive.close(handle);}
+     JSONObject d=new JSONObject();d.put("book",bookName);d.put("status",ranked.size()>before?"Matching article found":searchMode+" — no relevant excerpt");diagnostics.put(d);
+    }catch(Exception e){failed++;JSONObject d=new JSONObject();d.put("book",bookName);String msg=String.valueOf(e.getMessage());d.put("status",stage+": "+msg.substring(0,Math.min(180,msg.length())));diagnostics.put(d);}finally{if(handle!=0)ZimArchive.close(handle);}
    }
    ranked.sort((a,b)->Integer.compare(b.optInt("rank"),a.optInt("rank")));
    for(int i=0;i<Math.min(2,ranked.size());i++)hits.put(ranked.get(i));
   }catch(Exception e){partial=true;try{result.put("error",String.valueOf(e.getMessage()));}catch(JSONException ignored){}}
   finally{if(locked)zimSearchBusy.set(false);}
-  try{result.put("hits",hits);result.put("searched",searched);result.put("total",total);result.put("failed",failed);result.put("partial",partial||searched+failed<total);}catch(JSONException ignored){}
+  try{result.put("hits",hits);result.put("diagnostics",diagnostics);result.put("searched",searched);result.put("total",total);result.put("failed",failed);result.put("partial",partial||searched+failed<total);}catch(JSONException ignored){}
   return json(result);
  }
  private WebResourceResponse listZims(){
