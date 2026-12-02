@@ -698,6 +698,10 @@ async function browserChecks() {
   if(await pHome.locator('a[href="/native/scan-zim-folder"]').count()<1)fail('library-scan','separate Kiwix scan missing');
   await pHome.goto('http://last-light.reference.local/expansion.html');
   await pHome.waitForFunction(()=>!!document.querySelector('#personal-expansion a[href="/native/scan-zim-folder"]'));
+  if(await pHome.locator('#personal-expansion .btn-primary').first().getAttribute('href')!=='/native/kiwix-library')fail('library-folders','Kiwix not primary');
+  if(await pHome.locator('#personal-expansion a[href="/native/change-zim-folder"]').count()!==1)fail('library-folders','change Kiwix folder missing');
+  await pHome.goto('http://last-light.reference.local/maps.html');
+  await pHome.waitForFunction(()=>!!document.querySelector('#native-map-panel a[href="/native/scan-map-folder"]'));
   await personal.close();
   await browser.close();
 }

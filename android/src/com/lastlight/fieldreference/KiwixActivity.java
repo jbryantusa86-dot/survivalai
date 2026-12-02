@@ -56,6 +56,7 @@ public final class KiwixActivity extends Activity {
         showLibrary();
         String requested=getIntent().getStringExtra("open-id");
         if(requested!=null&&requested.matches("[a-f0-9-]{36}")&&record(requested)!=null)openBook(requested);
+        else if(getIntent().getBooleanExtra("change-folder",false))chooseFolder();
         else if(getIntent().getBooleanExtra("scan-folder",false))pickFolder();
         else if(getIntent().hasExtra("reference-folder")&&ZimArchive.AVAILABLE){
             Uri folder=Uri.parse(getIntent().getStringExtra("reference-folder"));
@@ -88,6 +89,7 @@ public final class KiwixActivity extends Activity {
         add.addView(button("+ Add Books",this::pick),new LinearLayout.LayoutParams(0,-2,1));
         add.addView(button("Scan ZIM Folder",this::pickFolder),new LinearLayout.LayoutParams(0,-2,1));
         root.addView(add);
+        root.addView(button("Change Kiwix Folder",this::chooseFolder));
         ScrollView sc=new ScrollView(this);list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         if(!ZimArchive.AVAILABLE){tell("Native Kiwix engine not included in this build.");return;}
         refresh();
@@ -117,14 +119,22 @@ public final class KiwixActivity extends Activity {
     }
     private void pickFolder(){
         if(loading||!ZimArchive.AVAILABLE)return;
+        Uri saved=LibraryFolders.saved(this,LibraryFolders.ZIM);
+        if(saved!=null){importZims(saved,new ArrayList<Uri>());return;}
+        chooseFolder();
+    }
+    private void chooseFolder(){
+        if(loading||!ZimArchive.AVAILABLE)return;
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        LibraryFolders.initial(this,i,LibraryFolders.ZIM);
         try{startActivityForResult(i,PICK_FOLDER);}catch(Exception e){tell("Folder picker unavailable");}
     }
     private void pick(){
         if(loading||!ZimArchive.AVAILABLE)return;
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        LibraryFolders.initial(this,i,LibraryFolders.ZIM);
         try{startActivityForResult(i,PICK_ZIM);}catch(Exception e){tell("File picker unavailable");}
     }
     private String displayName(Uri uri){
@@ -188,6 +198,7 @@ public final class KiwixActivity extends Activity {
             if(clip!=null){for(int n=0;n<clip.getItemCount()&&n<MAX_SCAN_DOCUMENTS;n++)files.add(clip.getItemAt(n).getUri());}
             else if(data.getData()!=null)files.add(data.getData());
         }
+        if(folder!=null)try{LibraryFolders.remember(this,LibraryFolders.ZIM,folder);}catch(Exception e){tell("Cannot save Kiwix folder access");return;}
         importZims(folder,files);
     }
     private void importZims(final Uri folder,final ArrayList<Uri> files){
@@ -198,7 +209,6 @@ public final class KiwixActivity extends Activity {
             boolean limited=false;
             try{
                 if(folder!=null){
-                    getContentResolver().takePersistableUriPermission(folder,Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     ArrayDeque<String> dirs=new ArrayDeque<>();HashSet<String> visited=new HashSet<>();
                     dirs.add(DocumentsContract.getTreeDocumentId(folder));int seen=0;
                     String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};

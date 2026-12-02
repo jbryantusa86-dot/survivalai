@@ -19,7 +19,7 @@ import java.util.*;
 public final class MainActivity extends Activity {
  private static final String HOST = "last-light.reference.local";
  private static final String HOME = "https://" + HOST + "/index.html";
- private static final int PICK = 21, PICK_RESOURCES = 22, PICK_PDF_FOLDER = 23, PICK_PDF_BATCH = 24, PICK_REFERENCE_FOLDER = 25, PICK_MAPS = 26, SAVE_WAYPOINTS = 28;
+ private static final int PICK = 21, PICK_RESOURCES = 22, PICK_PDF_FOLDER = 23, PICK_PDF_BATCH = 24, PICK_REFERENCE_FOLDER = 25, PICK_MAPS = 26, SAVE_WAYPOINTS = 28, PICK_MAP_FOLDER = 29;
  private final ExecutorService pdfImports=Executors.newSingleThreadExecutor();
  private volatile boolean pdfImportClosed=false;
  private boolean pdfImportBusy=false;
@@ -234,17 +234,34 @@ public final class MainActivity extends Activity {
   if(pdfImportBusy)return;
   Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
   i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+  LibraryFolders.initial(this,i,LibraryFolders.MAP);
   try{startActivityForResult(i,PICK_MAPS);}catch(Exception e){notifyMaps("Map picker unavailable");}
  }
- private void importMaps(Intent data){
+ private void importMaps(Intent data){importMaps(data,null);}
+ private void scanMapFolder(boolean change){
+  if(pdfImportBusy)return;
+  Uri tree=LibraryFolders.saved(this,LibraryFolders.MAP);
+  if(!change&&tree!=null){importMaps(null,tree);return;}
+  Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);LibraryFolders.initial(this,i,LibraryFolders.MAP);
+  try{startActivityForResult(i,PICK_MAP_FOLDER);}catch(Exception e){notifyMaps("Map folder picker unavailable");}
+ }
+ private void importMaps(Intent data,Uri tree){
   if(pdfImportBusy||pdfImportClosed)return;
   ArrayList<Uri> files=new ArrayList<>();
-  if(data.getClipData()!=null){for(int i=0;i<data.getClipData().getItemCount()&&i<100;i++)files.add(data.getClipData().getItemAt(i).getUri());}
-  else if(data.getData()!=null)files.add(data.getData());
-  if(files.isEmpty()){notifyMaps("No maps selected");return;}
+  if(data!=null&&data.getClipData()!=null){for(int i=0;i<data.getClipData().getItemCount()&&i<100;i++)files.add(data.getClipData().getItemAt(i).getUri());}
+  else if(data!=null&&data.getData()!=null)files.add(data.getData());
+  if(tree==null&&files.isEmpty()){notifyMaps("No maps selected");return;}
   pdfImportBusy=true;notifyMaps("Checking map archives…");
   pdfImports.execute(()->{
    int linked=0,failed=0;String reason="";
+   if(tree!=null)try{
+    Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));
+    try(Cursor c=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
+     if(c==null)throw new IOException("Cannot list map folder");
+     int seen=0;while(c.moveToNext()&&seen++<500&&files.size()<100){String n=c.getString(1);if(n!=null&&n.toLowerCase(Locale.ROOT).endsWith(".pmtiles")&&!DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2)))files.add(DocumentsContract.buildDocumentUriUsingTree(tree,c.getString(0)));}
+    }
+    if(files.isEmpty())reason="No PMTiles files found";
+   }catch(Exception e){failed++;reason="Map folder unavailable; use Change Map Folder";}
    for(Uri uri:files){
     if(pdfImportClosed)break;
     try{
@@ -253,8 +270,8 @@ public final class MainActivity extends Activity {
      if(name==null||!name.toLowerCase(Locale.ROOT).endsWith(".pmtiles"))throw new IOException("Only .pmtiles files are supported");
      JSONObject r=inspectMap(uri);String id=null;
      for(String key:maps().getAll().keySet()){JSONObject prev=mapRecord(key);if(prev!=null&&documentIdentity(uri).equals(documentIdentity(Uri.parse(prev.optString("uri"))))){id=key;break;}}
-     getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-     r.put("name",name);r.put("uri",uri.toString());
+     if(tree==null)getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+     r.put("name",name);r.put("uri",uri.toString());if(tree!=null)r.put("tree",tree.toString());
      if(id==null)id=UUID.randomUUID().toString();
      if(!maps().edit().putString(id,r.toString()).commit())throw new IOException("Could not save map link");
      linked++;
@@ -357,11 +374,17 @@ public final class MainActivity extends Activity {
   Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);
   i.setType("application/pdf");i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,multiple);
   i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+  LibraryFolders.initial(this,i,LibraryFolders.saved(this,LibraryFolders.PDF)!=null?LibraryFolders.PDF:LibraryFolders.REFERENCE);
   try{startActivityForResult(i,multiple?PICK_PDF_BATCH:PICK_RESOURCES);}catch(Exception e){notifyResources("File picker unavailable");}
  }
- private void pickPdfFolder(boolean both){
+ private void pickPdfFolder(boolean both){scanPdfFolder(both,false);}
+ private void scanPdfFolder(boolean both,boolean change){
   if(pdfImportBusy)return;
+  String key=both?LibraryFolders.REFERENCE:LibraryFolders.PDF;
+  Uri saved=LibraryFolders.saved(this,key);
+  if(!change&&saved!=null){importPdfSelection(new Intent().setData(saved),true,both);return;}
   Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+  LibraryFolders.initial(this,i,key);
   try{startActivityForResult(i,both?PICK_REFERENCE_FOLDER:PICK_PDF_FOLDER);}catch(Exception e){notifyResources("Folder picker unavailable");}
  }
  private void notifyResources(String message){
@@ -421,7 +444,6 @@ public final class MainActivity extends Activity {
    int added=0,known=0,failed=0;boolean limited=false,hasZim=false;String error="";
    try{
     if(tree!=null){
-     getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION);
      Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));
      String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
      try(Cursor cursor=getContentResolver().query(children,cols,null,null,null)){
@@ -593,11 +615,16 @@ public final class MainActivity extends Activity {
      if(req.isForMainFrame()&&"/native/compass-start".equals(path)){startCompass();return true;}
      if(req.isForMainFrame()&&"/native/compass-stop".equals(path)){stopCompass();navStatus("ll-compass","Compass stopped.");return true;}
      if(req.isForMainFrame()&&"/native/add-maps".equals(path)){pickMaps();return true;}
+     if(req.isForMainFrame()&&"/native/scan-map-folder".equals(path)){scanMapFolder(false);return true;}
+     if(req.isForMainFrame()&&"/native/change-map-folder".equals(path)){scanMapFolder(true);return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/unlink-map/")){unlinkMap(path.substring("/native/unlink-map/".length()));return true;}
      if(req.isForMainFrame()&&"/native/add-pdfs".equals(path)){if(!pdfImportBusy)pickResources(false);return true;}
      if(req.isForMainFrame()&&"/native/add-pdf-batch".equals(path)){if(!pdfImportBusy)pickResources(true);return true;}
      if(req.isForMainFrame()&&"/native/scan-pdf-folder".equals(path)){pickPdfFolder(false);return true;}
      if(req.isForMainFrame()&&"/native/scan-reference-folder".equals(path)){pickPdfFolder(true);return true;}
+     if(req.isForMainFrame()&&"/native/change-reference-folder".equals(path)){scanPdfFolder(true,true);return true;}
+     if(req.isForMainFrame()&&"/native/change-pdf-folder".equals(path)){scanPdfFolder(false,true);return true;}
+     if(req.isForMainFrame()&&"/native/change-zim-folder".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("change-folder",true));return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/pdfs/")&&path.toLowerCase(Locale.ROOT).endsWith(".pdf")&&openCataloguePdf(path.substring(6)))return true;
      if(req.isForMainFrame()&&"/pdfs/reader.html".equals(path)&&req.getUrl().getQueryParameter("native")==null&&openCataloguePdf(req.getUrl().getQueryParameter("file")))return true;
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/unlink/")){unlinkResource(path.substring("/native/unlink/".length()));return true;}
@@ -632,9 +659,10 @@ public final class MainActivity extends Activity {
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
   if(request==SAVE_WAYPOINTS){finishWaypointExport(result,data);return;}
+  if(request==PICK_MAP_FOLDER){if(result==RESULT_OK&&data!=null&&data.getData()!=null){try{LibraryFolders.remember(this,LibraryFolders.MAP,data.getData());importMaps(null,data.getData());}catch(Exception e){notifyMaps("Cannot save map folder access");}}return;}
   if(request==PICK_MAPS){if(result==RESULT_OK&&data!=null)importMaps(data);else notifyMaps("No maps selected");return;}
   if(request==PICK_PDF_FOLDER||request==PICK_PDF_BATCH||request==PICK_REFERENCE_FOLDER){
-   if(result==RESULT_OK&&data!=null)importPdfSelection(data,request!=PICK_PDF_BATCH,request==PICK_REFERENCE_FOLDER);else notifyResources("No files selected.");
+   if(result==RESULT_OK&&data!=null){try{if(request!=PICK_PDF_BATCH)LibraryFolders.remember(this,request==PICK_REFERENCE_FOLDER?LibraryFolders.REFERENCE:LibraryFolders.PDF,data.getData());importPdfSelection(data,request!=PICK_PDF_BATCH,request==PICK_REFERENCE_FOLDER);}catch(Exception e){notifyResources("Cannot save reference folder access");}}else notifyResources("No files selected.");
    return;
   }
   if(request==PICK_RESOURCES){
