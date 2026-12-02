@@ -181,3 +181,7 @@ Android reader accepts PMTiles v3 Protomaps MVT and PNG/JPEG/WebP raster archive
 
 ## 0.6.22 waypoint backup and recovery
 User-initiated Android Storage Access Framework JSON export to a selected document provider, and file-picker restore. Versioned format includes only explicitly saved waypoints, not recent GPS fixes. Restore validates schema, size (2 MB), coordinates, categories, unique IDs, and maximum 1000 total points before changing data. Merge only; duplicate IDs are skipped and conflicts keep local data. Requires confirmation for new records, rejects malformed or unreadable existing storage without overwriting. Backups are plain text, not encrypted; keep them private. Android document picker and physical-device recovery must still be verified. Browser checks exercise snapshot, merge, conflicting IDs, duplicate import, invalid format; no AI or native map reader changes.
+
+
+## 0.6.23 offline map reliability and usability
+Android moves the linked-map panel, region picker and map above the longer field tools. Archive-specific zoom limits, sorted map options, available-map fallback, cancellation of old range reads, per-range timeout and explicit refresh/relink error recovery. No GPS history or map-center persistence added. Browser regression uses a tiny synthetic PNG PMTiles archive and mocked local range responses; it exercises raster decoding, range reads, fallback, reload, failure and retry. This does not prove physical Android file access or satellite performance. Actual regional map files remain separate; no new AI or backup changes.

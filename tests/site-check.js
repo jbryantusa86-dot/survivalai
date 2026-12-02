@@ -519,10 +519,28 @@ async function browserChecks() {
 
   // Exercise the Android-only home without requiring native bridges.
   const personal = await browser.newContext({ viewport: {width:390,height:844}, isMobile:true, hasTouch:true, serviceWorkers:'block' });
+  // Small valid PMTiles v3 PNG fixture: one zoom-zero raster tile.
+  const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6GQAAAAASUVORK5CYII=','base64');
+  const root=Buffer.from([1,0,1,pixel.length,1]),meta=Buffer.from('{}'),hdr=Buffer.alloc(127);
+  hdr.write('PMTiles');hdr[7]=3;
+  const tileOffset=127+root.length+meta.length;
+  for(const [pos,value] of [[8,127],[16,root.length],[24,127+root.length],[32,meta.length],[40,tileOffset],[48,0],[56,tileOffset],[64,pixel.length],[72,1],[80,1],[88,1]])hdr.writeBigUInt64LE(BigInt(value),pos);
+  hdr[96]=1;hdr[97]=1;hdr[98]=1;hdr[99]=2;hdr[100]=0;hdr[101]=0;
+  for(const [pos,value] of [[102,-1800000000],[106,-850000000],[110,1800000000],[114,850000000]])hdr.writeInt32LE(value,pos);
+  const fixture=Buffer.concat([hdr,root,meta,pixel]);
+  const mapId='33333333-3333-3333-3333-333333333333',missingId='44444444-4444-4444-4444-444444444444';
+  let mapMode='empty',rangeReads=0;
   await personal.route('http://last-light.reference.local/**', async route => {
     const u = new URL(route.request().url());
     if(u.pathname==='/native/resources.json'){await route.fulfill({json:[{id:'11111111-1111-1111-1111-111111111111',name:'Wouxun KG-935G User Manual.pdf',size:12345,available:true}]});return;}
-    if(u.pathname==='/native/maps.json'){await route.fulfill({json:[]});return;}
+    if(u.pathname==='/native/maps.json'){await route.fulfill({json:mapMode==='empty'?[]:[{id:missingId,name:'Disconnected map',size:fixture.length,available:false},{id:mapId,name:'Raster fixture',size:fixture.length,tileType:2,west:-180,south:-85,east:180,north:85,available:true}]});return;}
+    if(u.pathname==='/native/map-bytes/'+mapId){
+      if(mapMode==='broken'){await route.fulfill({status:409,body:'changed'});return;}
+      const m=/^bytes=(\d+)-(\d+)$/.exec(route.request().headers().range||'');
+      if(!m){await route.fulfill({status:416,body:'range required'});return;}
+      const start=Number(m[1]),end=Math.min(Number(m[2]),fixture.length-1);rangeReads++;
+      await route.fulfill({status:206,headers:{'Content-Range':'bytes '+start+'-'+end+'/'+fixture.length,'Content-Type':'application/octet-stream'},body:fixture.subarray(start,end+1)});return;
+    }
     if(u.pathname==='/native/zims.json'){await route.fulfill({json:[{id:'22222222-2222-2222-2222-222222222222',name:'wikipedia_en_medicine_mini_2026-10.zim',title:'WikiMed',size:12345,available:true}]});return;}
     const response = await route.fetch({url:new URL(u.pathname.slice(1)+u.search, BASE_URL).href});
     await route.fulfill({response});
@@ -605,6 +623,24 @@ async function browserChecks() {
   if((await pHome.locator('#wp-list .wp-card').count())!==2)fail('waypoint-backup','invalid restore modified data');
   await pHome.locator('#wp-backup-file').setInputFiles({name:'duplicate.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(restore))});
   await pHome.waitForFunction(()=>document.querySelector('#wp-backup-status').textContent.includes('No new waypoints'));
+  mapMode='valid';
+  await pHome.evaluate(id=>localStorage.setItem('ll-selected-map',id),missingId);
+  await pHome.reload();
+  await pHome.waitForFunction(()=>document.querySelector('#map-status').textContent.includes('Raster fixture · raster map · linked'));
+  if(await pHome.locator('#region-select').inputValue()!==mapId)fail('map-reliability','did not select available fallback');
+  if(!(await pHome.locator('#map-flavor').isDisabled()))fail('map-reliability','raster style not disabled');
+  await pHome.waitForFunction(()=>[...document.querySelectorAll('#map img.leaflet-tile')].some(img=>img.complete&&img.naturalWidth>0));
+  if(rangeReads<2)fail('map-reliability','archive range reads not exercised');
+  await pHome.reload();
+  await pHome.waitForFunction(()=>document.querySelector('#map-status').textContent.includes('Raster fixture · raster map · linked'));
+  if(await pHome.locator('#region-select').inputValue()!==mapId)fail('map-reliability','map selection not retained');
+  mapMode='broken';
+  await pHome.locator('#native-map-refresh').click();
+  await pHome.waitForFunction(()=>document.querySelector('#map-status').textContent.includes('Unable to read map'));
+  if(!(await pHome.locator('#map-missing').isVisible()))fail('map-reliability','missing map recovery not visible');
+  mapMode='valid';
+  await pHome.locator('#native-map-refresh').click();
+  await pHome.waitForFunction(()=>document.querySelector('#map-status').textContent.includes('Raster fixture · raster map · linked'));
   await personal.close();
   await browser.close();
 }
