@@ -19,7 +19,7 @@
     .map-missing { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:.75rem; background:rgba(7,10,9,.92); border-radius:8px; padding:2rem; z-index:500; }
     .map-missing.show { display:flex; }
     .map-missing code { background:var(--bg-3); border:1px solid var(--border-hi); border-radius:4px; padding:.15rem .4rem; font-size:.85rem; }
-    #native-map-panel[hidden],#native-map-remove[hidden],#btn-locate[hidden],#btn-add-region[hidden],#ll-globe[hidden] {display:none!important;}
+    #native-navigation[hidden],#native-map-panel[hidden],#native-map-remove[hidden],#btn-locate[hidden],#btn-add-region[hidden],#ll-globe[hidden] {display:none!important;}
     #region-select {max-width:100%;min-width:0;}
     .map-missing h3 { color:var(--amber-light); margin:0; }
   </style>
@@ -71,6 +71,7 @@
   <script>LastLightGlobe('#ll-globe',{mode:'intro-drag', caption:'drag to spin — then download a map of anywhere on it'});</script>
 
   <div id="native-map-panel" hidden class="callout callout-info"><div class="callout-content"><strong>My offline maps</strong><p>Link a local Protomaps-compatible PMTiles v3 vector archive. The app reads only the needed bytes, without copying the file. Maps must be obtained separately.</p><p><a class="btn btn-primary" href="/native/add-maps">Add Map Files</a> <button id="native-map-refresh" class="btn btn-outline" type="button">Refresh</button> <a id="native-map-remove" class="btn btn-outline" hidden>Unlink Map</a></p><p id="native-map-message" role="status"></p></div></div>
+  <div id="native-navigation" hidden class="callout callout-info"><div class="callout-content"><strong>Offline position &amp; compass</strong><p id="gps-result" role="status">Tap Locate me for a fresh satellite fix. Precise location permission required.</p><p><button class="btn btn-sm btn-outline" type="button" id="copy-coordinates" disabled>Copy Coordinates</button> <a class="btn btn-sm btn-outline" href="/native/gps-stop">Stop GPS</a></p><p id="compass-result" role="status">Magnetic heading — hold your device flat, away from metal and magnets.</p><p><a class="btn btn-sm btn-outline" href="/native/compass-start">Start Compass</a> <a class="btn btn-sm btn-outline" href="/native/compass-stop">Stop Compass</a></p></div></div>
   <div class="map-controls">
     <label style="font-size:.8rem;color:var(--text-2)">Region
       <select id="region-select" class="btn btn-sm btn-outline" style="padding:.3rem .5rem"></select>
@@ -124,7 +125,7 @@
   <div class="callout callout-tip" style="margin-top:1rem">
     <span class="callout-icon">📡</span>
     <div class="callout-content">
-      <strong>Satellite GPS can work without cellular service.</strong> A compatible device, location permission, local map and usable satellite reception are required. The original browser viewer’s Locate me control may be unavailable in the Android preview. Test beforehand; do not depend on it for emergency navigation.
+      <strong>Satellite GPS can work without cellular service.</strong> A compatible device, location permission, local map and usable satellite reception are required. On Android, Locate me requests a fresh satellite fix. First fixes may take longer without network assistance. Test beforehand; do not depend on it for emergency navigation.
     </div>
   </div>
 
@@ -211,13 +212,27 @@
   var regions = [];
   if(nativeAndroid){
     $('native-map-panel').hidden=false;
-    $('btn-locate').hidden=true; $('btn-add-region').hidden=true;
+    $('native-navigation').hidden=false; $('btn-add-region').hidden=true;
     $('ll-globe').hidden=true;
     document.querySelector('.section-header h1').textContent='Offline Maps';
-    document.querySelector('.section-desc').textContent='Read your linked street map archives offline. GPS and routing are not enabled in this version.';
+    document.querySelector('.section-desc').textContent='Read linked street maps and obtain a satellite position offline. Turn-by-turn routing is not enabled.';
     missingEl.querySelector('h3').textContent='No offline map selected';
-    const missingText=missingEl.querySelectorAll('p');missingText[0].textContent='Choose Add Map Files above and select a local .pmtiles vector archive.';missingText[1].textContent='US map data is not bundled. Prepare a compatible regional file on a computer and transfer it to this device.';
+    const missingText=missingEl.querySelectorAll('p');missingText[0].textContent='Choose Add Map Files above and select a local .pmtiles vector archive.';missingText[1].textContent='US map data is not bundled. Download your regional map pack, extract it and link the .pmtiles file. Coordinates and compass still work without a map.';
     let generation=0;
+    let lastFix=null,fixMarker=null,accuracyCircle=null;
+    window.addEventListener('ll-gps',e=>{
+      const d=e.detail||{};const output=$('gps-result');
+      if(!Number.isFinite(d.lat)||!Number.isFinite(d.lon)||!Number.isFinite(d.accuracy)){output.textContent=d.message||'No satellite fix';return;}
+      lastFix=d;const coords=d.lat.toFixed(6)+', '+d.lon.toFixed(6);
+      output.textContent='WGS84: '+coords+' · accuracy ±'+Math.round(d.accuracy*3.28084)+' ft · '+new Date(d.time).toLocaleTimeString()+(Number.isFinite(d.altitude)?' · elevation '+Math.round(d.altitude*3.28084)+' ft (ellipsoid)':'');
+      $('copy-coordinates').disabled=false;
+      if(fixMarker)map.removeLayer(fixMarker);if(accuracyCircle)map.removeLayer(accuracyCircle);
+      const ll=[d.lat,d.lon];accuracyCircle=L.circle(ll,{radius:d.accuracy,color:'#2879bc',fillOpacity:.15}).addTo(map);fixMarker=L.circleMarker(ll,{radius:8,color:'#fff',weight:2,fillColor:'#2879bc',fillOpacity:1}).addTo(map).bindPopup('Satellite fix: '+coords);
+      if(currentSource){map.setView(ll,Math.max(map.getZoom(),13));const selected=regions.find(r=>r.id===$('region-select').value);if(selected&&(d.lat<selected.south||d.lat>selected.north||d.lon<selected.west||d.lon>selected.east))output.textContent+=' · Outside linked map coverage';}
+    });
+    $('copy-coordinates').addEventListener('click',async()=>{if(!lastFix)return;const t=lastFix.lat.toFixed(6)+', '+lastFix.lon.toFixed(6);try{await navigator.clipboard.writeText(t);$('copy-coordinates').textContent='Copied';}catch(e){$('gps-result').textContent+=' · Copy unavailable; record coordinates manually.';}});
+    window.addEventListener('ll-compass',e=>{const d=e.detail||{};const heading=Number.isFinite(d.heading)?Math.round(d.heading)%360:null;const dirs=['N','NE','E','SE','S','SW','W','NW'];$('compass-result').textContent=heading===null?(d.message||'Compass unavailable'):'Magnetic heading '+heading+'° '+dirs[Math.round(heading/45)%8]+(d.accuracy<2?' · Low accuracy; calibrate away from metal':'');});
+    window.addEventListener('ll-nav-paused',()=>{$('compass-result').textContent='Compass stopped. Tap Start Compass to resume.';if(!lastFix)$('gps-result').textContent='GPS stopped. Tap Locate me to request a fix.';});
     function clearMap(){currentSource=null;if(layer){map.removeLayer(layer);layer=null;}missingEl.classList.add('show');$('native-map-remove').hidden=true;}
     async function openLinked(region){
       const token=++generation;clearMap();
@@ -331,7 +346,7 @@
 
   var youMarker = null;
   $('btn-locate').addEventListener('click', function () {
-    if (nativeAndroid) return;
+    if (nativeAndroid) {location.href='/native/gps-fix';return;}
     if (!navigator.geolocation) { statusEl.textContent = 'No GPS available on this device.'; return; }
     statusEl.textContent = 'Getting GPS fix…';
     navigator.geolocation.getCurrentPosition(function (pos) {

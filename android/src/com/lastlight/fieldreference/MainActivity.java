@@ -25,6 +25,101 @@ public final class MainActivity extends Activity {
  private boolean pdfImportBusy=false;
  private WebView web;
  private boolean readerFullscreen=false;
+ private static final int GPS_PERMISSION=27;
+ private final android.os.Handler navHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+ private android.location.LocationManager gpsManager;
+ private android.location.LocationListener gpsListener;
+ private Runnable gpsTimeout;
+ private android.hardware.SensorManager compassManager;
+ private android.hardware.SensorEventListener compassListener;
+ private boolean onMapPage(){
+  if(web==null)return false;
+  Uri u=Uri.parse(web.getUrl()==null?"":web.getUrl());return isLocal(u)&&"/maps.html".equals(u.getPath());
+ }
+ private void navEvent(String name,JSONObject detail){
+  if(onMapPage())web.evaluateJavascript("window.dispatchEvent(new CustomEvent("+JSONObject.quote(name)+",{detail:"+detail.toString()+"}));",null);
+ }
+ private void navStatus(String name,String message){
+  JSONObject j=new JSONObject();try{j.put("message",message);}catch(JSONException ignored){}navEvent(name,j);
+ }
+ private void stopGps(){
+  if(gpsTimeout!=null){navHandler.removeCallbacks(gpsTimeout);gpsTimeout=null;}
+  if(gpsManager!=null&&gpsListener!=null)try{gpsManager.removeUpdates(gpsListener);}catch(Exception ignored){}
+  gpsListener=null;
+ }
+ private void startGps(){
+  if(!onMapPage())return;
+  stopGps();
+  if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+   requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION},GPS_PERMISSION);return;
+  }
+  gpsManager=(android.location.LocationManager)getSystemService(LOCATION_SERVICE);
+  if(gpsManager==null){navStatus("ll-gps","Satellite positioning is unavailable on this device.");return;}
+  try{
+   if(!gpsManager.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER)){navStatus("ll-gps","Enable Location in Android settings, then try again.");return;}
+   gpsListener=new android.location.LocationListener(){
+    @Override public void onLocationChanged(android.location.Location l){
+     if(gpsListener!=this)return;
+     if(l==null||!l.hasAccuracy())return;
+     long age=android.os.SystemClock.elapsedRealtimeNanos()-l.getElapsedRealtimeNanos();
+     if(age<0||age>15000000000L)return;
+     JSONObject j=new JSONObject();try{
+      j.put("lat",l.getLatitude());j.put("lon",l.getLongitude());j.put("accuracy",l.getAccuracy());j.put("time",l.getTime());
+      if(l.hasAltitude())j.put("altitude",l.getAltitude());
+     }catch(JSONException ignored){}
+     stopGps();navEvent("ll-gps",j);
+    }
+    @Override public void onProviderEnabled(String p){}
+    @Override public void onProviderDisabled(String p){stopGps();navStatus("ll-gps","Satellite location was disabled.");}
+    @Override public void onStatusChanged(String p,int status,Bundle extras){}
+   };
+   gpsManager.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER,0,0,gpsListener,android.os.Looper.getMainLooper());
+   gpsTimeout=()->{stopGps();navStatus("ll-gps","No fresh satellite fix within 60 seconds. Try outdoors with a clear view of the sky.");};
+   navHandler.postDelayed(gpsTimeout,60000);
+   navStatus("ll-gps","Acquiring a fresh satellite fix…");
+  }catch(Exception e){stopGps();navStatus("ll-gps","GPS unavailable. Check precise location permission and system settings.");}
+ }
+ @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
+  super.onRequestPermissionsResult(code,permissions,results);
+  if(code==GPS_PERMISSION){
+   if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED)startGps();
+   else navStatus("ll-gps","Precise location permission is required for satellite GPS.");
+  }
+ }
+ private void stopCompass(){
+  if(compassManager!=null&&compassListener!=null)compassManager.unregisterListener(compassListener);
+  compassListener=null;
+ }
+ private void startCompass(){
+  if(!onMapPage())return;stopCompass();
+  compassManager=(android.hardware.SensorManager)getSystemService(SENSOR_SERVICE);
+  android.hardware.Sensor sensor=compassManager==null?null:compassManager.getDefaultSensor(android.hardware.Sensor.TYPE_ROTATION_VECTOR);
+  if(sensor==null){navStatus("ll-compass","Magnetic compass sensor unavailable.");return;}
+  compassListener=new android.hardware.SensorEventListener(){
+   long last=0;
+   @Override public void onAccuracyChanged(android.hardware.Sensor s,int accuracy){}
+   @Override public void onSensorChanged(android.hardware.SensorEvent e){
+    if(compassListener!=this)return;
+    if(!onMapPage()){stopCompass();return;}
+    long now=android.os.SystemClock.elapsedRealtime();if(now-last<250)return;last=now;
+    float[] matrix=new float[9],adjusted=new float[9],angles=new float[3];
+    android.hardware.SensorManager.getRotationMatrixFromVector(matrix,e.values);
+    int x=android.hardware.SensorManager.AXIS_X,y=android.hardware.SensorManager.AXIS_Y;
+    switch(getWindowManager().getDefaultDisplay().getRotation()){
+     case android.view.Surface.ROTATION_90:x=android.hardware.SensorManager.AXIS_Y;y=android.hardware.SensorManager.AXIS_MINUS_X;break;
+     case android.view.Surface.ROTATION_180:x=android.hardware.SensorManager.AXIS_MINUS_X;y=android.hardware.SensorManager.AXIS_MINUS_Y;break;
+     case android.view.Surface.ROTATION_270:x=android.hardware.SensorManager.AXIS_MINUS_Y;y=android.hardware.SensorManager.AXIS_X;break;
+    }
+    if(!android.hardware.SensorManager.remapCoordinateSystem(matrix,x,y,adjusted))return;
+    android.hardware.SensorManager.getOrientation(adjusted,angles);
+    double bearing=(Math.toDegrees(angles[0])+360)%360;
+    JSONObject j=new JSONObject();try{j.put("heading",bearing);j.put("accuracy",e.accuracy);}catch(JSONException ignored){}navEvent("ll-compass",j);
+   }
+  };
+  if(!compassManager.registerListener(compassListener,sensor,android.hardware.SensorManager.SENSOR_DELAY_UI)){stopCompass();navStatus("ll-compass","Compass could not start.");}
+ }
+ @Override protected void onPause(){stopGps();stopCompass();navStatus("ll-nav-paused","Sensors stopped; tap to restart.");super.onPause();}
+
  private void readerFullscreen(boolean on){readerFullscreen=on;getWindow().getDecorView().setSystemUiVisibility(on?(android.view.View.SYSTEM_UI_FLAG_FULLSCREEN|android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY):0);}
 
  private ValueCallback<Uri[]> picker;
@@ -429,6 +524,7 @@ public final class MainActivity extends Activity {
   s.setMediaPlaybackRequiresUserGesture(true);
   web.addJavascriptInterface(new NativePdf(),"LastLightPdf");
   web.setWebViewClient(new WebViewClient(){
+   @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon){stopGps();stopCompass();super.onPageStarted(view,url,favicon);}
    @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req){return asset(req);}
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){
     if(isLocal(req.getUrl())){
@@ -442,6 +538,10 @@ public final class MainActivity extends Activity {
       if(validId(id))startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("open-id",id));return true;
      }
      if(req.isForMainFrame()&&"/native/scan-zim-folder".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("scan-folder",true));return true;}
+     if(req.isForMainFrame()&&"/native/gps-fix".equals(path)){startGps();return true;}
+     if(req.isForMainFrame()&&"/native/gps-stop".equals(path)){stopGps();navStatus("ll-gps","GPS stopped.");return true;}
+     if(req.isForMainFrame()&&"/native/compass-start".equals(path)){startCompass();return true;}
+     if(req.isForMainFrame()&&"/native/compass-stop".equals(path)){stopCompass();navStatus("ll-compass","Compass stopped.");return true;}
      if(req.isForMainFrame()&&"/native/add-maps".equals(path)){pickMaps();return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/unlink-map/")){unlinkMap(path.substring("/native/unlink-map/".length()));return true;}
      if(req.isForMainFrame()&&"/native/add-pdfs".equals(path)){if(!pdfImportBusy)pickResources(false);return true;}
@@ -509,5 +609,5 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onSaveInstanceState(Bundle state){if(web!=null)web.saveState(state);super.onSaveInstanceState(state);}
  @Override public void onBackPressed(){if(readerFullscreen){readerFullscreen(false);if(web!=null)web.evaluateJavascript("document.getElementById('exit-full')?.click()",null);return;}if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
- @Override protected void onDestroy(){pdfImportClosed=true;pdfImports.shutdown();if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){web.removeJavascriptInterface("LastLightPdf");web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onDestroy(){stopGps();stopCompass();pdfImportClosed=true;pdfImports.shutdown();if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){web.removeJavascriptInterface("LastLightPdf");web.destroy();web=null;}super.onDestroy();}
 }

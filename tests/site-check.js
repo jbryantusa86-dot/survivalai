@@ -545,7 +545,13 @@ async function browserChecks() {
   await pHome.goto('http://last-light.reference.local/maps.html');
   await pHome.waitForFunction(()=>document.querySelector('#map-status').textContent==='No linked map files');
   if(!(await pHome.locator('#native-map-panel').isVisible()))fail('native-maps','map picker missing');
-  if(await pHome.locator('#btn-locate').isVisible())fail('native-maps','GPS should remain disabled');
+  if(!(await pHome.locator('#btn-locate').isVisible()))fail('native-maps','GPS control missing');
+  if(!(await pHome.locator('#native-navigation').isVisible()))fail('native-maps','navigation panel missing');
+  await pHome.evaluate(()=>window.dispatchEvent(new CustomEvent('ll-gps',{detail:{lat:34.96,lon:-89.83,accuracy:5,time:Date.now()}})));
+  if(!(await pHome.locator('#gps-result').textContent()).includes('34.960000, -89.830000'))fail('native-gps','coordinates not displayed');
+  if(await pHome.locator('#copy-coordinates').isDisabled())fail('native-gps','copy not enabled');
+  await pHome.evaluate(()=>window.dispatchEvent(new CustomEvent('ll-compass',{detail:{heading:92,accuracy:3}})));
+  if(!(await pHome.locator('#compass-result').textContent()).includes('92° E'))fail('native-compass','heading not displayed');
   if(await pHome.locator('#btn-add-region').isVisible())fail('native-maps','live world control should remain disabled');
   await personal.close();
   await browser.close();

@@ -165,3 +165,7 @@ Android-specific PMTiles v3 vector map file selection, persistent read-only docu
 
 ## Regional map packs
 Separate GitHub Actions workflow builds two downloadable Protomaps v3 MVT extracts: Memphis/Olive Branch at zoom 15 and wider Mid-South at zoom 12. Data is not baked into the APK. The workflow checks bounds, header, archive sections and layer metadata; includes source and SHA-256. No device rendering or GPS tests claimed. Download the map ZIP, extract the .pmtiles file, and link it in Offline Maps. No recurring scheduled download.
+
+
+## 0.6.19 offline position and magnetic compass
+Explicit user-initiated satellite-only location request via Android GPS_PROVIDER; foreground precise/coarse runtime permission, no network or background location permission. Fresh fix only (maximum age 15 s), 60 s timeout, manual stop, no location persistence. WGS84 decimal coordinates, estimated accuracy in feet, optional ellipsoid altitude, map marker and accuracy circle; warns outside linked archive bounds. Magnetic rotation-vector heading with screen orientation remapping, manual start/stop, sensor accuracy indication. Both stop on pause/navigation. Unsupported sensors degrade gracefully. Browser tests inject synthetic fixes/headings, not physical sensor verification. No UTM/MGRS, routing, or offline terrain layer yet. Signed package and actual airplane-mode tests pending.
