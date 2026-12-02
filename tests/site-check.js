@@ -522,6 +522,7 @@ async function browserChecks() {
   await personal.route('http://last-light.reference.local/**', async route => {
     const u = new URL(route.request().url());
     if(u.pathname==='/native/resources.json'){await route.fulfill({json:[{id:'11111111-1111-1111-1111-111111111111',name:'Wouxun KG-935G User Manual.pdf',size:12345,available:true}]});return;}
+    if(u.pathname==='/native/maps.json'){await route.fulfill({json:[]});return;}
     if(u.pathname==='/native/zims.json'){await route.fulfill({json:[{id:'22222222-2222-2222-2222-222222222222',name:'wikipedia_en_medicine_mini_2026-10.zim',title:'WikiMed',size:12345,available:true}]});return;}
     const response = await route.fetch({url:new URL(u.pathname.slice(1)+u.search, BASE_URL).href});
     await route.fulfill({response});
@@ -541,6 +542,11 @@ async function browserChecks() {
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
   await pHome.goto('http://last-light.reference.local/expansion.html');
   await pHome.waitForFunction(()=>!!document.querySelector('#tier1 a[href="/native/kiwix-open/22222222-2222-2222-2222-222222222222"]'));
+  await pHome.goto('http://last-light.reference.local/maps.html');
+  await pHome.waitForFunction(()=>document.querySelector('#map-status').textContent==='No linked map files');
+  if(!(await pHome.locator('#native-map-panel').isVisible()))fail('native-maps','map picker missing');
+  if(await pHome.locator('#btn-locate').isVisible())fail('native-maps','GPS should remain disabled');
+  if(await pHome.locator('#btn-add-region').isVisible())fail('native-maps','live world control should remain disabled');
   await personal.close();
   await browser.close();
 }

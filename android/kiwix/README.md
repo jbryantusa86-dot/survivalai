@@ -157,3 +157,7 @@ Restore the bunker artwork above shortcuts, open by default. Adaptive launcher i
 
 ### Follow-up before device review
 A unified folder scan first links PDFs, then opens the existing ZIM importer only if a ZIM is found. The same explicitly authorized tree grant is reused. Scan limits (500 immediate entries) remain. Expansion items also support an explicit association with a linked ZIM if the archive filename does not match. Update stale US-facing search entries and hide British regional links from Android search. Map viewer still needs a separate US PMTiles implementation; no new map data included. External links open outside the app. No AI changes.
+
+
+## 0.6.18 Native offline map foundation
+Android-specific PMTiles v3 vector map file selection, persistent read-only document grants, header and bounds validation, metadata-only library, availability indicator, map selection persistence, and unlink without deletion. Read bounded byte ranges directly from the selected seekable descriptor (honor asset offset) using a custom PMTiles source; no full map buffering, file copy, internet or location permission. Existing browser/desktop map workflow preserved. Android hides the legacy UK demo, live world and GPS controls. Protomaps-compatible MVT schema only; raster PMTiles, MBTiles, other vector schemas, topographic layers and turn-by-turn routing not implemented. No US map file bundled. CI covers the empty Android map library; physical-device range/render/restart tests pending. PDF, Kiwix and signing unchanged.

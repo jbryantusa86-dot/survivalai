@@ -19,7 +19,7 @@ import java.util.*;
 public final class MainActivity extends Activity {
  private static final String HOST = "last-light.reference.local";
  private static final String HOME = "https://" + HOST + "/index.html";
- private static final int PICK = 21, PICK_RESOURCES = 22, PICK_PDF_FOLDER = 23, PICK_PDF_BATCH = 24, PICK_REFERENCE_FOLDER = 25;
+ private static final int PICK = 21, PICK_RESOURCES = 22, PICK_PDF_FOLDER = 23, PICK_PDF_BATCH = 24, PICK_REFERENCE_FOLDER = 25, PICK_MAPS = 26;
  private final ExecutorService pdfImports=Executors.newSingleThreadExecutor();
  private volatile boolean pdfImportClosed=false;
  private boolean pdfImportBusy=false;
@@ -49,6 +49,118 @@ public final class MainActivity extends Activity {
    }catch(Exception ignored){}
   }
   return json(arr);
+ }
+ private android.content.SharedPreferences maps(){return getSharedPreferences("linked-maps",MODE_PRIVATE);}
+ private JSONObject mapRecord(String id){
+  if(!validId(id))return null;
+  try{return new JSONObject(maps().getString(id,""));}catch(Exception e){return null;}
+ }
+ private long mapLength(android.content.res.AssetFileDescriptor fd)throws IOException{
+  long n=fd.getLength();
+  if(n<127||fd.getStartOffset()<0||fd.getStartOffset()>Long.MAX_VALUE-n)throw new IOException("Map length unavailable; choose a local file");
+  return n;
+ }
+ private JSONObject inspectMap(Uri uri)throws Exception{
+  try(android.content.res.AssetFileDescriptor fd=getContentResolver().openAssetFileDescriptor(uri,"r")){
+   if(fd==null)throw new IOException("Map unavailable");
+   long size=mapLength(fd);
+   try(FileInputStream in=fd.createInputStream()){
+    in.getChannel().position(fd.getStartOffset());
+    byte[] h=new byte[127];int n=0,k;
+    while(n<h.length&&(k=in.read(h,n,h.length-n))>0)n+=k;
+    if(n!=127||!new String(h,0,7,java.nio.charset.StandardCharsets.US_ASCII).equals("PMTiles")||h[7]!=3||h[99]!=1)throw new IOException("Choose a PMTiles v3 vector map (MVT)");
+    java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(h).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    for(int pos=8;pos<=56;pos+=16){long offset=b.getLong(pos),length=b.getLong(pos+8);if(offset<0||length<0||offset>size||length>size-offset)throw new IOException("Invalid map archive bounds");}
+    if(b.getLong(8)<127||b.getLong(16)<=0||b.getLong(8)+b.getLong(16)>16384)throw new IOException("Invalid PMTiles root directory");
+    double west=b.getInt(102)/1e7,south=b.getInt(106)/1e7,east=b.getInt(110)/1e7,north=b.getInt(114)/1e7;
+    int min=h[100]&255,max=h[101]&255,zoom=h[118]&255;
+    if(west< -180||east>180||south< -90||north>90||west>=east||south>=north||min>max||max>24||zoom>24)throw new IOException("Invalid map coordinates or zoom");
+    JSONObject r=new JSONObject();r.put("size",size);r.put("west",west);r.put("south",south);r.put("east",east);r.put("north",north);r.put("minZoom",min);r.put("maxZoom",max);r.put("zoom",zoom);r.put("lat",b.getInt(123)/1e7);r.put("lon",b.getInt(119)/1e7);return r;
+   }
+  }
+ }
+ private WebResourceResponse listMaps(){
+  JSONArray arr=new JSONArray();
+  for(String id:maps().getAll().keySet()){
+   JSONObject r=mapRecord(id);if(r==null)continue;
+   try{
+    JSONObject out=new JSONObject(r.toString());out.remove("uri");out.put("id",id);
+    boolean ready=false;
+    try(android.content.res.AssetFileDescriptor fd=getContentResolver().openAssetFileDescriptor(Uri.parse(r.getString("uri")),"r")){
+     ready=fd!=null&&mapLength(fd)==r.getLong("size");
+    }catch(Exception ignored){}
+    out.put("available",ready);arr.put(out);
+   }catch(Exception ignored){}
+  }
+  return json(arr);
+ }
+ private void notifyMaps(String message){
+  if(web!=null&&!pdfImportClosed)web.evaluateJavascript("window.dispatchEvent(new CustomEvent('ll-native-maps',{detail:"+JSONObject.quote(message)+"}));",null);
+ }
+ private void pickMaps(){
+  if(pdfImportBusy)return;
+  Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+  i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+  try{startActivityForResult(i,PICK_MAPS);}catch(Exception e){notifyMaps("Map picker unavailable");}
+ }
+ private void importMaps(Intent data){
+  if(pdfImportBusy||pdfImportClosed)return;
+  ArrayList<Uri> files=new ArrayList<>();
+  if(data.getClipData()!=null){for(int i=0;i<data.getClipData().getItemCount()&&i<100;i++)files.add(data.getClipData().getItemAt(i).getUri());}
+  else if(data.getData()!=null)files.add(data.getData());
+  if(files.isEmpty()){notifyMaps("No maps selected");return;}
+  pdfImportBusy=true;notifyMaps("Checking map archives…");
+  pdfImports.execute(()->{
+   int linked=0,failed=0;String reason="";
+   for(Uri uri:files){
+    if(pdfImportClosed)break;
+    try{
+     if(!"content".equals(uri.getScheme()))throw new IOException("Select a local file");
+     String name="";try(Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst())name=c.getString(0);}
+     if(name==null||!name.toLowerCase(Locale.ROOT).endsWith(".pmtiles"))throw new IOException("Only .pmtiles files are supported");
+     JSONObject r=inspectMap(uri);String id=null;
+     for(String key:maps().getAll().keySet()){JSONObject prev=mapRecord(key);if(prev!=null&&documentIdentity(uri).equals(documentIdentity(Uri.parse(prev.optString("uri"))))){id=key;break;}}
+     getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+     r.put("name",name);r.put("uri",uri.toString());
+     if(id==null)id=UUID.randomUUID().toString();
+     if(!maps().edit().putString(id,r.toString()).commit())throw new IOException("Could not save map link");
+     linked++;
+    }catch(Exception e){failed++;reason=e.getMessage()==null?"Map unavailable":e.getMessage();}
+   }
+   final String msg=linked+" map(s) linked · "+failed+" failed"+(reason.isEmpty()?"":" · "+reason);
+   runOnUiThread(()->{pdfImportBusy=false;notifyMaps(msg);});
+  });
+ }
+ private void unlinkMap(String id){
+  JSONObject r=mapRecord(id);if(r==null)return;
+  // Do not delete the original or release a grant potentially shared by another library.
+  if(maps().edit().remove(id).commit())notifyMaps("Map unlinked; original file unchanged");
+ }
+ private WebResourceResponse mapBytes(WebResourceRequest request,String id){
+  JSONObject r=mapRecord(id);if(r==null)return error(404,"Map not linked");
+  String range=null;for(Map.Entry<String,String> e:request.getRequestHeaders().entrySet())if("Range".equalsIgnoreCase(e.getKey()))range=e.getValue();
+  if(range==null)return error(416,"Byte range required");
+  android.content.res.AssetFileDescriptor fd=null;FileInputStream in=null;
+  try{
+   java.util.regex.Matcher m=java.util.regex.Pattern.compile("bytes=([0-9]+)-([0-9]+)").matcher(range);
+   if(!m.matches())return error(416,"Invalid byte range");
+   long start=Long.parseLong(m.group(1)),end=Long.parseLong(m.group(2));
+   fd=getContentResolver().openAssetFileDescriptor(Uri.parse(r.getString("uri")),"r");
+   if(fd==null)return error(404,"Original map unavailable");
+   long size=mapLength(fd);
+   if(size!=r.getLong("size")){fd.close();return error(409,"Map changed; relink it");}
+   end=Math.min(end,size-1);
+   if(start>=size||end<start||end-start>=8388608){fd.close();return error(416,"Range outside map or too large");}
+   in=fd.createInputStream();in.getChannel().position(fd.getStartOffset()+start);fd=null;
+   final long count=end-start+1;
+   InputStream bounded=new FilterInputStream(in){
+    long remaining=count;
+    @Override public int read()throws IOException{if(remaining==0)return -1;int b=super.read();if(b>=0)remaining--;return b;}
+    @Override public int read(byte[] b,int off,int len)throws IOException{if(len==0)return 0;if(remaining==0)return -1;int n=super.read(b,off,(int)Math.min(remaining,len));if(n>0)remaining-=n;return n;}
+   };
+   Map<String,String> headers=new HashMap<>();headers.put("Cache-Control","no-store");headers.put("Accept-Ranges","bytes");headers.put("Content-Range","bytes "+start+"-"+end+"/"+size);headers.put("Content-Length",Long.toString(count));headers.put("X-Content-Type-Options","nosniff");
+   return new WebResourceResponse("application/octet-stream",null,206,"Partial Content",headers,bounded);
+  }catch(Exception e){try{if(in!=null)in.close();else if(fd!=null)fd.close();}catch(IOException ignored){}return error(404,"Map unavailable; relink local file");}
  }
  private boolean isLocal(Uri u) {
   return u != null && "https".equals(u.getScheme()) && HOST.equals(u.getHost())
@@ -291,6 +403,8 @@ public final class MainActivity extends Activity {
   for(String part:p.split("/"))if(part.equals("..")||part.equals("."))return error(400,"Invalid path");
   if(p.equals("/native/resources.json"))return listResources();
   if(p.equals("/native/zims.json"))return listZims();
+  if(p.equals("/native/maps.json"))return listMaps();
+  if(p.startsWith("/native/map-bytes/"))return mapBytes(request,p.substring("/native/map-bytes/".length()));
   if(p.startsWith("/native/pdf/"))return resourceFile(request,p.substring("/native/pdf/".length()));
   p=p.substring(1);
   if(p.isEmpty()||p.endsWith("/"))p+="index.html";
@@ -328,6 +442,8 @@ public final class MainActivity extends Activity {
       if(validId(id))startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("open-id",id));return true;
      }
      if(req.isForMainFrame()&&"/native/scan-zim-folder".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("scan-folder",true));return true;}
+     if(req.isForMainFrame()&&"/native/add-maps".equals(path)){pickMaps();return true;}
+     if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/unlink-map/")){unlinkMap(path.substring("/native/unlink-map/".length()));return true;}
      if(req.isForMainFrame()&&"/native/add-pdfs".equals(path)){if(!pdfImportBusy)pickResources(false);return true;}
      if(req.isForMainFrame()&&"/native/add-pdf-batch".equals(path)){if(!pdfImportBusy)pickResources(true);return true;}
      if(req.isForMainFrame()&&"/native/scan-pdf-folder".equals(path)){pickPdfFolder(false);return true;}
@@ -365,6 +481,7 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
+  if(request==PICK_MAPS){if(result==RESULT_OK&&data!=null)importMaps(data);else notifyMaps("No maps selected");return;}
   if(request==PICK_PDF_FOLDER||request==PICK_PDF_BATCH||request==PICK_REFERENCE_FOLDER){
    if(result==RESULT_OK&&data!=null)importPdfSelection(data,request!=PICK_PDF_BATCH,request==PICK_REFERENCE_FOLDER);else notifyResources("No files selected.");
    return;
