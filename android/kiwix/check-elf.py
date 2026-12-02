@@ -8,7 +8,7 @@ import sys
 tool, directory = sys.argv[1:]
 paths = sorted(pathlib.Path(directory).glob("*.so"))
 names = {p.name for p in paths}
-expected = {"liblastlight_zim.so", "libzim.so", "libc++_shared.so"}
+expected = {"liblastlight_zim.so", "libzim.so", "libc++_shared.so", "liblastlight_llama.so"}
 assert names == expected, names
 system = {"libc.so", "libm.so", "libdl.so", "liblog.so", "libz.so",
           "libandroid.so", "libatomic.so"}

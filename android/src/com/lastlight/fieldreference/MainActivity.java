@@ -24,6 +24,9 @@ public final class MainActivity extends Activity {
  private volatile boolean pdfImportClosed=false;
  private boolean pdfImportBusy=false;
  private WebView web;
+ private LocalBunker localBunker;
+ private static final int PICK_BUNKER_MODEL=30;
+ private void pickBunkerModel(){if(localBunker==null||localBunker.busy()){Toast.makeText(this,"Stop the current answer first",Toast.LENGTH_SHORT).show();return;}Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);try{startActivityForResult(i,PICK_BUNKER_MODEL);}catch(Exception e){Toast.makeText(this,"Model picker unavailable",Toast.LENGTH_SHORT).show();}}
  private boolean readerFullscreen=false;
  private static final int GPS_PERMISSION=27;
  private byte[] waypointExport;
@@ -594,8 +597,9 @@ public final class MainActivity extends Activity {
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setMediaPlaybackRequiresUserGesture(true);
   web.addJavascriptInterface(new NativePdf(),"LastLightPdf");
+  localBunker=new LocalBunker(this);web.addJavascriptInterface(localBunker,"LastLightAI");
   web.setWebViewClient(new WebViewClient(){
-   @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon){stopGps();stopCompass();super.onPageStarted(view,url,favicon);}
+   @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon){stopGps();stopCompass();if(localBunker!=null)localBunker.cancel();super.onPageStarted(view,url,favicon);}
    @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req){return asset(req);}
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){
     if(isLocal(req.getUrl())){
@@ -603,6 +607,7 @@ public final class MainActivity extends Activity {
      if(req.isForMainFrame()&&"/native/reader-fullscreen/on".equals(path)){readerFullscreen(true);return true;}
      if(req.isForMainFrame()&&"/native/reader-fullscreen/off".equals(path)){readerFullscreen(false);return true;}
      if(req.isForMainFrame()&&readerFullscreen)readerFullscreen(false);
+     if(req.isForMainFrame()&&"/native/select-ai-model".equals(path)){if(req.hasGesture())pickBunkerModel();return true;}
      if(req.isForMainFrame()&&"/native/kiwix-library".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class));return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/kiwix-open/")){
       String id=path.substring("/native/kiwix-open/".length());
@@ -658,6 +663,7 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
+  if(request==PICK_BUNKER_MODEL){if(result==RESULT_OK&&data!=null&&data.getData()!=null){try{localBunker.select(data.getData());Toast.makeText(this,"Model linked",Toast.LENGTH_SHORT).show();}catch(Exception e){Toast.makeText(this,String.valueOf(e.getMessage()),Toast.LENGTH_LONG).show();}}if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('ll-ai-model'))",null);return;}
   if(request==SAVE_WAYPOINTS){finishWaypointExport(result,data);return;}
   if(request==PICK_MAP_FOLDER){if(result==RESULT_OK&&data!=null&&data.getData()!=null){try{LibraryFolders.remember(this,LibraryFolders.MAP,data.getData());importMaps(null,data.getData());}catch(Exception e){notifyMaps("Cannot save map folder access");}}return;}
   if(request==PICK_MAPS){if(result==RESULT_OK&&data!=null)importMaps(data);else notifyMaps("No maps selected");return;}
@@ -688,5 +694,5 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onSaveInstanceState(Bundle state){if(web!=null)web.saveState(state);super.onSaveInstanceState(state);}
  @Override public void onBackPressed(){if(readerFullscreen){readerFullscreen(false);if(web!=null)web.evaluateJavascript("document.getElementById('exit-full')?.click()",null);return;}if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
- @Override protected void onDestroy(){stopGps();stopCompass();pdfImportClosed=true;pdfImports.shutdown();if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){web.removeJavascriptInterface("LastLightPdf");web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onDestroy(){if(localBunker!=null)localBunker.close();if(web!=null)web.removeJavascriptInterface("LastLightAI");stopGps();stopCompass();pdfImportClosed=true;pdfImports.shutdown();if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){web.removeJavascriptInterface("LastLightPdf");web.destroy();web=null;}super.onDestroy();}
 }

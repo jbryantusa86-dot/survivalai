@@ -2046,8 +2046,7 @@
       document.getElementById('native-resources-panel').hidden=false;
       document.getElementById('native-original-panel').hidden=false;
       renderOriginalCollection();
-      const ragLoad=document.getElementById('rag-load-btn');if(ragLoad){ragLoad.disabled=true;ragLoad.title='AI indexing is not included in this Android preview';}
-      const ragStatus=document.getElementById('rag-status-text');if(ragStatus)ragStatus.textContent='AI indexing is not included in this Android preview';
+      const ragStatus=document.getElementById('rag-status-text');if(ragStatus)ragStatus.textContent='Original reference index loads automatically; personal PDFs and ZIMs are not yet included in AI search.';
       document.getElementById('native-browse').onclick=()=>{location.href='/native/add-pdfs';};
       window.addEventListener('ll-native-selected',event=>{
         const item=event.detail;if(!item||!item.id)return;

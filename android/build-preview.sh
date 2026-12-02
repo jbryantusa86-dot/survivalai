@@ -7,14 +7,15 @@ BT="$SDK/build-tools/34.0.0"
 PLATFORM="$SDK/platforms/android-34/android.jar"
 test -f "$PLATFORM"
 mkdir -p android-build/assets/site android-build/res/drawable android-build/classes android-build/dex dist
-# Only the site runtime; omit the optional AI index, PDFs and maps not present in git.
+# Include the creator's original reference index; PDFs and maps remain separate.
 cp ./*.html manifest.json LICENSE LICENSE-CODE android-build/assets/site/
 cp -R assets sections maps pdfs android-build/assets/site/
 if [[ -n "${LL_NATIVE_LIBS:-}" ]]; then
   cp android/kiwix/NOTICE.md android-build/assets/site/KIWIX-NOTICE.md
 fi
 mkdir -p android-build/assets/site/search
-cp search/search-index.json android-build/assets/site/search/
+cp search/search-index.json search/pdf-chunks.json android-build/assets/site/search/
+cp "${LL_LLAMA_LICENSE:?Missing llama.cpp license}" android-build/assets/site/LLAMA-LICENSE.txt
 find android-build/assets/site -name '*.py' -delete
 # Adaptive icon: full-bleed dark background and white lightning bolt.
 cat > android-build/res/drawable/last_light_background.xml <<'EOF'
@@ -47,7 +48,7 @@ with zipfile.ZipFile('android-build/unsigned.apk','a') as z:
     native=os.environ.get('LL_NATIVE_LIBS')
     if native:
         libs=sorted(pathlib.Path(native).glob('*.so'))
-        assert {p.name for p in libs}=={'liblastlight_zim.so','libzim.so','libc++_shared.so'},'Unexpected native library set'
+        assert {p.name for p in libs}=={'liblastlight_zim.so','libzim.so','libc++_shared.so','liblastlight_llama.so'},'Unexpected native library set'
         for p in libs:
             z.write(p,'lib/arm64-v8a/'+p.name,compress_type=zipfile.ZIP_DEFLATED)
     else:
@@ -95,8 +96,8 @@ python3 - <<'PY'
 from zipfile import ZipFile
 with ZipFile('dist/Last-Light-Preview.apk') as z:
     required=['classes.dex','assets/site/index.html','assets/site/pdfs/reader.html','assets/site/assets/js/pdf-reader.mjs','assets/site/assets/js/pdf-library.mjs','assets/site/assets/vendor/pdfjs/pdf.mjs','assets/site/assets/vendor/pdfjs/pdf.worker.mjs','assets/site/search/search-index.json']
-    required += ['lib/arm64-v8a/'+name for name in ('liblastlight_zim.so','libzim.so','libc++_shared.so')]
-    required += ['assets/site/KIWIX-NOTICE.md']
+    required += ['lib/arm64-v8a/'+name for name in ('liblastlight_zim.so','libzim.so','libc++_shared.so','liblastlight_llama.so')]
+    required += ['assets/site/KIWIX-NOTICE.md','assets/site/LLAMA-LICENSE.txt','assets/site/search/pdf-chunks.json']
     assert all(name in z.namelist() for name in required), 'APK is missing required assets'
 print('APK asset checks passed')
 PY

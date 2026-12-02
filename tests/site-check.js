@@ -566,6 +566,7 @@ async function browserChecks() {
     const response = await route.fetch({url:new URL(u.pathname.slice(1)+u.search, BASE_URL).href});
     await route.fulfill({response});
   });
+  await personal.addInitScript(()=>{window.LastLightAI={status:()=>JSON.stringify({available:true,model:'',state:'idle'}),start:()=>false,cancel:()=>{}};});
   const pHome = await personal.newPage();
   await pHome.goto('http://last-light.reference.local/index.html');
   if (!(await pHome.locator('#personal-home').isVisible())) fail('personal-home','Android shortcuts are hidden');
@@ -577,6 +578,13 @@ async function browserChecks() {
   await pHome.locator('#personal-search').click();
   if (!(await pHome.locator('.palette').isVisible())) fail('personal-home','search shortcut did not open search');
   if (await pHome.evaluate(() => document.documentElement.scrollWidth) > 392) fail('personal-home','horizontal overflow');
+  await pHome.goto('http://last-light.reference.local/index.html');
+  await pHome.locator('#aria-toggle').click();
+  await pHome.waitForFunction(()=>document.querySelector('.aria-status-label')?.textContent.includes('Offline reference search'));
+  await pHome.locator('#aria-input').fill('purify drinking water');
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Reference excerpts'),{},{timeout:60000});
+  if(await pHome.locator('#aria-messages .aria-citation-badge').count()<1)fail('offline-bunker','original citations missing');
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
   await pHome.goto('http://last-light.reference.local/expansion.html');

@@ -115,6 +115,23 @@ jobs:
           mkdir -p "$RUNNER_TEMP/last-light-java"
           javac -source 8 -target 8 -classpath "$ANDROID_HOME/platforms/android-34/android.jar" -d "$RUNNER_TEMP/last-light-java" $(find android/src -name '*.java')
           echo "Java and JNI compilation passed."
+      - name: Compile embedded llama.cpp for ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          REV=171527522610996f5f0acf12334e185156ca8f44
+          SRC="$RUNNER_TEMP/llama.cpp"
+          git init "$SRC"
+          git -C "$SRC" remote add origin https://github.com/ggml-org/llama.cpp.git
+          git -C "$SRC" fetch --depth 1 origin "$REV"
+          git -C "$SRC" checkout --detach FETCH_HEAD
+          test "$(git -C "$SRC" rev-parse HEAD)" = "$REV"
+          cmake -S android/llama -B "$RUNNER_TEMP/last-light-llama" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_HOME/ndk/$RUNTIME_NDK/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_shared \
+            -DCMAKE_BUILD_TYPE=Release -DLLAMA_SOURCE="$SRC"
+          cmake --build "$RUNNER_TEMP/last-light-llama" --target lastlight_llama --parallel 2
+          echo "LL_LLAMA_LICENSE=$SRC/LICENSE" >> "$GITHUB_ENV"
       - name: Stage native libraries and validate 16 KiB ELF alignment
         shell: bash
         run: |
@@ -124,11 +141,12 @@ jobs:
           LIBS="$RUNNER_TEMP/last-light-native-libs"
           mkdir -p "$LIBS"
           cp "$RUNNER_TEMP/last-light-kiwix-probe/liblastlight_zim.so" "$LIBS/"
+          cp "$RUNNER_TEMP/last-light-llama/liblastlight_llama.so" "$LIBS/"
           LIB="$(find "$RUNNER_TEMP/last-light-kiwix/BUILD_android_arm64/INSTALL" -name libzim.so -print -quit)"
           test -f "$LIB"
           cp -L "$LIB" "$LIBS/libzim.so"
           cp "$TOOL/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" "$LIBS/"
-          "$TOOL/bin/llvm-strip" --strip-unneeded "$LIBS/liblastlight_zim.so" "$LIBS/libzim.so"
+          "$TOOL/bin/llvm-strip" --strip-unneeded "$LIBS/liblastlight_zim.so" "$LIBS/libzim.so" "$LIBS/liblastlight_llama.so"
           python3 android/kiwix/check-elf.py "$TOOL/bin/llvm-readelf" "$LIBS"
           echo "LL_NATIVE_LIBS=$LIBS" >> "$GITHUB_ENV"
       - name: Prepare exact matching source archive
@@ -140,6 +158,9 @@ jobs:
           mkdir -p "$OUT/project" "$OUT/dependencies" "$OUT/toolchain"
           git archive HEAD | tar -x -C "$OUT/project"
           git -C "$RUNNER_TEMP/kiwix-build" archive HEAD | tar -x -C "$OUT/toolchain"
+          mkdir -p "$OUT/dependencies/llama.cpp"
+          git -C "$RUNNER_TEMP/llama.cpp" archive HEAD | tar -x -C "$OUT/dependencies/llama.cpp"
+          git -C "$RUNNER_TEMP/llama.cpp" rev-parse HEAD > "$OUT/llama-commit.txt"
           for d in lzma-5.2.6 zstd-1.5.7 icu4c-73.2 zlib-1.3.1 uuid-1.47.3 xapian-core-1.4.26 libzim_release; do
             test -d "$SRC/$d"
             cp -aL "$SRC/$d" "$OUT/dependencies/"

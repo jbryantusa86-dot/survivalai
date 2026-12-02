@@ -1,0 +1,80 @@
+#include <jni.h>
+#include "llama.h"
+#include <algorithm>
+#include <atomic>
+#include <cstdio>
+#include <memory>
+#include <mutex>
+#include <stdexcept>
+#include <string>
+#include <vector>
+#include <unistd.h>
+namespace {
+struct Engine {
+    llama_model *model=nullptr;
+    llama_context *ctx=nullptr;
+    FILE *file=nullptr;
+    std::atomic<bool> cancelled{false};
+    void clear(){if(ctx)llama_free(ctx);ctx=nullptr;if(model)llama_model_free(model);model=nullptr;if(file)fclose(file);file=nullptr;}
+    ~Engine(){clear();}
+};
+std::once_flag backend;
+void fail(JNIEnv *e,const char *msg){if(!e->ExceptionCheck())e->ThrowNew(e->FindClass("java/io/IOException"),msg);}
+Engine &engine(jlong h){if(!h)throw std::runtime_error("Model runtime unavailable");return *reinterpret_cast<Engine*>(h);}
+std::string bytes(JNIEnv *e,jbyteArray a){std::string s(e->GetArrayLength(a),'\0');e->GetByteArrayRegion(a,0,s.size(),reinterpret_cast<jbyte*>(s.data()));return s;}
+bool abort_eval(void *p){return static_cast<Engine*>(p)->cancelled.load();}
+bool progress(float,void *p){return !abort_eval(p);}
+}
+extern "C" JNIEXPORT jlong JNICALL Java_com_lastlight_fieldreference_LocalBunker_createEngine(JNIEnv *e,jclass){
+    try{std::call_once(backend,[]{llama_backend_init();});return reinterpret_cast<jlong>(new Engine());}catch(const std::exception &x){fail(e,x.what());return 0;}
+}
+extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_freeEngine(JNIEnv *,jclass,jlong h){delete reinterpret_cast<Engine*>(h);}
+extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_prepare(JNIEnv *,jclass,jlong h){if(h)reinterpret_cast<Engine*>(h)->cancelled=false;}
+extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_stop(JNIEnv *,jclass,jlong h){if(h)reinterpret_cast<Engine*>(h)->cancelled=true;}
+extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_loadModel(JNIEnv *e,jclass,jlong h,jint fd,jint threads){
+    try{
+        auto &s=engine(h);s.clear();if(s.cancelled)throw std::runtime_error("Stopped");
+        int owned=dup(fd);if(owned<0)throw std::runtime_error("Cannot duplicate model descriptor");
+        s.file=fdopen(owned,"rb");if(!s.file){close(owned);throw std::runtime_error("Cannot open model");}
+        auto p=llama_model_default_params();p.n_gpu_layers=0;p.load_mode=LLAMA_LOAD_MODE_MMAP;p.progress_callback=progress;p.progress_callback_user_data=&s;
+        s.model=llama_model_load_from_file_ptr(s.file,p);
+        if(!s.model||s.cancelled||llama_model_has_encoder(s.model))throw std::runtime_error("Choose a compatible decoder-only GGUF instruction model");
+        auto cp=llama_context_default_params();cp.n_ctx=4096;cp.n_batch=128;cp.n_ubatch=128;cp.n_threads=threads;cp.n_threads_batch=threads;cp.abort_callback=abort_eval;cp.abort_callback_data=&s;
+        s.ctx=llama_init_from_model(s.model,cp);if(!s.ctx||s.cancelled)throw std::runtime_error("Cannot create model context");
+    }catch(const std::exception &x){if(h)reinterpret_cast<Engine*>(h)->clear();fail(e,x.what());}
+}
+extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_answer(JNIEnv *e,jobject self,jlong h,jbyteArray jsys,jbyteArray juser){
+    try{
+        auto &s=engine(h);if(!s.model||!s.ctx)throw std::runtime_error("Model not loaded");
+        auto sys=bytes(e,jsys),user=bytes(e,juser);
+        const char *tmpl=llama_model_chat_template(s.model,nullptr);
+        if(!tmpl)throw std::runtime_error("Choose an instruction model with a chat template");
+        llama_chat_message msgs[]={{"system",sys.c_str()},{"user",user.c_str()}};
+        std::vector<char> formatted(sys.size()+user.size()+4096);
+        int n=llama_chat_apply_template(tmpl,msgs,2,true,formatted.data(),formatted.size());
+        if(n<0)throw std::runtime_error("Unsupported chat template");
+        if(static_cast<size_t>(n)>=formatted.size()){formatted.resize(n+1);n=llama_chat_apply_template(tmpl,msgs,2,true,formatted.data(),formatted.size());}
+        if(n<=0||static_cast<size_t>(n)>=formatted.size())throw std::runtime_error("Cannot format prompt");
+        auto vocab=llama_model_get_vocab(s.model);
+        int count=llama_tokenize(vocab,formatted.data(),n,nullptr,0,true,true);
+        if(count>=0||-count>static_cast<int>(llama_n_ctx(s.ctx))-384)throw std::runtime_error("Question and reference context exceed model capacity; try a shorter question");
+        std::vector<llama_token> tokens(-count);
+        count=llama_tokenize(vocab,formatted.data(),n,tokens.data(),tokens.size(),true,true);
+        if(count<=0)throw std::runtime_error("Cannot tokenize prompt");
+        tokens.resize(count);llama_memory_clear(llama_get_memory(s.ctx),false);
+        for(size_t pos=0;pos<tokens.size()&&!s.cancelled;pos+=128){
+            int batch=static_cast<int>(std::min<size_t>(128,tokens.size()-pos));
+            if(llama_decode(s.ctx,llama_batch_get_one(tokens.data()+pos,batch))!=0){if(s.cancelled)return;throw std::runtime_error("Model could not process prompt");}
+        }
+        std::unique_ptr<llama_sampler,decltype(&llama_sampler_free)> sampler(llama_sampler_init_greedy(),llama_sampler_free);
+        if(!sampler)throw std::runtime_error("Cannot initialize sampler");
+        jmethodID append=e->GetMethodID(e->GetObjectClass(self),"appendPiece","([B)V");if(!append)return;
+        for(int i=0;i<384&&!s.cancelled;i++){
+            llama_token t=llama_sampler_sample(sampler.get(),s.ctx,-1);if(llama_vocab_is_eog(vocab,t))break;
+            std::vector<char> piece(256);int len=llama_token_to_piece(vocab,t,piece.data(),piece.size(),0,false);
+            if(len<0){piece.resize(-len);len=llama_token_to_piece(vocab,t,piece.data(),piece.size(),0,false);}
+            if(len>0){jbyteArray a=e->NewByteArray(len);if(!a)return;e->SetByteArrayRegion(a,0,len,reinterpret_cast<const jbyte*>(piece.data()));e->CallVoidMethod(self,append,a);e->DeleteLocalRef(a);if(e->ExceptionCheck())return;}
+            if(i<383&&llama_decode(s.ctx,llama_batch_get_one(&t,1))!=0){if(s.cancelled)return;throw std::runtime_error("Model generation stopped unexpectedly");}
+        }
+    }catch(const std::exception &x){fail(e,x.what());}
+}

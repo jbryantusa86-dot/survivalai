@@ -1,0 +1,85 @@
+package com.lastlight.fieldreference;
+
+import android.app.ActivityManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+import android.provider.OpenableColumns;
+import android.webkit.JavascriptInterface;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONObject;
+
+/** One serialized on-device model context, no networking or file copying. */
+public final class LocalBunker {
+    private static final boolean AVAILABLE;
+    static {boolean ok=false;try{System.loadLibrary("lastlight_llama");ok=true;}catch(UnsatisfiedLinkError ignored){}AVAILABLE=ok;}
+    private static native long createEngine();
+    private static native void freeEngine(long h);
+    private static native void prepare(long h);
+    private static native void stop(long h);
+    private static native void loadModel(long h,int fd,int threads)throws IOException;
+    private native void answer(long h,byte[] system,byte[] user)throws IOException;
+    private final Context context;
+    private final SharedPreferences prefs;
+    private final ExecutorService serial=Executors.newSingleThreadExecutor();
+    private final ByteArrayOutputStream output=new ByteArrayOutputStream();
+    private long handle;
+    private String loaded="",phase="idle",error="";
+    private boolean closed=false,stopped=false;
+    LocalBunker(Context c){context=c.getApplicationContext();prefs=context.getSharedPreferences("bunker-model-v1",Context.MODE_PRIVATE);}
+    synchronized boolean busy(){return phase.equals("loading")||phase.equals("generating");}
+    synchronized void select(Uri u)throws IOException{
+        if(closed||busy())throw new IOException("Stop the current answer first");
+        if(u==null||!"content".equals(u.getScheme()))throw new IOException("Choose a local GGUF model");
+        String name="";
+        try(Cursor c=context.getContentResolver().query(u,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst())name=c.getString(0);}
+        if(name==null||!name.toLowerCase(java.util.Locale.ROOT).endsWith(".gguf"))throw new IOException("Choose a .gguf instruction model");
+        try(ParcelFileDescriptor fd=context.getContentResolver().openFileDescriptor(u,"r")){
+            if(fd==null||fd.getStatSize()<=0||fd.getStatSize()>3L*1024*1024*1024)throw new IOException("Select a local GGUF model no larger than 3 GiB");
+        }
+        context.getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if(!prefs.edit().putString("uri",u.toString()).putString("name",name).commit())throw new IOException("Could not save model link");
+        phase="idle";error="";output.reset();
+    }
+    @JavascriptInterface public synchronized String status(){
+        try{return new JSONObject().put("available",AVAILABLE).put("model",prefs.getString("name","")).put("state",phase).put("error",error).put("text",new String(output.toByteArray(),StandardCharsets.UTF_8)).toString();}
+        catch(Exception e){return "{}";}
+    }
+    @JavascriptInterface public synchronized boolean start(String system,String question){
+        if(closed||busy()||!AVAILABLE||system==null||question==null||system.length()>22000||question.length()>6000)return false;
+        final String uri=prefs.getString("uri","");
+        if(uri.isEmpty())return false;
+        try{if(handle==0)handle=createEngine();if(handle==0)throw new IOException("Cannot initialize model runtime");prepare(handle);}
+        catch(Exception e){phase="error";error="Cannot initialize model runtime";return false;}
+        final long h=handle;stopped=false;output.reset();error="";phase="loading";
+        serial.execute(()->{
+            try{
+                if(!uri.equals(loaded)){
+                    loaded="";
+                    try(ParcelFileDescriptor fd=context.getContentResolver().openFileDescriptor(Uri.parse(uri),"r")){
+                        if(fd==null||fd.getStatSize()<=0||fd.getStatSize()>3L*1024*1024*1024)throw new IOException("Model file unavailable; choose it again");
+                        ActivityManager am=(ActivityManager)context.getSystemService(Context.ACTIVITY_SERVICE);
+                        ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();
+                        if(am!=null){am.getMemoryInfo(info);if(info.lowMemory||info.availMem<fd.getStatSize()+512L*1024*1024)throw new IOException("Not enough available memory; try a smaller model");}
+                        loadModel(h,fd.getFd(),Math.max(1,Math.min(4,Runtime.getRuntime().availableProcessors())));
+                        loaded=uri;
+                    }
+                }
+                synchronized(this){if(stopped||closed){phase="stopped";return;}phase="generating";}
+                answer(h,system.getBytes(StandardCharsets.UTF_8),question.getBytes(StandardCharsets.UTF_8));
+                synchronized(this){phase=stopped?"stopped":"ready";}
+            }catch(Exception e){synchronized(this){phase=stopped?"stopped":"error";error=stopped?"":String.valueOf(e.getMessage());}}
+        });
+        return true;
+    }
+    private synchronized void appendPiece(byte[] bytes){if(!closed&&!stopped&&output.size()+bytes.length<=131072)output.write(bytes,0,bytes.length);}
+    @JavascriptInterface public synchronized void cancel(){if(busy()){stopped=true;if(handle!=0)stop(handle);}}
+    synchronized void close(){if(closed)return;cancel();closed=true;final long h=handle;serial.execute(()->{if(h!=0)freeEngine(h);});serial.shutdown();}
+}

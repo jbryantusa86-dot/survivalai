@@ -89,10 +89,13 @@ const Librarian = (() => {
   let pdfChunks  = null;
   let pdfLoaded  = false;
   let pdfLoading = false;
+  let pdfPromise = null;
 
-  async function loadPdfChunks(onProgress) {
-    if (pdfLoaded || pdfLoading) return pdfLoaded;
+  function loadPdfChunks(onProgress) {
+    if (pdfLoaded) return Promise.resolve(true);
+    if (pdfPromise) return pdfPromise;
     pdfLoading = true;
+    pdfPromise = (async()=>{
     try {
       onProgress?.('Fetching PDF index...');
       const inSub = window.location.pathname.match(/\/(sections|pdfs)\//);
@@ -110,6 +113,8 @@ const Librarian = (() => {
     }
     pdfLoading = false;
     return pdfLoaded;
+    })().finally(()=>{pdfPromise=null;});
+    return pdfPromise;
   }
 
   function tokenise(text) {
@@ -251,7 +256,9 @@ const Librarian = (() => {
 
   // BM25 ranking over the chunk corpus — with weighted query expansion and
   // domain-aware source routing (see expandQuery / sourceMultipliers above)
+  let lastSearch=null;
   function searchChunks(query, topK = 4) {
+    if(lastSearch&&lastSearch.query===query&&lastSearch.topK===topK)return lastSearch.results;
     if (!pdfLoaded || !pdfChunks.length) return [];
     if (!_idf) buildStats();
     const qTerms = expandQuery(query);
@@ -276,11 +283,12 @@ const Librarian = (() => {
       return { i, score };
     });
 
-    return scored
+    const results = scored
       .filter(s => s.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, topK)
       .map(s => pdfChunks[s.i]);
+    lastSearch={query,topK,results};return results;
   }
 
   // Returns formatted context string for injection into Bunker Bot system prompt
