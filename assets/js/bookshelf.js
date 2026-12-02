@@ -142,7 +142,8 @@
       var link = el('a', 'shelf-btn' + (a.primary ? ' shelf-btn-primary' : ''), a.text);
       link.href = a.href;
       if (a.download) link.setAttribute('download', '');
-      if (/^https?:/.test(a.href)) { link.target = '_blank'; link.rel = 'noopener'; }
+      if (typeof a.onClick === 'function') link.addEventListener('click', a.onClick);
+      if (/^https?:/.test(a.href) && location.hostname !== 'last-light.reference.local') { link.target = '_blank'; link.rel = 'noopener'; }
       else if (!a.download && !a.sameWindow) link.target = '_blank';
       foot.appendChild(link);
     });

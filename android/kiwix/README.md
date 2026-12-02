@@ -149,3 +149,8 @@ Update US emergency planning, family and bag guidance, fire and shelter, RV, urb
 ## 0.6.16 personal Android home
 
 Add native-host-only compact home with eight high-priority reference shortcuts, up to three recent pages from the existing local history, and collapsed original artwork, full guide, readiness and tools groups. Keep all original assets/IDs and make hash links expand enclosing groups. Add direct sidebar library access; preserve the Bunker Bot header and existing setup page until offline AI work. Web homepage and native reader/permissions/signing unchanged. Add simulated Android-host Playwright coverage; CI and device verification pending.
+
+
+## 0.6.17 personal artwork, launcher and shelves
+
+Restore the bunker artwork above shortcuts, open by default. Adaptive launcher icon uses a full dark background and white bolt; package ID and signing unchanged. Personal curated shelf replaces less relevant suggestions with US and regional resources, specific radios and mesh manuals, and hunting references. Local PDF matching requires a unique normalized filename/title or an explicit user-selected association; original 33-title shelf unchanged. Native ZIM catalogue exposes only linked metadata and availability; expansion shelf opens matching archives via existing reader and offers folder scan. PDF and ZIM folder scans remain separate, require user authorization, and do not copy files. Public web links hand off user-selected HTTP(S) URLs to the system browser, with no Internet permission added. Hide legacy UK regional navigation from the personal menu and revise expansion map sources. Existing archived pages, file links and AI untouched. CI and physical device validation pending.

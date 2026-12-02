@@ -16,7 +16,26 @@ fi
 mkdir -p android-build/assets/site/search
 cp search/search-index.json android-build/assets/site/search/
 find android-build/assets/site -name '*.py' -delete
-cp assets/icons/icon-192.png android-build/res/drawable/last_light_icon.png
+# Adaptive icon: full-bleed dark background and white lightning bolt.
+cat > android-build/res/drawable/last_light_background.xml <<'EOF'
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#101815" android:pathData="M0,0H108V108H0Z"/>
+</vector>
+EOF
+cat > android-build/res/drawable/last_light_foreground.xml <<'EOF'
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:pivotX="12" android:pivotY="12" android:scaleX="0.68" android:scaleY="0.68">
+        <path android:fillColor="#FFFFFF" android:strokeColor="#FFFFFF" android:strokeWidth="0.65" android:strokeLineJoin="round" android:pathData="M13,2L4,14H11L10,22L19,10H12Z"/>
+    </group>
+</vector>
+EOF
+mkdir -p android-build/res/mipmap-anydpi-v26
+cat > android-build/res/mipmap-anydpi-v26/last_light_icon.xml <<'EOF'
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/last_light_background"/>
+    <foreground android:drawable="@drawable/last_light_foreground"/>
+</adaptive-icon>
+EOF
 javac -source 8 -target 8 -classpath "$PLATFORM" -d android-build/classes $(find android/src -name '*.java')
 "$BT/d8" --min-api 26 --lib "$PLATFORM" --output android-build/dex $(find android-build/classes -name '*.class')
 "$BT/aapt2" compile --dir android-build/res -o android-build/resources.zip

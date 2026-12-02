@@ -259,6 +259,7 @@
   }
 
   function personalizeAndroid() {
+    document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(a&&/^https?:/i.test(a.getAttribute('href')||''))a.target='_self';},true);
     document.querySelectorAll('a[href="download.html"],a[href="download.html#support"],a[href="../download.html"],a[href="../download.html#support"]').forEach(a => { a.hidden = true; a.style.display = 'none'; });
     const stat = document.querySelector('.sidebar-live-label');
     if (stat) stat.textContent = 'Personal offline edition';
@@ -299,7 +300,7 @@
       if (!el || !el.parentNode) return;
       const d = document.createElement('details'); d.className = 'personal-fold';
       const summary = document.createElement('summary'); summary.textContent = label;
-      d.appendChild(summary); el.before(d); d.appendChild(el);
+      d.appendChild(summary); el.before(d); d.appendChild(el); return d;
     }
     const sections = [...document.querySelectorAll('.dash-section')];
     const labelMap = { 'Preparedness Status':'Readiness Dashboard', 'Quick Reference — Immediate Access':'Emergency Reference Cards', 'All Sections':'Browse All Sections', 'Interactive Tools':'Interactive Tools', 'Reference & Quick Access':'More References' };
@@ -308,7 +309,7 @@
       if (title && labelMap[title.textContent.trim()]) fold(el,labelMap[title.textContent.trim()]);
     });
     const hero = document.querySelector('.hero-dashboard');
-    if (hero) fold(hero,'Original Bunker Artwork & Guide');
+    if (hero) { const artwork=fold(hero,'Original Bunker Artwork & Guide'); if(artwork){home.before(artwork); artwork.open=true;} }
     // Direct anchor links should never land in a closed group.
     function revealAnchor() {
       let target;
@@ -1683,7 +1684,7 @@
   function navGroups() {
     const groups = [{ name: '', slug: 'top', pages: [] }];
     NAV_PAGES.forEach(p => {
-      if (PERSONAL_ANDROID && p.id === 'download') return;
+      if (PERSONAL_ANDROID && (p.id === 'download' || p.href.startsWith('sections/region-'))) return;
       if (p.section) groups.push({ name: p.section, slug: p.section.toLowerCase().replace(/[^a-z]+/g, '-'), pages: [] });
       groups[groups.length - 1].pages.push(p);
     });

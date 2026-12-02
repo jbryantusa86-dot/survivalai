@@ -54,6 +54,9 @@ public final class KiwixActivity extends Activity {
         readerPrefs=getSharedPreferences("zim-reader-options",MODE_PRIVATE);
         darkReading=readerPrefs.getBoolean("dark-reading",false);
         showLibrary();
+        String requested=getIntent().getStringExtra("open-id");
+        if(requested!=null&&requested.matches("[a-f0-9-]{36}")&&record(requested)!=null)openBook(requested);
+        else if(getIntent().getBooleanExtra("scan-folder",false))pickFolder();
     }
     private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
     private TextView label(String s,int size){
@@ -493,7 +496,7 @@ public final class KiwixActivity extends Activity {
         viewer.setWebViewClient(new WebViewClient(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){return serve(req);}
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){
-                if(!allowed(req.getUrl())||!req.isForMainFrame()){if(req.isForMainFrame())Toast.makeText(KiwixActivity.this,"External links are disabled offline",Toast.LENGTH_SHORT).show();return true;}
+                if(!allowed(req.getUrl())||!req.isForMainFrame()){if(req.isForMainFrame()&&req.hasGesture())MainActivity.openExternal(KiwixActivity.this,req.getUrl());return true;}
                 final Uri requested=req.getUrl();
                 final int generation=++navigationGeneration;resetHomeScroll=false;
                 worker.execute(()->{

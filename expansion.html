@@ -260,13 +260,18 @@ const TIER2=[
  {name:'Stack Exchange (tech Q&A)',size:'varies',desc:'Crowd-sourced answers — electronics, gardening, DIY, survival, programming and more.',url:'https://download.kiwix.org/zim/stack_exchange/',file:'(browse by topic)'},
 ];
 const MAPS=[
- {name:'Organic Maps',size:'UK < 1 GB',desc:'Free, open, no-limit offline maps based on OpenStreetMap — streets, footpaths, trails, and hill contours. The best survival pick: install it, then download England / Scotland / Wales by region.',url:'https://organicmaps.app/',file:'Free app · iOS / Android / desktop',label:'Get Organic Maps →'},
- {name:'OsmAnd',size:'UK ~2 GB + topo',desc:'Highly detailed offline maps and navigation. Add separate topographic contour & hillshade layers (+200–500 MB) for serious off-trail and terrain work.',url:'https://osmand.net/',file:'Free app (7-map limit) · iOS / Android',label:'Get OsmAnd →'},
- {name:'Geofabrik OSM Extracts',size:'GB ~2.0 GB',desc:'Raw OpenStreetMap data by country/region (.osm.pbf) — for self-hosting a map server, processing into your own tiles, or feeding offline routing. England 1.6 GB · Great Britain 2.0 GB.',url:'https://download.geofabrik.de/europe/great-britain.html',file:'great-britain-latest.osm.pbf',label:'Download OSM data →'},
- {name:'Protomaps / PMTiles',size:'region varies',desc:'A single-file map archive you can drop on the drive and view in a web browser fully offline (with MapLibre) — no server, matching this guide’s static-file approach. Build a UK basemap from OSM.',url:'https://protomaps.com/',file:'one .pmtiles file · browser-native',label:'Protomaps →'},
+ {name:'Organic Maps',size:'region varies',desc:'Free, open, no-limit offline maps based on OpenStreetMap — streets, footpaths, trails, and hill contours. The best survival pick: install it, then download Mississippi and Tennessee regions before an outage.',url:'https://organicmaps.app/',file:'Free app · iOS / Android / desktop',label:'Get Organic Maps →'},
+ {name:'OsmAnd',size:'region varies + topo',desc:'Highly detailed offline maps and navigation. Add separate topographic contour & hillshade layers (+200–500 MB) for serious off-trail and terrain work.',url:'https://osmand.net/',file:'Free app (7-map limit) · iOS / Android',label:'Get OsmAnd →'},
+ {name:'Geofabrik OSM Extracts',size:'region varies',desc:'Raw OpenStreetMap data by country/region (.osm.pbf) — for self-hosting a map server, processing into your own tiles, or feeding offline routing. Choose Mississippi and Tennessee extracts.',url:'https://download.geofabrik.de/north-america/us.html',file:'mississippi-latest.osm.pbf / tennessee-latest.osm.pbf',label:'Download OSM data →'},
+ {name:'Protomaps / PMTiles',size:'region varies',desc:'A single-file map archive you can drop on the drive and view in a web browser fully offline (with MapLibre) — no server, matching this guide’s static-file approach. Prepare a Mid-South basemap from OSM.',url:'https://protomaps.com/',file:'one .pmtiles file · browser-native',label:'Protomaps →'},
  {name:'OpenTopoMap',size:'tiles vary',desc:'Topographic style (contours + hillshade) built from OSM + elevation data. Viewable online; tiles can be cached for offline use in OsmAnd/Locus.',url:'https://opentopomap.org/',file:'topographic raster tiles',label:'OpenTopoMap →'},
- {name:'OS OpenData (UK)',size:'varies',desc:'Free UK government mapping: OS Terrain 50 (contours/elevation), OS OpenMap Local, boundaries and place names — official British terrain data.',url:'https://osdatahub.os.uk/downloads/open',file:'UK government open data',label:'OS OpenData →'},
+ {name:'USGS National Map',size:'varies',desc:'US topographic maps, elevation and geographic data; prepare the local files ahead of time.',url:'https://www.usgs.gov/programs/national-geospatial-program/national-map',file:'USGS government open data',label:'USGS National Map →'},
 ];
+const personalExpansion=location.hostname==='last-light.reference.local';
+if(personalExpansion){
+  TIER1.unshift({name:'Food Preparation',size:'varies',desc:'Offline food preparation reference; follow tested USDA preservation methods.',url:'https://library.kiwix.org/',file:'zimgit-food-preparation_en_*.zim'});
+  TIER1[1].file='wikipedia_en_medicine_*.zim';
+}
 function card(z){
   const linkText = z.label || '⬇ Download from Kiwix →';
   return `<div class="zim-card">
@@ -304,18 +309,38 @@ document.getElementById('maps').innerHTML=MAPS.map(card).join('');
   function plain(h){ var d=document.createElement('div'); d.innerHTML=h; return d.textContent; }
   [['tier1',TIER1,'Pen-drive essentials'],['tier2',TIER2,'The big archives'],['maps',MAPS,'Offline maps']].forEach(function(g){
     var grid=document.getElementById(g[0]); if(!grid) return;
-    var items=g[1].map(function(z){
+    function makeItems(books){return g[1].map(function(z){
       var note=/^Free|app|browser|government|raster/.test(z.file)?z.file:'File: '+z.file;
+      const isArchive=g[0]!=='maps';
+      const pattern=z.file.endsWith('.zim')?z.file.split('*'):null;
+      const matches=personalExpansion&&pattern?books.filter(b=>b.available!==false&&String(b.name||'').toLowerCase().startsWith(pattern[0].toLowerCase())&&String(b.name||'').toLowerCase().endsWith(pattern[pattern.length-1].toLowerCase())):[];
+      const ready=matches.length>0;
+      const actions=personalExpansion&&isArchive?(ready?matches.map(b=>({text:'Read '+(b.title||b.name),href:'/native/kiwix-open/'+encodeURIComponent(b.id),primary:true,sameWindow:true})):[{text:'Scan ZIM folder',href:'/native/scan-zim-folder',primary:true,sameWindow:true},{text:'My Kiwix Library',href:'/native/kiwix-library',sameWindow:true}]):[{text:z.label||'Download from Kiwix →',href:z.url,primary:true}];
       return {
         title:z.name, author:z.size, desc:plain(z.desc), note:note,
-        actions:[{text:z.label||'Download from Kiwix →',href:z.url,primary:true}],
+        ribbon:ready,tags:personalExpansion&&isArchive?[{text:ready?'Available offline':'Not linked',tone:ready?'ok':'muted'}]:[],
+        actions:actions,
         hue:hue(z.name), size:Math.min(1,Math.log10(1+gb(z.size)*10)/3.3),
         spineNote:(function(m){return m?m[1]+m[2].toUpperCase():'';})(/([\d.]+)\s*(MB|GB)/i.exec(z.size))
       };
-    });
+    });}
     var host=document.createElement('div');
     grid.parentNode.insertBefore(host,grid);
-    Bookshelf.mount(host,items,{label:g[2]+' bookshelf'});
+    var shelf=Bookshelf.mount(host,makeItems([]),{label:g[2]+' bookshelf'});
+    if(personalExpansion&&g[0]!=='maps'){
+      function refresh(){
+        fetch('/native/zims.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Library unavailable');return r.json()}).then(books=>{
+          const items=makeItems(books);shelf.update(items);grid.replaceChildren();
+          items.forEach(item=>{
+            const c=document.createElement('div');c.className='zim-card';
+            const n=document.createElement('strong');n.textContent=item.title;c.append(n);
+            const p=document.createElement('div');p.textContent=item.tags[0].text;c.append(p);
+            item.actions.forEach(a=>{const link=document.createElement('a');link.className='dl';link.href=a.href;link.textContent=a.text;c.append(link)});grid.append(c);
+          });
+        }).catch(()=>{});
+      }
+      window.addEventListener('ll-zim-refresh',refresh);refresh();
+    }
     var t=Bookshelf.viewToggle('expansion',function(mode){
       host.classList.toggle('is-shelf-hidden',mode!=='shelf');
       grid.classList.toggle('is-shelf-hidden',mode==='shelf');
@@ -328,8 +353,12 @@ document.getElementById('maps').innerHTML=MAPS.map(card).join('');
 </script>
 <script>
 if(location.hostname==='last-light.reference.local'){
- const a=document.createElement('a');a.href='/native/kiwix-library';a.textContent='Open My Kiwix Library';a.style.cssText='display:block;text-align:center;margin:1rem 0;padding:.85rem;border:1px solid var(--amber);border-radius:8px;color:var(--amber-light);font-weight:700';
- const main=document.querySelector('main')||document.body;main.prepend(a);
+ const panel=document.getElementById('personal-expansion');
+ if(panel){
+   panel.querySelector('.callout-content').innerHTML='<strong>My offline ZIM archives</strong><p>Scan the reference folder to link ZIMs. Files already linked show Ready on the shelves. PDF references use the Reference Library. No copies are made.</p><p><a class="btn btn-primary" href="/native/scan-zim-folder">Scan ZIM Folder</a> <a class="btn btn-outline" href="/native/kiwix-library">My Kiwix Library</a></p>';
+   const header=document.querySelector('.section-header');if(header)header.after(panel);
+ }
+ document.querySelectorAll('.step-row').forEach(e=>e.hidden=true);
 }
 </script>
 <script src="assets/js/app.js"></script>

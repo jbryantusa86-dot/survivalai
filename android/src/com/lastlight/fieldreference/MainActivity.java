@@ -29,6 +29,27 @@ public final class MainActivity extends Activity {
 
  private ValueCallback<Uri[]> picker;
 
+ // Only a user-selected public web URL leaves the offline app, via the system browser.
+ static boolean openExternal(Activity owner, Uri uri) {
+  if(uri==null||uri.getHost()==null||uri.getUserInfo()!=null||uri.getHost().endsWith(".reference.local")||!("https".equals(uri.getScheme())||"http".equals(uri.getScheme())))return false;
+  try{Intent i=new Intent(Intent.ACTION_VIEW,uri);i.addCategory(Intent.CATEGORY_BROWSABLE);owner.startActivity(i);return true;}
+  catch(Exception e){Toast.makeText(owner,"No browser available for this link",Toast.LENGTH_SHORT).show();return false;}
+ }
+ @Override protected void onResume(){super.onResume();if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('ll-zim-refresh'));",null);}
+ private WebResourceResponse listZims(){
+  JSONArray arr=new JSONArray();
+  android.content.SharedPreferences prefs=getSharedPreferences("linked-zims",MODE_PRIVATE);
+  for(String id:prefs.getAll().keySet()){
+   if(!validId(id))continue;
+   try{
+    JSONObject r=new JSONObject(prefs.getString(id,""));JSONObject out=new JSONObject();
+    out.put("id",id);out.put("name",r.optString("name"));out.put("title",r.optString("title"));out.put("size",r.optLong("size",-1));
+    boolean available=false;try(ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(Uri.parse(r.getString("uri")),"r")){available=fd!=null;}catch(Exception ignored){}
+    out.put("available",available);arr.put(out);
+   }catch(Exception ignored){}
+  }
+  return json(arr);
+ }
  private boolean isLocal(Uri u) {
   return u != null && "https".equals(u.getScheme()) && HOST.equals(u.getHost())
      && (u.getPort() == -1 || u.getPort() == 443) && u.getUserInfo() == null;
@@ -267,6 +288,7 @@ public final class MainActivity extends Activity {
   if(p==null||!p.startsWith("/")||p.contains("\\")||p.indexOf(0)>=0)return error(400,"Invalid path");
   for(String part:p.split("/"))if(part.equals("..")||part.equals("."))return error(400,"Invalid path");
   if(p.equals("/native/resources.json"))return listResources();
+  if(p.equals("/native/zims.json"))return listZims();
   if(p.startsWith("/native/pdf/"))return resourceFile(request,p.substring("/native/pdf/".length()));
   p=p.substring(1);
   if(p.isEmpty()||p.endsWith("/"))p+="index.html";
@@ -299,6 +321,11 @@ public final class MainActivity extends Activity {
      if(req.isForMainFrame()&&"/native/reader-fullscreen/off".equals(path)){readerFullscreen(false);return true;}
      if(req.isForMainFrame()&&readerFullscreen)readerFullscreen(false);
      if(req.isForMainFrame()&&"/native/kiwix-library".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class));return true;}
+     if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/kiwix-open/")){
+      String id=path.substring("/native/kiwix-open/".length());
+      if(validId(id))startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("open-id",id));return true;
+     }
+     if(req.isForMainFrame()&&"/native/scan-zim-folder".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("scan-folder",true));return true;}
      if(req.isForMainFrame()&&"/native/add-pdfs".equals(path)){if(!pdfImportBusy)pickResources(false);return true;}
      if(req.isForMainFrame()&&"/native/add-pdf-batch".equals(path)){if(!pdfImportBusy)pickResources(true);return true;}
      if(req.isForMainFrame()&&"/native/scan-pdf-folder".equals(path)){pickPdfFolder();return true;}
@@ -307,7 +334,7 @@ public final class MainActivity extends Activity {
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/unlink/")){unlinkResource(path.substring("/native/unlink/".length()));return true;}
      return false;
     }
-    if(req.isForMainFrame())Toast.makeText(MainActivity.this,"External links are disabled in the offline preview",Toast.LENGTH_SHORT).show();
+    if(req.isForMainFrame()&&req.hasGesture())openExternal(MainActivity.this,req.getUrl());
     return true;
    }
   });

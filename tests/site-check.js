@@ -528,7 +528,8 @@ async function browserChecks() {
   await pHome.goto('http://last-light.reference.local/index.html');
   if (!(await pHome.locator('#personal-home').isVisible())) fail('personal-home','Android shortcuts are hidden');
   if (await pHome.locator('#personal-home .personal-shortcut').count() !== 8) fail('personal-home','expected eight shortcuts');
-  if (await pHome.locator('details.personal-fold[open]').count() !== 0) fail('personal-home','groups should start collapsed');
+  if (await pHome.locator('details.personal-fold[open]').count() !== 1) fail('personal-home','only artwork should start open');
+  if (!(await pHome.locator('details.personal-fold').first().getAttribute('open')!==null)) fail('personal-home','artwork should be first and open');
   await pHome.getByText('Browse All Sections',{exact:true}).click();
   if (!(await pHome.locator('.sections-grid-layout').isVisible())) fail('personal-home','guide sections did not expand');
   await pHome.locator('#personal-search').click();

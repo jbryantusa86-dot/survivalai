@@ -502,7 +502,7 @@
   
     /* Personal Android home: compact, accessible, and uses the existing theme. */
     #personal-home[hidden] { display:none !important; }
-    #personal-home { margin:0 0 var(--sp-lg); }
+    #personal-home { margin:0 0 var(--sp-lg); padding-top:.5rem; }
     #personal-home h1 { font-size:clamp(1.4rem,5vw,2rem); margin:0 0 .25rem; }
     #personal-home p { color:var(--text-2); margin:.25rem 0 .8rem; font-size:.88rem; }
     .personal-shortcuts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
@@ -575,7 +575,7 @@
         <a class="personal-shortcut" href="sections/medical.html" data-personal-icon="medical"><span><strong>First Aid</strong><small>Medical reference</small></span></a>
         <a class="personal-shortcut" href="sections/signals-radio.html" data-personal-icon="radio"><span><strong>Communications</strong><small>US radio reference</small></span></a>
         <a class="personal-shortcut" href="maps.html" data-personal-icon="map"><span><strong>Offline Maps</strong><small>Map preparation</small></span></a>
-        <a class="personal-shortcut" href="tools.html" data-personal-icon="gear"><span><strong>Field Tools</strong><small>Calculators and utilities</small></span></a>
+        <a class="personal-shortcut" href="tools.html" data-personal-icon="wrench"><span><strong>Field Tools</strong><small>Calculators and utilities</small></span></a>
         <a class="personal-shortcut" href="sections/regions.html" data-personal-icon="home"><span><strong>Mid-South</strong><small>Local readiness</small></span></a>
       </nav>
       <div id="personal-recent" class="personal-recent" hidden><h2 style="font-size:1rem;margin:1rem 0 .2rem">Continue Reading</h2><div id="personal-recent-links"></div></div>
@@ -1283,7 +1283,7 @@
           <span class="sg-arrow">→</span>
         </a>
 
-        <a href="sections/region-yorkshire.html" class="sg-card">
+        <a href="sections/region-yorkshire.html" class="sg-card" data-personal-hide>
           <span class="sg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l5-8 4 5 3-4 6 7z"/><path d="M3 18h18"/></svg></span>
           <div class="sg-body">
             <div class="sg-title">Yorkshire (Legacy UK)</div>
@@ -1292,7 +1292,7 @@
           <span class="sg-arrow">→</span>
         </a>
 
-        <a href="sections/region-cumbria.html" class="sg-card">
+        <a href="sections/region-cumbria.html" class="sg-card" data-personal-hide>
           <span class="sg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l5-9 3 4 4-7 6 12z"/><path d="M6 20h12"/></svg></span>
           <div class="sg-body">
             <div class="sg-title">Cumbria &amp; the Lakes (Legacy UK)</div>
@@ -1301,7 +1301,7 @@
           <span class="sg-arrow">→</span>
         </a>
 
-        <a href="sections/region-peak-district.html" class="sg-card">
+        <a href="sections/region-peak-district.html" class="sg-card" data-personal-hide>
           <span class="sg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19l6-9 4 5 3-3 7 7z"/><path d="M8 10l2-2"/></svg></span>
           <div class="sg-body">
             <div class="sg-title">Peak District (Legacy UK)</div>
@@ -1310,7 +1310,7 @@
           <span class="sg-arrow">→</span>
         </a>
 
-        <a href="sections/region-wales.html" class="sg-card">
+        <a href="sections/region-wales.html" class="sg-card" data-personal-hide>
           <span class="sg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20c0-6 3-8 3-12 2-2 6-3 9-1-1 3 2 5 2 8-3 3-8 5-14 5z"/></svg></span>
           <div class="sg-body">
             <div class="sg-title">Wales (Legacy UK)</div>
@@ -1319,7 +1319,7 @@
           <span class="sg-arrow">→</span>
         </a>
 
-        <a href="sections/region-scottish-highlands.html" class="sg-card">
+        <a href="sections/region-scottish-highlands.html" class="sg-card" data-personal-hide>
           <span class="sg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19l5-10 3 5 4-9 8 14z"/><path d="M12 5l1-2"/></svg></span>
           <div class="sg-body">
             <div class="sg-title">Scottish Highlands (Legacy UK)</div>
@@ -1549,7 +1549,7 @@
     <!-- ── FOOTER ── -->
     <footer class="site-footer no-print">
       <div class="footer-inner">
-        <span data-personal-text="Last Light · Personal US Edition v0.6.16">The Last Light Survival Guide · v1.3 · November 2026</span>
+        <span data-personal-text="Last Light · Personal US Edition v0.6.17">The Last Light Survival Guide · v1.3 · November 2026</span>
         <nav class="footer-links">
           <a href="changelog.html">Changelog</a>
           <a href="ai-setup.html">Bunker Bot Setup</a>
