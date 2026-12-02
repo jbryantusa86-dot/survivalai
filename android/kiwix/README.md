@@ -102,3 +102,7 @@ Repair duplicated shopping-list price-rendering tail introduced in 0.6.7 by a do
 ## 0.6.7.2 stockpile browser test correction
 
 The 0.6.7.1 signed package and static checks passed. The browser stockpile test dispatched non-bubbling synthetic events, so the delegated input/change handler never recalculated. Use Playwright fill and selectOption to exercise real input events. Keep the exact expected 540 gallon and 1,080,000 kcal assertions; no calculator behavior, library or signing changes. New CI verification pending.
+
+## 0.6.8 US Food & Water Safety
+
+Revise core food page water sourcing, microbial disinfection, water storage, rainwater, tested food preservation and sanitation. Keep step-by-step water and rainwater diagrams; retire misleading still, sunlight/bleach comparison and pit-latrine diagrams from this page while keeping assets and anchor IDs. Replace water decision aid, restrict EPA bleach strengths and align both tools. Add browser tests for chemical rejection and 8/16 drop EPA examples. Parse edited JS before commit. Legacy foraging/hunting/fishing marked unaudited; separate Field Water, Food Preservation and other articles remain to review. No native library/signing changes. CI and device test pending.

@@ -352,6 +352,18 @@ async function browserChecks() {
   await desk.goto(BASE_URL + 'sections/energy.html'); await desk.waitForSelector('.calc[data-calc=solar] .calc-ov');
   if (await desk.$eval('.calc[data-calc=solar] [data-o=bat]', e => e.textContent) !== '275 Ah at 12 V') fail('calc', 'solar battery for 550 Wh/day is not 275 Ah (the page’s worked example)');
 
+  // Emergency water decision aid: reject suspected chemical contamination even when boiling is available.
+  const wt = '.calc[data-calc=watertreat]';
+  await desk.goto(BASE_URL + 'sections/food.html');
+  await desk.waitForSelector(wt + ' [data-o=decision]');
+  await desk.locator(wt + ' select[id$=src]').selectOption('chem');
+  if (await desk.$eval(wt + ' [data-o=decision]', e => e.textContent) !== 'Do not drink') fail('calc', 'chemical contamination must be rejected');
+  await desk.locator(wt + ' select[id$=src]').selectOption('unknown');
+  await desk.locator(wt + ' select[id$=method]').selectOption('6');
+  if (await desk.$eval(wt + ' [data-o=decision]', e => e.textContent) !== '8 drops') fail('calc', 'EPA 6% one gallon dose must be 8 drops');
+  await desk.locator(wt + ' select[id$=look]').selectOption('2');
+  if (await desk.$eval(wt + ' [data-o=decision]', e => e.textContent) !== '16 drops') fail('calc', 'EPA double dose must be 16 drops');
+
   // US stockpile regression: six people for 90 days, one gallon and 2,000 kcal each daily.
   await desk.goto(BASE_URL + 'sections/prep-stockpile.html');
   const sp = '.calc[data-calc=stockpile]';

@@ -52,3 +52,7 @@ CDC generator safety and DOE solar resilience guidance reviewed. Conservative se
 ## 0.6.7 Stockpile and supplies
 
 Reviewed CDC emergency water, USDA FSIS canned goods and dating, USU Extension oxygen absorber moisture warning, NCHFP canners. No tested recipe reproduced. USD price placeholders are editable, not verified retail prices. Retain rotation and ownership data; native expansion instructions reflect integrated Kiwix. Full Food & Water section remains to audit.
+
+## 0.6.8 Food & Water Safety
+
+Sources: CDC emergency water and hygiene, EPA emergency disinfection, NCHFP tested canning guidance. Remove unsafe general chemical-water treatment claims, generic cure/smoking shelf-life and latrine advice from main food article; retain original assets. Water tool rejects suspect chemical sources. Rainwater yield is nonpotable volume planning. Separate specialist articles and legacy foraging/hunting/fishing still require audit.

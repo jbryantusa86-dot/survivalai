@@ -75,25 +75,25 @@
   function bleach(box) {
     const u = 'bl' + (++uid);
     // drops per US gallon for clear water, from the EPA table the page uses; one drop ≈ 1/16 mL
-    const STR = [['6', '5–6% (household)', 8], ['8.25', '8.25% (strong)', 6], ['1', '1% (diluted)', 40]];
+    const STR = [['6', '6% regular bleach', 8], ['8.25', '8.25% regular bleach', 6]];
     box.innerHTML =
-      '<p class="calc-title">Bleach dose calculator</p><p class="calc-sub">Plain, unscented bleach only. Doses match the table above.</p>' +
+      '<p class="calc-title">Bleach dose calculator</p><p class="calc-sub">Fresh regular unscented bleach of known strength, suitable for disinfection. Microbial contamination only; boiling preferred. EPA table.</p>' +
       '<div class="calc-in">' +
-        field(u + 'v', 'How much water', '<input id="' + u + 'v" type="number" min="0" step="any" value="20" inputmode="decimal">' + select(u + 'u', [['L', 'litres'], ['gal', 'US gallons']], 'L')) +
+        field(u + 'v', 'How much water', '<input id="' + u + 'v" type="number" min="0" step="any" value="20" inputmode="decimal">' + select(u + 'u', [['L', 'liters'], ['gal', 'US gallons']], 'L')) +
         field(u + 's', 'Bleach strength', select(u + 's', STR.map(([v, t]) => [v, t]), '6')) +
-        field(u + 'c', 'The water is', select(u + 'c', [['1', 'Clear'], ['2', 'Cloudy (filter first)']], '1')) +
+        field(u + 'c', 'The water is', select(u + 'c', [['1', 'Clear'], ['2', 'Cloudy, colored or very cold (filter first)']], '1')) +
       '</div>' +
       '<div class="calc-drops" aria-hidden="true"></div>' +
       '<div class="calc-outs">' + out('drops', 'Add', 'calc-big') + out('ml', 'Or measure') + out('wait', 'Then wait') + '</div>' +
-      '<p class="calc-note">After waiting it should smell faintly of chlorine. If not, dose again and wait 15 more minutes.</p>';
+      '<p class="calc-note">Mix and wait at least 30 minutes. If no faint chlorine odor, repeat dose and wait another 15 minutes. Do not treat chemical contamination.</p>';
     const v = $(box, '#' + u + 'v'), un = $(box, '#' + u + 'u'), s = $(box, '#' + u + 's'), c = $(box, '#' + u + 'c');
     function draw() {
-      const gal = un.value === 'gal' ? num(v) : num(v) / 3.785;
+      const gal = Math.max(0, un.value === 'gal' ? num(v) : num(v) / 3.785);
       const per = STR.find(x => x[0] === s.value)[2] * +c.value;
-      const drops = gal * per, ml = drops / 16;
+      const drops = Math.ceil(gal * per), ml = drops / 16;
       $(box, '[data-o=drops]').textContent = drops < 400 ? fmt(Math.ceil(drops), 0) + ' drops' : fmt(ml, ml < 10 ? 1 : 0) + ' mL';
       $(box, '[data-o=ml]').textContent = ml < 15 ? fmt(ml, 1) + ' mL (' + fmt(ml / 5, 2) + ' tsp)' : fmt(ml / 5, 1) + ' teaspoons (' + fmt(ml, 0) + ' mL)';
-      $(box, '[data-o=wait]').textContent = c.value === '2' ? '30 min (60 if cold)' : '30 minutes';
+      $(box, '[data-o=wait]').textContent = c.value === '2' ? '30 minutes minimum' : '30 minutes';
       const n = Math.min(Math.ceil(drops), 40);
       $(box, '.calc-drops').innerHTML = Array.from({ length: n }, (_, i) => '<i style="--i:' + i + '"></i>').join('') + (drops > 40 ? '<b>+' + fmt(Math.ceil(drops) - 40, 0) + '</b>' : '');
     }
@@ -104,15 +104,15 @@
   function rain(box) {
     const u = 'rw' + (++uid);
     box.innerHTML =
-      '<p class="calc-title">Rainwater yield</p><p class="calc-sub">How much a roof collects, and how big a first-flush pipe it needs.</p>' +
+      '<p class="calc-title">Rainwater yield</p><p class="calc-sub">Estimated runoff before first-flush and storage losses; not a drinking water safety assessment.</p>' +
       '<div class="calc-in">' +
         field(u + 'a', 'Roof area (as seen from above)', '<input id="' + u + 'a" type="number" min="0" step="any" value="500" inputmode="decimal">' + select(u + 'au', [['ft', 'sq ft'], ['m', 'm²']], 'ft')) +
         field(u + 'r', 'Rain', '<input id="' + u + 'r" type="number" min="0" step="any" value="1" inputmode="decimal">' + select(u + 'ru', [['in', 'inches'], ['mm', 'mm']], 'in')) +
         field(u + 'k', 'Roof', select(u + 'k', [['1', 'Ideal (as in the formula above)'], ['0.9', 'Metal'], ['0.8', 'Clay or concrete tile'], ['0.75', 'Asphalt shingle']], '0.9'), 'some water always splashes off or soaks in') +
-        field(u + 'p', 'People drinking from it', '<input id="' + u + 'p" type="number" min="1" step="1" value="4" inputmode="numeric">') +
+        field(u + 'p', 'People (planning comparison only)', '<input id="' + u + 'p" type="number" min="1" step="1" value="4" inputmode="numeric">') +
       '</div>' +
       '<div class="calc-tank" aria-hidden="true"><i></i></div>' +
-      '<div class="calc-outs">' + out('y', 'Collected', 'calc-big') + out('ff', 'First-flush pipe should hold') + out('days', 'Drinking water for') + '</div>';
+      '<div class="calc-outs">' + out('y', 'Collected', 'calc-big') + out('ff', 'Illustrative first-flush volume') + out('days', 'Volume equivalent only (not potable)') + '</div>';
     const a = $(box, '#' + u + 'a'), au = $(box, '#' + u + 'au'), r = $(box, '#' + u + 'r'), ru = $(box, '#' + u + 'ru'), k = $(box, '#' + u + 'k'), p = $(box, '#' + u + 'p');
     function draw() {
       const sqft = au.value === 'm' ? num(a) * 10.764 : num(a), inch = ru.value === 'mm' ? num(r) / 25.4 : num(r);
@@ -121,7 +121,7 @@
       const ffg = sqft / 1000 * 10;
       $(box, '[data-o=ff]').textContent = fmt(ffg, 1) + ' gal · ' + fmt(ffg * 3.785, 0) + ' L';
       const days = gal / Math.max(1, num(p));            // 1 gallon per person per day, the page's minimum
-      $(box, '[data-o=days]').textContent = fmt(days, 0) + ' days at 1 gal/person/day';
+      $(box, '[data-o=days]').textContent = fmt(days, 0) + ' person-group days by volume only';
       $(box, '.calc-tank i').style.setProperty('--f', Math.min(1, gal / 2000).toFixed(3));
     }
     [a, au, r, ru, k, p].forEach(e => e.addEventListener('input', draw)); draw();
@@ -1225,73 +1225,28 @@
      (boil 1 min / 3 above 2,000 m; bleach 2 drops per litre of 5–6% clear, double cloudy, 30 min,
      60 cold or cloudy; iodine 1 tab/L, 2 cloudy; SODIS 6 h or two days, PET ≤ 2 L, clear only). ── */
   function watertreat(box) {
-    const u = 'wt' + (++uid);
-    const q = (id, label, opts, sel) => field(u + id, label, select(u + id, opts, sel));
-    const chk = (id, t, on) => '<label class="wt-chk"><input type="checkbox" id="' + u + id + '"' + (on ? ' checked' : '') + '> ' + t + '</label>';
-    box.innerHTML =
-      '<p class="calc-title">What should I do with this water?</p><p class="calc-sub">Answer three questions and get a step-by-step plan, with the doses for the amount you have.</p>' +
-      '<div class="calc-in">' +
-        q('src', '1. Where is it from?', [['rain', 'Rain off a clean roof or tarp'], ['tap', 'Tap, well or spring'], ['river', 'River, stream or lake'], ['pond', 'Pond, ditch or puddle (animals around)'], ['flood', 'Floodwater'], ['sea', 'Sea or brackish water'], ['chem', 'Near fuel, chemicals, mines or farm run-off']], 'river') +
-        q('look', '2. How does it look?', [['clear', 'Clear'], ['cloudy', 'Cloudy'], ['mud', 'Muddy or coloured']], 'clear') +
-        field(u + 'v', 'How much? <b data-o="v"></b>', '<input id="' + u + 'v" type="range" min="1" max="40" step="1" value="10">') + '</div>' +
-      '<p class="calc-l wt-have">3. What have you got?</p><div class="wt-chks">' + chk('fire', 'Fire or stove and a pot', true) + chk('bl', 'Plain unscented bleach', true) +
-        '<select id="' + u + 'bs" aria-label="Bleach strength">' + [['6', '5–6%'], ['8', '8.25%'], ['1', '1% (diluted)']].map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('') + '</select>' +
-        chk('io', 'Iodine tablets', false) + chk('sun', 'Clear PET bottles and sunshine', false) + chk('cloth', 'Cloth, sand or charcoal', true) + chk('hi', 'Above 2,000 m', false) + chk('cold', 'The water is very cold', false) + chk('preg', 'Pregnant or thyroid problems', false) + '</div>' +
-      '<ol class="wt-plan" aria-live="polite"></ol><p class="wt-warn"></p>' +
-      '<p class="calc-note">Disinfecting kills germs. It does nothing for fuel, chemicals, metals or salt: only distillation (Method 6) or a different source deals with those.</p>';
-    const $u = id => $(box, '#' + u + id);
-    const IC = {
-      settle: '<path d="M6 4h20l-2 22H8z" class="wt-i"/><path d="M9 20h14" class="wt-i"/><circle cx="12" cy="23" r="1.2" class="wt-f"/><circle cx="17" cy="24" r="1.2" class="wt-f"/><circle cx="21" cy="23" r="1" class="wt-f"/>',
-      filter: '<path d="M5 6h22l-8 10v8l-6 3V16z" class="wt-i"/>',
-      boil: '<path d="M6 14h20v10a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" class="wt-i"/><path class="wt-i wt-steam" d="M11 10c-2-2 2-4 0-6M16 10c-2-2 2-4 0-6M21 10c-2-2 2-4 0-6"/>',
-      bleach: '<path d="M12 4h8v5l4 4v14H8V13l4-4z" class="wt-i"/><path class="wt-f wt-drip" d="M16 17c-2 3-2 5 0 5s2-2 0-5z"/>',
-      iodine: '<rect x="7" y="9" width="18" height="14" rx="7" class="wt-i"/><path d="M16 9v14" class="wt-i"/>',
-      sun: '<circle cx="16" cy="16" r="5" class="wt-i"/><path class="wt-i wt-rays" d="M16 3v4M16 25v4M3 16h4M25 16h4M7 7l3 3M22 22l3 3M25 7l-3 3M10 22l-3 3"/>',
-      still: '<path d="M4 18h12v8H4zM16 20q6-12 12 0v6h-4" class="wt-i"/>',
-      stop: '<circle cx="16" cy="16" r="11" class="wt-i"/><path d="M9 23L23 9" class="wt-i"/>',
-      store: '<path d="M10 4h12v4l3 3v16H7V11l3-3z" class="wt-i"/><path d="M7 18h18" class="wt-i"/>' };
-    function plan() {
-      const src = $u('src').value, look = $u('look').value, L = +$u('v').value;
-      const has = k => $u(k).checked, bs = +$u('bs').value, cloudy = look !== 'clear';
-      $(box, '[data-o=v]').textContent = L + ' litre' + (L > 1 ? 's' : '');
-      const st = [], warn = [];
-      const step = (ic, t, x) => st.push('<li class="wt-step"><svg viewBox="0 0 32 32" aria-hidden="true">' + IC[ic] + '</svg><div><b>' + t + '</b>' + (x ? '<span>' + x + '</span>' : '') + '</div></li>');
-      if (src === 'sea' || src === 'chem') {
-        if (has('fire')) { step('still', 'Distil it (Method 6)', src === 'sea' ? 'Boil in a covered pot and condense the steam through a tube in cold water. Drinking salt water, even mixed, makes thirst worse.' : 'Distilling leaves most chemicals behind — but fuels and solvents that boil off with the water can come over too. Throw away the first part you collect, and find another source if you can.');
-          step('store', 'Store it covered', 'Distilled water has no minerals: add a pinch of salt per litre if you drink it for weeks.'); }
-        else step('stop', 'Do not drink it', 'Without heat to distil it there is no safe way to treat ' + (src === 'sea' ? 'salt water' : 'chemically polluted water') + '. Find another source, or collect rain or dew.');
-        warn.push(src === 'sea' ? 'Boiling, bleach, filters and sunlight do not remove salt.' : 'Boiling, bleach, filters and sunlight do not remove chemicals, fuel or metals.');
-      } else {
-        if (src === 'flood') warn.push('Floodwater often carries sewage and fuel or chemicals. Treat it as below only if nothing better exists, and never if it smells of fuel or chemicals — then distil it or find another source.');
-        if (look === 'mud') step('settle', 'Let it settle', 'Stand it for 2 hours, then pour or siphon off the top 80% and leave the sediment.');
-        if (cloudy) step('filter', 'Filter it through cloth' + (has('cloth') ? ' and sand' : ''), has('cloth') ? 'Clean cloth, then sand (and charcoal for taste). This clears it but does not make it safe.' : 'Any clean folded cloth. This clears it but does not make it safe.');
-        else if (src !== 'rain' && src !== 'tap') step('filter', 'Pour it through a clean cloth', 'Catches bits and insect larvae. It does not make it safe.');
-        const crypto = src === 'pond' || src === 'flood' || src === 'river';
-        const coldOrCloudy = has('cold') || cloudy;
-        let done = false;
-        if (has('fire')) { step('boil', 'Boil it: a rolling boil for ' + (has('hi') ? '3 minutes' : '1 minute'), 'Kills all germs: bacteria, viruses and parasites. Let it cool covered; don’t add ice.'); done = true; }
-        if (!done && has('sun') && look !== 'mud') {
-          step('sun', 'Sunlight (SODIS)', 'Clear PET bottles of 2 L or less, shake, lay flat in full sun: 6 hours, or two full days if more than half the sky is cloud. ' + Math.ceil(L / 2) + ' bottle' + (Math.ceil(L / 2) > 1 ? 's' : '') + ' for ' + L + ' L.' + (cloudy ? ' Only once it is clear after filtering.' : '')); done = true; }
-        if (!done && has('bl')) {
-          const per = bs === 6 ? 2 : bs === 8 ? 1.5 : 10, drops = per * (cloudy ? 2 : 1) * L;
-          const ml = drops / 20;
-          step('bleach', 'Bleach: ' + (drops <= 60 ? Math.round(drops) + ' drops' : ml.toFixed(1) + ' mL (' + Math.round(drops) + ' drops)') + ' for ' + L + ' L', (cloudy ? 'Double dose for cloudy water. ' : '') + 'Stir, wait ' + (coldOrCloudy ? '60' : '30') + ' minutes. It should smell faintly of chlorine; if not, dose again and wait 15 minutes more.' + (crypto ? ' Bleach is weak against Cryptosporidium, common in ' + (src === 'river' ? 'rivers grazed by animals' : 'ponds and floodwater') + ': boil if you can.' : '')); done = true; }
-        if (!done && has('io')) {
-          if (has('preg')) warn.push('Iodine is not suitable in pregnancy or with thyroid problems.');
-          else { step('iodine', 'Iodine: ' + L * (cloudy ? 2 : 1) + ' tablet' + (L * (cloudy ? 2 : 1) > 1 ? 's' : '') + ' for ' + L + ' L', 'Wait ' + (has('cold') ? '60' : '30') + ' minutes; add vitamin C for taste only after. Not for long-term use (more than a few weeks).' + (crypto ? ' Iodine does not kill Cryptosporidium.' : '')); done = true; }
-        }
-        if (!done && has('sun') && look === 'mud') warn.push('Sunlight does not work on muddy water: settle and filter it until clear first.');
-        if (!done) step('stop', 'Not safe yet', 'Cloth and sand alone do not kill germs. You need heat, bleach, iodine or a sunny day. If you must drink, take the clearest water you can find — running water from a spring is the least risky.');
-        else step('store', 'Store it clean and covered', 'Use a clean, covered container and pour, don’t dip.' + (has('fire') || has('sun') ? ' Boiled or sun-treated water has no lasting protection: use it within a day or add bleach.' : ''));
-        if (src === 'tap' && look === 'clear' && !has('fire') && !has('bl')) warn.push('If the mains is still working and there is no boil-water notice, tap water is already treated.');
-      }
-      $(box, '.wt-plan').innerHTML = st.join('');
-      $(box, '.wt-warn').textContent = warn.join(' ');
-      $(box, '.wt-warn').hidden = !warn.length;
+    const u='wt'+(++uid);
+    const q=(k,l,opts,sel)=>field(u+k,l,select(u+k,opts,sel));
+    box.innerHTML='<p class="calc-title">Emergency water treatment decision aid</p><p class="calc-sub">Choose the safest available source. This is not a water quality test.</p><div class="calc-in">'+
+      q('src','Water source',[['safe','Verified safe drinking water'],['unknown','Fresh water, possible germs only'],['rain','Roof runoff'],['flood','Floodwater or sewage'],['chem','Suspected chemicals, fuel, metals or radioactive contamination'],['sea','Salt or brackish water']],'unknown')+
+      q('look','Water appearance / temperature',[['1','Clear, not very cold'],['2','Cloudy, colored or very cold']],'1')+
+      q('method','Available treatment',[['boil','Boil'],['6','6% regular unscented bleach'],['8.25','8.25% regular unscented bleach'],['none','Neither or unknown strength']],'boil')+
+      field(u+'v','Water volume (US gallons)','<input id="'+u+'v" type="number" min="0.25" step="0.25" value="1" inputmode="decimal">')+
+      q('alt','Elevation',[['1','6,500 ft or below'],['3','Above 6,500 ft']],'1')+'</div>'+
+      '<div class="calc-outs">'+out('decision','Recommended action','calc-big')+out('steps','Next steps')+'</div><p class="calc-note">Follow local health advisories. No home treatment can establish safety for unknown chemical contamination. Use an approved alternate supply.</p>';
+    const I=k=>$(box,'#'+u+k);
+    function draw(){
+      const src=I('src').value,m=I('method').value,g=Math.max(0,num(I('v'))), cloudy=I('look').value==='2';
+      let decision='',steps='';
+      if(src==='safe'){decision='Use verified safe water';steps='Store in a clean covered container.';}
+      else if(src!=='unknown'){decision='Do not drink';steps='Obtain an approved safe source. Do not rely on boiling, bleach, filters or a homemade still.';}
+      else if(m==='boil'){decision='Rolling boil: '+I('alt').value+' minute(s)';steps='Settle and cloth-filter cloudy water, then boil and cool covered. Microbial contamination only.';}
+      else if((m==='6'||m==='8.25')&&g>0){decision=Math.ceil(g*(m==='6'?8:6)*(cloudy?2:1))+' drops';steps='Use fresh regular unscented bleach suitable for disinfection. Filter cloudy water first. Mix, wait at least 30 minutes. If no faint chlorine smell, repeat dose and wait 15 minutes. Less reliable against parasites; prefer boiling.';}
+      else{decision='Not safe yet';steps='Find a verified safe source or suitable treatment. Cloth filtering alone is not disinfection.';}
+      $(box,'[data-o=decision]').textContent=decision;$(box,'[data-o=steps]').textContent=steps;
     }
-    box.addEventListener('input', plan); box.addEventListener('change', plan); plan();
+    box.addEventListener('input',draw);box.addEventListener('change',draw);draw();
   }
-
 
   /* ── Biodiesel batch: the doses on the Making Fuel page. Catalyst = (base + titration) × litres ÷ purity
      (base 3.5 g/L NaOH or 4.9 g/L KOH, for pure chemical; titrate with a 1 g/L solution of the same lye).

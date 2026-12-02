@@ -677,7 +677,7 @@
       ['s:choking', 'Choking', 'Back blows and thrusts', 'alert', 'red'], ['s:burn', 'Burn', 'Cool it for 20 minutes', 'fire', 'orange']]],
     maternal: ['now', [['#danger-birth', 'Birth going wrong', 'Bleeding, stuck, cord first', 'alert', 'red'], ['#newborn', 'Baby not breathing', 'Dry, warm, breathe for them', 'baby', 'red'],
       ['#infant-danger', 'Sick baby', 'Danger signs to act on', 'baby', 'orange'], ['s:dehydration', 'Diarrhoea', 'Rehydrate now', 'water', 'blue']]],
-    food: ['now', [['#water-purification', 'Make water safe', 'Boil, bleach or sun', 'water', 'blue'], ['#water-sourcing', 'Find water', 'Where to look first', 'tap', 'blue'],
+    food: ['now', [['#water-purification', 'Make water safe', 'Boil or disinfect safely', 'water', 'blue'], ['#water-sourcing', 'Find water', 'Where to look first', 'tap', 'blue'],
       ['s:dehydration', 'Diarrhoea', 'Oral rehydration', 'water', 'red'], ['#foraging', 'Is this plant safe?', 'Edibility rules and lookalikes', 'leaf', 'amber']]],
     'build-water': ['start', [['#testing', 'Is it safe to drink?', 'Treat and test', 'water', 'blue'], ['#rainwater', 'Collect rain', 'Roof, gutter, tank', 'cloud', 'blue'],
       ['#firstflush', 'First flush', 'Throw the dirty water away', 'tap', 'amber'], ['#wells', 'Dig a well', 'Siting and lining', 'hammer', 'amber']]],
