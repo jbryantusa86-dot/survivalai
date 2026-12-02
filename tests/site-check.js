@@ -684,12 +684,14 @@ async function browserChecks() {
     await pHome.locator('#btn-map-full').click();
     if(await pHome.locator('.map-wrap.map-full').count())fail('map-polish','full screen did not close');
     await pHome.locator('#btn-home').click();
+    const reset=await pHome.evaluate(()=>JSON.parse(document.querySelector('#map').dataset.view));
     await pHome.locator('#map .leaflet-control-zoom-in').click();
-    await pHome.waitForFunction(id=>{const v=JSON.parse(localStorage.getItem('ll-map-view-v1:'+id)||'null');return v&&v.zoom>0;},mapId);
-    const saved=await pHome.evaluate(id=>localStorage.getItem('ll-map-view-v1:'+id),mapId);
+    await pHome.waitForFunction(({id,zoom})=>{const v=JSON.parse(localStorage.getItem('ll-map-view-v1:'+id)||'null');const a=JSON.parse(document.querySelector('#map').dataset.view||'null');return v&&a&&a.zoom===zoom&&v.zoom===zoom&&v.lat===a.lat&&v.lon===a.lon;},{id:mapId,zoom:reset.zoom+1});
+    const saved=await pHome.evaluate(id=>JSON.parse(localStorage.getItem('ll-map-view-v1:'+id)),mapId);
     await pHome.reload();
     await pHome.waitForFunction(()=>document.querySelector('#map-status').textContent.includes('Real Memphis map · street map · linked'));
-    if(await pHome.evaluate(id=>localStorage.getItem('ll-map-view-v1:'+id),mapId)!==saved)fail('map-polish','saved view unexpectedly changed');
+    const restored=await pHome.evaluate(()=>JSON.parse(document.querySelector('#map').dataset.view));
+    if(restored.zoom!==saved.zoom||Math.abs(restored.lat-saved.lat)>0.0001||Math.abs(restored.lon-saved.lon)>0.0001)fail('map-polish','saved view not restored: '+JSON.stringify({saved,restored}));
     await pHome.locator('#forget-map-view').click();
     if(await pHome.evaluate(id=>localStorage.getItem('ll-map-view-v1:'+id),mapId))fail('map-polish','clear saved view failed');
     console.log('Real Memphis regional archive decoded and rendered');

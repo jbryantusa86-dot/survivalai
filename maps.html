@@ -223,7 +223,7 @@
   var home = DEFAULT_HOME.slice(), homeZoom = DEFAULT_ZOOM;
 
   if (window.L) L.Icon.Default.imagePath = 'assets/vendor/maps/images/';
-  var map = L.map('map', { zoomControl: true, attributionControl: true }).setView(home, homeZoom);
+  var map = L.map('map', { zoomControl: true, attributionControl: true, zoomAnimation: !nativeAndroid }).setView(home, homeZoom);
   map.attributionControl.setPrefix('');
   if(nativeAndroid)L.control.scale({imperial:true,metric:false,maxWidth:130,position:'bottomleft'}).addTo(map);
 
@@ -394,8 +394,10 @@
     function clearSavedViews(){try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k?.startsWith(viewPrefix))localStorage.removeItem(k);}}catch(e){}}
     remember.addEventListener('change',()=>{try{localStorage.setItem(viewSetting,remember.checked?'on':'off');}catch(e){}if(!remember.checked)clearSavedViews();});
     $('forget-map-view').addEventListener('click',()=>{clearSavedViews();$('native-map-message').textContent='Saved map views cleared.';});
-    function saveView(){if(!remember.checked||!activeRegion||restoringView||!currentSource)return;const c=map.getCenter();if(!insideMap({lat:c.lat,lon:c.lng}))return;try{localStorage.setItem(viewPrefix+activeRegion,JSON.stringify({lat:c.lat,lon:c.lng,zoom:map.getZoom()}));}catch(e){}}
-    map.on('moveend zoomend',saveView);
+    function actualView(){const c=map.getCenter();return {lat:Number(c.lat.toFixed(6)),lon:Number(c.lng.toFixed(6)),zoom:map.getZoom()};}
+    function publishView(){const v=actualView();$('map').dataset.view=JSON.stringify(v);return v;}
+    function saveView(){if(restoringView||!activeRegion||!currentSource)return;const v=publishView();if(!remember.checked||!insideMap(v))return;try{localStorage.setItem(viewPrefix+activeRegion,JSON.stringify(v));}catch(e){}}
+    map.on('moveend',saveView);
     function viewFor(region,header){
       if(!remember.checked)return null;
       try{const v=JSON.parse(localStorage.getItem(viewPrefix+region.id)||'null');if(v&&Number.isFinite(v.lat)&&Number.isFinite(v.lon)&&Number.isFinite(v.zoom)&&v.lat>=header.minLat&&v.lat<=header.maxLat&&v.lon>=header.minLon&&v.lon<=header.maxLon)return v;}catch(e){}
@@ -571,7 +573,7 @@
         if(header.specVersion!==3||![1,2,3,4].includes(header.tileType))throw Error('Unsupported map type');
         rasterHeader=header.tileType===1?null:header;nativeVectorHeader=header.tileType===1?header:null;$('map-flavor').disabled=!!rasterHeader;
         home=[header.centerLat,header.centerLon];const fitted=map.getBoundsZoom([[header.minLat,header.minLon],[header.maxLat,header.maxLon]]);homeZoom=Math.min(header.maxZoom,Math.max(header.minZoom,header.centerZoom,Math.min(12,fitted)));
-        currentSource=archive;restoringView=true;map.invalidateSize({pan:false});map.setMinZoom(header.minZoom);map.setMaxZoom(Math.min(24,header.maxZoom+2));const saved=viewFor(region,header);map.setView(saved?[saved.lat,saved.lon]:home,saved?Math.max(header.minZoom,Math.min(map.getMaxZoom(),saved.zoom)):homeZoom);activeRegion=region.id;restoringView=false;buildLayer();renderWaypoints();missingEl.classList.remove('show');
+        currentSource=archive;restoringView=true;map.invalidateSize({pan:false});map.setMinZoom(header.minZoom);map.setMaxZoom(Math.min(24,header.maxZoom+2));const saved=viewFor(region,header);map.setView(saved?[saved.lat,saved.lon]:home,saved?Math.max(header.minZoom,Math.min(map.getMaxZoom(),saved.zoom)):homeZoom,{animate:false});activeRegion=region.id;restoringView=false;publishView();buildLayer();renderWaypoints();missingEl.classList.remove('show');
         mapLabel=region.name+(rasterHeader?' · raster map':' · street map')+' · linked ('+(region.size/1048576).toFixed(1)+' MB)';statusEl.textContent=mapLabel;
         try{localStorage.setItem('ll-selected-map',region.id);}catch(e){}
       }catch(e){if(token===generation){clearMap();remove.hidden=false;statusEl.textContent='Unable to read map: '+e.message+'. Reconnect storage or relink the file.';}}
@@ -660,7 +662,7 @@
 
   /* ── Theme, reset, GPS ── */
   $('map-flavor').addEventListener('change', function (e) { theme = e.target.value; if(nativeAndroid)try{localStorage.setItem('ll-map-theme',theme);}catch(err){} buildLayer(); });
-  $('btn-home').addEventListener('click', function () { map.setView(home, homeZoom); });
+  $('btn-home').addEventListener('click', function () { map.setView(home, homeZoom,{animate:false}); });
 
   var youMarker = null;
   $('btn-locate').addEventListener('click', function () {
