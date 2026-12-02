@@ -98,3 +98,7 @@ US gallons and pounds, editable food energy and extra water, inventory deficits.
 ## 0.6.7.1 calculator hotfix
 
 Repair duplicated shopping-list price-rendering tail introduced in 0.6.7 by a dollar-sign replacement. Shared script syntax verified before commit. Add early static syntax validation and browser regression checks for 540 US gal / 1,080,000 kcal (six people, 90 days), and shopping dollar display. No changes to libraries, signing or user storage. CI verification pending.
+
+## 0.6.7.2 stockpile browser test correction
+
+The 0.6.7.1 signed package and static checks passed. The browser stockpile test dispatched non-bubbling synthetic events, so the delegated input/change handler never recalculated. Use Playwright fill and selectOption to exercise real input events. Keep the exact expected 540 gallon and 1,080,000 kcal assertions; no calculator behavior, library or signing changes. New CI verification pending.

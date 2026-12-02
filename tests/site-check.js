@@ -356,8 +356,8 @@ async function browserChecks() {
   await desk.goto(BASE_URL + 'sections/prep-stockpile.html');
   const sp = '.calc[data-calc=stockpile]';
   await desk.waitForSelector(sp + ' [data-o=water]');
-  await desk.$eval(sp + ' input[id$=p]', e => { e.value = 6; e.dispatchEvent(new Event('input')); });
-  await desk.$eval(sp + ' select[id$=d]', e => { e.value = 90; e.dispatchEvent(new Event('change')); });
+  await desk.locator(sp + ' input[id$=p]').fill('6');
+  await desk.locator(sp + ' select[id$=d]').selectOption('90');
   const water = await desk.$eval(sp + ' [data-o=water]', e => Number(e.textContent.replace(/[^0-9.]/g, '')));
   const energy = await desk.$eval(sp + ' [data-o=energy]', e => Number(e.textContent.replace(/[^0-9.]/g, '')));
   if (water !== 540 || energy !== 1080000) fail('calc', 'US stockpile 6 x 90: ' + water + ' gal, ' + energy + ' kcal');
