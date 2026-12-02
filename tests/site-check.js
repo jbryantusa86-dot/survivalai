@@ -460,12 +460,16 @@ async function browserChecks() {
   if (!(await desk.waitForSelector('.calc[data-calc=genwave] .gw-svg path', { timeout: 5000, state: 'attached' }).catch(() => null))) fail('calc', 'build-power.html: generator animation did not draw');
   // Water chooser: river water with a stove says boil; sea water without fire says do not drink.
   await desk.goto(BASE_URL + 'sections/food.html');
-  if (await desk.waitForSelector('.calc[data-calc=watertreat] .wt-step', { timeout: 5000 }).catch(() => null)) {
-    const steps = () => desk.$$eval('.calc[data-calc=watertreat] .wt-step b', a => a.map(x => x.textContent).join(' / '));
-    if (!/Boil it: a rolling boil for 1 minute/.test(await steps())) fail('calc', `water chooser, river + stove: ${await steps()}`);
-    await desk.selectOption('.calc[data-calc=watertreat] select >> nth=0', 'sea');
-    await desk.uncheck('.calc[data-calc=watertreat] .wt-chk input >> nth=0');
-    if (!/Do not drink it/.test(await steps())) fail('calc', `water chooser, sea without fire: ${await steps()}`);
+  const chooser = '.calc[data-calc=watertreat]';
+  if (await desk.waitForSelector(chooser + ' [data-o=decision]', { timeout: 5000 }).catch(() => null)) {
+    const decision = () => desk.$eval(chooser + ' [data-o=decision]', e => e.textContent);
+    if (await decision() !== 'Rolling boil: 1 minute(s)') fail('calc', 'water chooser default boil: ' + await decision());
+    await desk.locator(chooser + ' select[id$=alt]').selectOption('3');
+    if (await decision() !== 'Rolling boil: 3 minute(s)') fail('calc', 'water chooser high elevation: ' + await decision());
+    await desk.locator(chooser + ' select[id$=src]').selectOption('sea');
+    if (await decision() !== 'Do not drink') fail('calc', 'water chooser saltwater with heat: ' + await decision());
+    await desk.locator(chooser + ' select[id$=method]').selectOption('none');
+    if (await decision() !== 'Do not drink') fail('calc', 'water chooser saltwater without heat: ' + await decision());
   } else fail('calc', 'food.html: water chooser did not render');
   // Biodiesel calculator: 20 L at titration 2 with NaOH → (3.5 + 2) × 20 ÷ 0.99 ≈ 111 g, methanol 4 L.
   await desk.goto(BASE_URL + 'sections/fuel.html');

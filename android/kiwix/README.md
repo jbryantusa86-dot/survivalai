@@ -106,3 +106,7 @@ The 0.6.7.1 signed package and static checks passed. The browser stockpile test 
 ## 0.6.8 US Food & Water Safety
 
 Revise core food page water sourcing, microbial disinfection, water storage, rainwater, tested food preservation and sanitation. Keep step-by-step water and rainwater diagrams; retire misleading still, sunlight/bleach comparison and pit-latrine diagrams from this page while keeping assets and anchor IDs. Replace water decision aid, restrict EPA bleach strengths and align both tools. Add browser tests for chemical rejection and 8/16 drop EPA examples. Parse edited JS before commit. Legacy foraging/hunting/fishing marked unaudited; separate Field Water, Food Preservation and other articles remain to review. No native library/signing changes. CI and device test pending.
+
+## 0.6.8.1 water chooser regression test compatibility
+
+The v0.6.8 Android signed package and static site checks passed. Browser checks reported one failure: the old water chooser test still targeted removed .wt-step markup. Update that test for the new decision output and real select events, retaining default boiling and saltwater rejection coverage and adding high-elevation boiling and saltwater rejection even with heat. New chemical-contamination and 8/16 drop checks remain unchanged. Test syntax validated; no runtime, library or signing changes. CI pending.
