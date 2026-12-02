@@ -19,7 +19,7 @@
     .map-missing { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:.75rem; background:rgba(7,10,9,.92); border-radius:8px; padding:2rem; z-index:500; }
     .map-missing.show { display:flex; }
     .map-missing code { background:var(--bg-3); border:1px solid var(--border-hi); border-radius:4px; padding:.15rem .4rem; font-size:.85rem; }
-    #native-grid[hidden],#native-waypoints[hidden],#wp-cancel[hidden],#native-navigation[hidden],#native-map-panel[hidden],#native-map-remove[hidden],#btn-locate[hidden],#btn-add-region[hidden],#ll-globe[hidden] {display:none!important;}
+    #wp-backup-file[hidden],#native-grid[hidden],#native-waypoints[hidden],#wp-cancel[hidden],#native-navigation[hidden],#native-map-panel[hidden],#native-map-remove[hidden],#btn-locate[hidden],#btn-add-region[hidden],#ll-globe[hidden] {display:none!important;}
     #region-select {max-width:100%;min-width:0;}
     .wp-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
     #native-grid label,#native-waypoints label {display:block;min-width:0;font-size:.8rem;}
@@ -101,6 +101,11 @@
       <p id="wp-status" role="status"></p>
       <div class="map-controls"><label>Measure from <select id="wp-from"><option value="">Select a point</option><option value="@gps">Last GPS fix</option></select></label><label>To <select id="wp-to"><option value="">Select a point</option></select></label><button class="btn btn-sm btn-outline" type="button" id="wp-measure">Measure</button><button class="btn btn-sm btn-outline" type="button" id="wp-clear-measure">Clear</button></div>
       <p id="wp-distance" role="status">Straight-line distance only; not a driving or walking route.</p>
+      <details id="wp-backup-panel"><summary>Backup &amp; Restore</summary>
+        <p>Export a private JSON file to local storage or a USB drive. Import merges new locations and keeps existing ones if IDs conflict. Backups contain coordinates and notes in plain text; store securely.</p>
+        <div class="map-controls"><a id="wp-export" class="btn btn-sm btn-outline" href="/native/export-waypoints">Export Backup</a><button type="button" class="btn btn-sm btn-outline" id="wp-import">Restore Backup</button><input id="wp-backup-file" type="file" accept=".json,application/json" hidden></div>
+        <p id="wp-backup-status" role="status">No automatic cloud backup.</p>
+      </details>
       <p id="wp-count"></p><div id="wp-list"></div>
     </div>
   </details>
@@ -307,6 +312,37 @@
       try{localStorage.setItem(WP_KEY,JSON.stringify(next));waypoints=next;return true;}
       catch(e){$('wp-status').textContent='Could not save locally. No changes made.';return false;}
     }
+    const backupStatus=$('wp-backup-status');
+    window.llWaypointBackup=()=>wpStorageOk?{format:'last-light-waypoints',version:1,exportedAt:new Date().toISOString(),waypoints:waypoints.map(w=>({id:w.id,name:w.name,category:w.category,lat:w.lat,lon:w.lon,notes:w.notes}))}:null;
+    $('wp-export').addEventListener('click',e=>{if(!wpStorageOk){e.preventDefault();backupStatus.textContent='Saved waypoint storage is unreadable; export unavailable.';}});
+    window.addEventListener('ll-waypoint-export',e=>{backupStatus.textContent=e.detail?.message||'Export finished.';});
+    $('wp-import').addEventListener('click',()=>{$('wp-backup-file').click();});
+    $('wp-backup-file').addEventListener('change',async e=>{
+      const file=e.target.files[0];e.target.value='';
+      if(!file)return;
+      try{
+        if(file.size>2097152)throw Error('Backup exceeds the 2 MB limit.');
+        const data=JSON.parse(await file.text());
+        if(!data||data.format!=='last-light-waypoints'||data.version!==1||!Array.isArray(data.waypoints)||data.waypoints.length>1000)throw Error('Not a supported Last Light waypoint backup.');
+        const incoming=data.waypoints.map(w=>{
+          if(!validPoint(w)||!w.id.startsWith('wp-'))throw Error('Backup contains invalid waypoint data.');
+          return {id:w.id,name:w.name,category:w.category,lat:w.lat,lon:w.lon,notes:w.notes};
+        });
+        if(new Set(incoming.map(w=>w.id)).size!==incoming.length)throw Error('Backup contains duplicate IDs.');
+        const existing=new Map(waypoints.map(w=>[w.id,w]));
+        const same=(a,b)=>a.name===b.name&&a.category===b.category&&a.lat===b.lat&&a.lon===b.lon&&a.notes===b.notes;
+        const added=incoming.filter(w=>!existing.has(w.id));
+        const conflicts=incoming.filter(w=>existing.has(w.id)&&!same(existing.get(w.id),w)).length;
+        const duplicates=incoming.length-added.length-conflicts;
+        if(!wpStorageOk)throw Error('Existing storage is unreadable. Export or recover it before restoring; no data overwritten.');
+        if(waypoints.length+added.length>1000)throw Error('Restore would exceed the 1,000 waypoint limit.');
+        if(!added.length){backupStatus.textContent='No new waypoints. '+duplicates+' duplicate(s), '+conflicts+' conflicting ID(s) kept locally.';return;}
+        if(!confirm('Restore '+added.length+' new waypoint(s)? '+duplicates+' duplicates and '+conflicts+' conflicts will be skipped. Existing locations remain unchanged.')){backupStatus.textContent='Restore cancelled.';return;}
+        if(!saveWaypoints([...waypoints,...added]))throw Error('Unable to save restored waypoints.');
+        resetForm();clearMeasure();renderWaypoints();
+        backupStatus.textContent='Restored '+added.length+' waypoint(s). '+duplicates+' duplicate(s), '+conflicts+' conflict(s) skipped.';
+      }catch(err){backupStatus.textContent='Restore rejected: '+err.message;}
+    });
     function pointText(w){return w.lat.toFixed(6)+', '+w.lon.toFixed(6);}
     function insideMap(w){
       const r=regions.find(r=>r.id===$('region-select').value);

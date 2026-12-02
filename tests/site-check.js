@@ -589,6 +589,22 @@ async function browserChecks() {
   await pHome.locator('#grid-form button[type=submit]').click();
   if(!(await pHome.locator('#grid-result').textContent()).includes('16N 241596 E 3872266 N'))fail('grid','UTM incorrect');
   if(!(await pHome.locator('#grid-result').textContent()).includes('16S BD 41595 72265'))fail('grid','MGRS incorrect');
+  await pHome.locator('#wp-backup-panel summary').click();
+  const backup=await pHome.evaluate(()=>window.llWaypointBackup());
+  if(backup.format!=='last-light-waypoints'||backup.version!==1||backup.waypoints.length!==1)fail('waypoint-backup','invalid export snapshot');
+  const extra={id:'wp-restore-test',name:'Restored point',category:'Family',lat:34.98,lon:-89.84,notes:'Offline restore'};
+  const conflict={...backup.waypoints[0],name:'Conflicting name'};
+  const restore={...backup,waypoints:[conflict,extra]};
+  pHome.once('dialog',d=>d.accept());
+  await pHome.locator('#wp-backup-file').setInputFiles({name:'restore.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(restore))});
+  await pHome.waitForFunction(()=>document.querySelector('#wp-backup-status').textContent.includes('Restored 1 waypoint'));
+  if((await pHome.locator('#wp-list .wp-card').count())!==2)fail('waypoint-backup','restore count incorrect');
+  if((await pHome.locator('#wp-list').textContent()).includes('Conflicting name'))fail('waypoint-backup','existing point overwritten');
+  await pHome.locator('#wp-backup-file').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{"version":99}')});
+  await pHome.waitForFunction(()=>document.querySelector('#wp-backup-status').textContent.includes('Restore rejected'));
+  if((await pHome.locator('#wp-list .wp-card').count())!==2)fail('waypoint-backup','invalid restore modified data');
+  await pHome.locator('#wp-backup-file').setInputFiles({name:'duplicate.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(restore))});
+  await pHome.waitForFunction(()=>document.querySelector('#wp-backup-status').textContent.includes('No new waypoints'));
   await personal.close();
   await browser.close();
 }

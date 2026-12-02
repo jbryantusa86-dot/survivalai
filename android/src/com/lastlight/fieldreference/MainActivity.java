@@ -19,13 +19,51 @@ import java.util.*;
 public final class MainActivity extends Activity {
  private static final String HOST = "last-light.reference.local";
  private static final String HOME = "https://" + HOST + "/index.html";
- private static final int PICK = 21, PICK_RESOURCES = 22, PICK_PDF_FOLDER = 23, PICK_PDF_BATCH = 24, PICK_REFERENCE_FOLDER = 25, PICK_MAPS = 26;
+ private static final int PICK = 21, PICK_RESOURCES = 22, PICK_PDF_FOLDER = 23, PICK_PDF_BATCH = 24, PICK_REFERENCE_FOLDER = 25, PICK_MAPS = 26, SAVE_WAYPOINTS = 28;
  private final ExecutorService pdfImports=Executors.newSingleThreadExecutor();
  private volatile boolean pdfImportClosed=false;
  private boolean pdfImportBusy=false;
  private WebView web;
  private boolean readerFullscreen=false;
  private static final int GPS_PERMISSION=27;
+ private byte[] waypointExport;
+ private boolean waypointExportBusy=false;
+ private static final int MAX_WAYPOINT_BACKUP=2*1024*1024;
+ private void exportWaypoints(){
+  if(!onMapPage()||waypointExportBusy)return;
+  waypointExportBusy=true;
+  web.evaluateJavascript("typeof window.llWaypointBackup==='function'?window.llWaypointBackup():null",result->{
+   try{
+    if(!onMapPage())throw new IOException("Map page closed");
+    JSONObject backup=new JSONObject(result);
+    if(!"last-light-waypoints".equals(backup.optString("format"))||backup.optInt("version")!=1||backup.getJSONArray("waypoints").length()>1000)throw new IOException("Invalid waypoint backup");
+    byte[] bytes=backup.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    if(bytes.length>MAX_WAYPOINT_BACKUP)throw new IOException("Waypoint backup too large");
+    waypointExport=bytes;
+    Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+    i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");
+    i.putExtra(Intent.EXTRA_TITLE,"Last-Light-Waypoints-"+new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date())+".json");
+    i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+    startActivityForResult(i,SAVE_WAYPOINTS);
+   }catch(Exception e){waypointExport=null;waypointExportBusy=false;navStatus("ll-waypoint-export","Unable to start export. Open saved waypoints and try again.");}
+  });
+ }
+ private void finishWaypointExport(int result,Intent data){
+  final byte[] payload=waypointExport;waypointExport=null;
+  if(result!=RESULT_OK||data==null||data.getData()==null){waypointExportBusy=false;navStatus("ll-waypoint-export","Export cancelled.");return;}
+  if(payload==null){waypointExportBusy=false;navStatus("ll-waypoint-export","Export interrupted. Try again.");return;}
+  final Uri uri=data.getData();
+  pdfImports.execute(()->{
+   String message="Waypoint backup saved.";
+   try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+    if(out==null)throw new IOException("Cannot write backup");
+    out.write(payload);out.flush();
+   }catch(Exception e){message="Backup could not be written. Check your storage and export again.";}
+   final String status=message;
+   runOnUiThread(()->{waypointExportBusy=false;if(!pdfImportClosed)navStatus("ll-waypoint-export",status);});
+  });
+ }
+
  private final android.os.Handler navHandler=new android.os.Handler(android.os.Looper.getMainLooper());
  private android.location.LocationManager gpsManager;
  private android.location.LocationListener gpsListener;
@@ -538,6 +576,7 @@ public final class MainActivity extends Activity {
       if(validId(id))startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("open-id",id));return true;
      }
      if(req.isForMainFrame()&&"/native/scan-zim-folder".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("scan-folder",true));return true;}
+     if(req.isForMainFrame()&&"/native/export-waypoints".equals(path)){if(req.hasGesture())exportWaypoints();return true;}
      if(req.isForMainFrame()&&"/native/gps-fix".equals(path)){startGps();return true;}
      if(req.isForMainFrame()&&"/native/gps-stop".equals(path)){stopGps();navStatus("ll-gps","GPS stopped.");return true;}
      if(req.isForMainFrame()&&"/native/compass-start".equals(path)){startCompass();return true;}
@@ -581,6 +620,7 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
+  if(request==SAVE_WAYPOINTS){finishWaypointExport(result,data);return;}
   if(request==PICK_MAPS){if(result==RESULT_OK&&data!=null)importMaps(data);else notifyMaps("No maps selected");return;}
   if(request==PICK_PDF_FOLDER||request==PICK_PDF_BATCH||request==PICK_REFERENCE_FOLDER){
    if(result==RESULT_OK&&data!=null)importPdfSelection(data,request!=PICK_PDF_BATCH,request==PICK_REFERENCE_FOLDER);else notifyResources("No files selected.");
