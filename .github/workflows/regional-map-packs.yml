@@ -1,0 +1,65 @@
+name: Mid-South offline map packs
+
+on:
+  push:
+    branches: [native-kiwix-development]
+    paths:
+      - '.github/workflows/regional-map-packs.yml'
+      - 'tools/verify-regional-map.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: memphis-olive-branch
+            bbox: '-90.40,34.65,-89.35,35.45'
+            zoom: 15
+          - name: mid-south-overview
+            bbox: '-92.30,32.80,-87.00,37.30'
+            zoom: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PMTiles extractor
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --max-time 180 -o "$RUNNER_TEMP/pmtiles.tar.gz" https://github.com/protomaps/go-pmtiles/releases/download/v1.30.3/go-pmtiles_1.30.3_Linux_x86_64.tar.gz
+          tar -xzf "$RUNNER_TEMP/pmtiles.tar.gz" -C "$RUNNER_TEMP" pmtiles
+          chmod +x "$RUNNER_TEMP/pmtiles"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Extract bounded regional basemap
+        env:
+          PACK: ${{ matrix.name }}
+          BBOX: ${{ matrix.bbox }}
+          MAXZOOM: ${{ matrix.zoom }}
+        run: |
+          set -euo pipefail
+          mkdir -p map-pack
+          src=""
+          for i in $(seq 1 10); do
+            d=$(date -u -d "$i days ago" +%Y%m%d)
+            candidate="https://build.protomaps.com/$d.pmtiles"
+            if curl -fsIL --max-time 15 "$candidate" >/dev/null; then src="$candidate"; break; fi
+          done
+          test -n "$src" || { echo "No recent basemap source available"; exit 1; }
+          echo "$src" | tee map-pack/SOURCE.txt
+          pmtiles extract "$src" "map-pack/$PACK.pmtiles" --bbox="$BBOX" --maxzoom="$MAXZOOM"
+          pmtiles show "map-pack/$PACK.pmtiles"
+          python3 tools/verify-regional-map.py "map-pack/$PACK.pmtiles" "$BBOX" "$MAXZOOM"
+          printf '%s\n' 'Map data © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright' 'Basemap: Protomaps, https://docs.protomaps.com/basemaps/downloads' 'Contains street basemap data, not live hazards, terrain contours, GPS or routing.' 'Extract the ZIP and select the .pmtiles file using Last Light > Offline Maps > Add Map Files.' > map-pack/READ-ME.txt
+          (cd map-pack && sha256sum "$PACK.pmtiles" > SHA256SUMS.txt)
+          du -h map-pack/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Last-Light-Map-${{ matrix.name }}
+          path: map-pack/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

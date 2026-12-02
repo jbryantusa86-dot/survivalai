@@ -161,3 +161,7 @@ A unified folder scan first links PDFs, then opens the existing ZIM importer onl
 
 ## 0.6.18 Native offline map foundation
 Android-specific PMTiles v3 vector map file selection, persistent read-only document grants, header and bounds validation, metadata-only library, availability indicator, map selection persistence, and unlink without deletion. Read bounded byte ranges directly from the selected seekable descriptor (honor asset offset) using a custom PMTiles source; no full map buffering, file copy, internet or location permission. Existing browser/desktop map workflow preserved. Android hides the legacy UK demo, live world and GPS controls. Protomaps-compatible MVT schema only; raster PMTiles, MBTiles, other vector schemas, topographic layers and turn-by-turn routing not implemented. No US map file bundled. CI covers the empty Android map library; physical-device range/render/restart tests pending. PDF, Kiwix and signing unchanged.
+
+
+## Regional map packs
+Separate GitHub Actions workflow builds two downloadable Protomaps v3 MVT extracts: Memphis/Olive Branch at zoom 15 and wider Mid-South at zoom 12. Data is not baked into the APK. The workflow checks bounds, header, archive sections and layer metadata; includes source and SHA-256. No device rendering or GPS tests claimed. Download the map ZIP, extract the .pmtiles file, and link it in Offline Maps. No recurring scheduled download.
