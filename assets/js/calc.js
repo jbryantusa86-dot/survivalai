@@ -1720,21 +1720,7 @@
       fit.forEach(it => { if (have[it[0]]) got.push(it); else if (it[2] <= left) { now.push(it); left -= it[2]; } else next.push(it); });
       $(box, '.bl-now').innerHTML = now.map(it => row(it, false)).join('') + got.map(it => row(it, true)).join('') || '<li>Nothing fits: start with the free things (cash, a plan).</li>';
       $(box, '.bl-next').innerHTML = next.slice(0, 12).map(it => row(it, false)).join('') || '<li>That’s the full list. Now practise with it.</li>';
-      $(box, '[data-o=spend]').textContent = '
-      $(box, '[data-o=n]').textContent = now.length; $(box, '[data-o=got]').textContent = got.length + ' of ' + fit.length;
-      store.set(K, have);
-    }
-    box.addEventListener('change', e => {
-      const priceId=e.target.dataset && e.target.dataset.price;
-      if(priceId){const item=I.find(it=>it[0]===priceId);if(item){item[2]=Math.max(0,Number(e.target.value)||0);prices[priceId]=item[2];store.set('prep-buy-prices-us',prices);}}
-      const id = e.target.dataset && e.target.dataset.id;
-      if (id) { if (e.target.checked) have[id] = 1; else delete have[id]; }
-      draw();
-    });
-    draw();
-  }
-
- + (b - left).toFixed(2);
+      $(box, '[data-o=spend]').textContent = '$' + (b - left).toFixed(2);
       $(box, '[data-o=n]').textContent = now.length; $(box, '[data-o=got]').textContent = got.length + ' of ' + fit.length;
       store.set(K, have);
     }

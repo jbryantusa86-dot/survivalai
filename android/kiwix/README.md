@@ -94,3 +94,7 @@ Rewrite US solar/generator guidance; replace UK sizer climate assumptions with e
 ## 0.6.7 US stockpile and purchasing references
 
 US gallons and pounds, editable food energy and extra water, inventory deficits. Preserve existing rotation and ownership data; editable USD planning placeholders, not actual retail quotes. US food dates, safe storage and tested canning references. Preserve FIFO diagram. Hide redundant desktop Kiwix installation and drive sizing in Android expansion view, keep archive catalog and library. Full Food & Water section still requires separate safety audit. No native reader or signing changes. CI and device test pending.
+
+## 0.6.7.1 calculator hotfix
+
+Repair duplicated shopping-list price-rendering tail introduced in 0.6.7 by a dollar-sign replacement. Shared script syntax verified before commit. Add early static syntax validation and browser regression checks for 540 US gal / 1,080,000 kcal (six people, 90 days), and shopping dollar display. No changes to libraries, signing or user storage. CI verification pending.

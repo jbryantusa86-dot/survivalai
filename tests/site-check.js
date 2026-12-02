@@ -58,6 +58,10 @@ function checkTarget(check, from, href) {
   if (anchor && target.endsWith('.html') && !idsIn(read(target)).has(anchor)) fail(check, `${from} → ${href}: no id="${anchor}" in ${target}`);
 }
 
+/* Parse the shared calculator script before launching browser tests. */
+try { new vm.Script(read('assets/js/calc.js'), { filename: 'assets/js/calc.js' }); }
+catch (e) { fail('calc-syntax', e.message); }
+
 /* ── 1. Internal links and anchors ───────────────────────────────── */
 for (const page of htmlPages) {
   const html = read(page).replace(/<script[\s\S]*?<\/script>/g, '');      // static markup only
@@ -347,6 +351,20 @@ async function browserChecks() {
   if (await desk.$eval('.calc[data-calc=bleach] [data-o=drops]', e => e.textContent) !== '43 drops') fail('calc', 'bleach dose for 20 L is not 43 drops');
   await desk.goto(BASE_URL + 'sections/energy.html'); await desk.waitForSelector('.calc[data-calc=solar] .calc-ov');
   if (await desk.$eval('.calc[data-calc=solar] [data-o=bat]', e => e.textContent) !== '275 Ah at 12 V') fail('calc', 'solar battery for 550 Wh/day is not 275 Ah (the page’s worked example)');
+
+  // US stockpile regression: six people for 90 days, one gallon and 2,000 kcal each daily.
+  await desk.goto(BASE_URL + 'sections/prep-stockpile.html');
+  const sp = '.calc[data-calc=stockpile]';
+  await desk.waitForSelector(sp + ' [data-o=water]');
+  await desk.$eval(sp + ' input[id$=p]', e => { e.value = 6; e.dispatchEvent(new Event('input')); });
+  await desk.$eval(sp + ' select[id$=d]', e => { e.value = 90; e.dispatchEvent(new Event('change')); });
+  const water = await desk.$eval(sp + ' [data-o=water]', e => Number(e.textContent.replace(/[^0-9.]/g, '')));
+  const energy = await desk.$eval(sp + ' [data-o=energy]', e => Number(e.textContent.replace(/[^0-9.]/g, '')));
+  if (water !== 540 || energy !== 1080000) fail('calc', 'US stockpile 6 x 90: ' + water + ' gal, ' + energy + ' kcal');
+  await desk.goto(BASE_URL + 'sections/prep-buy.html');
+  await desk.waitForSelector('.calc[data-calc=buylist] [data-price]');
+  const spend = await desk.$eval('.calc[data-calc=buylist] [data-o=spend]', e => e.textContent);
+  if (!/^\$\d+\.\d{2}$/.test(spend)) fail('calc', 'US shopping total formatting: ' + spend);
 
   // Sun clock: London midsummer noon sun stands about 62° high; the overhang shades the window then.
   await desk.goto(BASE_URL + 'sections/shelter.html'); await desk.waitForSelector('.calc[data-calc=sun] .calc-ov', { timeout: 5000 }).catch(() => fail('calc', 'shelter.html: sun clock did not render'));
