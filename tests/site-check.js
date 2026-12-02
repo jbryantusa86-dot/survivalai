@@ -517,6 +517,24 @@ async function browserChecks() {
   for (const id of ['fig-cpr-steps', 'fig-choking-steps', 'fig-splint-steps', 'fig-tourniquet-steps', 'fig-recovery-steps'])
     if (!(await desk.$('#' + id + ' .dg-ctl'))) fail('players', `medical.html: ${id} has no controls`);
 
+  // Exercise the Android-only home without requiring native bridges.
+  const personal = await browser.newContext({ viewport: {width:390,height:844}, isMobile:true, hasTouch:true, serviceWorkers:'block' });
+  await personal.route('http://last-light.reference.local/**', async route => {
+    const u = new URL(route.request().url());
+    const response = await route.fetch({url:new URL(u.pathname.slice(1)+u.search, BASE_URL).href});
+    await route.fulfill({response});
+  });
+  const pHome = await personal.newPage();
+  await pHome.goto('http://last-light.reference.local/index.html');
+  if (!(await pHome.locator('#personal-home').isVisible())) fail('personal-home','Android shortcuts are hidden');
+  if (await pHome.locator('#personal-home .personal-shortcut').count() !== 8) fail('personal-home','expected eight shortcuts');
+  if (await pHome.locator('details.personal-fold[open]').count() !== 0) fail('personal-home','groups should start collapsed');
+  await pHome.getByText('Browse All Sections',{exact:true}).click();
+  if (!(await pHome.locator('.sections-grid-layout').isVisible())) fail('personal-home','guide sections did not expand');
+  await pHome.locator('#personal-search').click();
+  if (!(await pHome.locator('.palette').isVisible())) fail('personal-home','search shortcut did not open search');
+  if (await pHome.evaluate(() => document.documentElement.scrollWidth) > 392) fail('personal-home','horizontal overflow');
+  await personal.close();
   await browser.close();
 }
 

@@ -144,3 +144,8 @@ Add US electrical, water pump, plumbing, construction, mechanical and workshop r
 ## 0.6.15 remaining UK content audit — household and field guidance
 
 Update US emergency planning, family and bag guidance, fire and shelter, RV, urban, rural and safe-room references; correct visible hunting/fishing labels and shortcuts. Retain inherited UK legal sections in clearly labeled collapsed historical panels, including original diagrams, so existing anchor links remain available; do not use archived material for US decisions. Retain all native library and signing code. Remaining inherited metric examples, search/AI data, graphics and individual specialist articles need review before final offline validation. CI and device verification pending.
+
+
+## 0.6.16 personal Android home
+
+Add native-host-only compact home with eight high-priority reference shortcuts, up to three recent pages from the existing local history, and collapsed original artwork, full guide, readiness and tools groups. Keep all original assets/IDs and make hash links expand enclosing groups. Add direct sidebar library access; preserve the Bunker Bot header and existing setup page until offline AI work. Web homepage and native reader/permissions/signing unchanged. Add simulated Android-host Playwright coverage; CI and device verification pending.

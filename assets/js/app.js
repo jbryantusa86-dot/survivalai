@@ -254,7 +254,7 @@
     setupServiceWorker();
     if (!PERSONAL_ANDROID) setupInstallPrompt();
     setupOfflineStatus();
-    if (PERSONAL_ANDROID) personalizeAndroid();
+    if (PERSONAL_ANDROID) { personalizeAndroid(); setupPersonalHome(); }
     markStandalone();
   }
 
@@ -268,6 +268,59 @@
     if(expansion){expansion.hidden=false;expansion.style.display='';}
     const action = document.querySelector('[data-personal-library]');
     if (action) { action.href = 'literature.html'; action.textContent = 'Open Reference Library'; action.hidden = false; action.style.display = ''; }
+  }
+
+  function setupPersonalHome() {
+    const home = document.getElementById('personal-home');
+    if (!home) return;
+    home.hidden = false;
+    home.querySelectorAll('[data-personal-icon]').forEach(el => {
+      const name = el.dataset.personalIcon;
+      if (ICONS[name]) el.insertBefore(iconSpan(name, false), el.firstChild);
+    });
+    const search = document.getElementById('personal-search');
+    const originalSearch = document.querySelector('.search-btn');
+    if (search && originalSearch) search.addEventListener('click', () => originalSearch.click());
+    else if (search) search.hidden = true;
+    const links = document.getElementById('personal-recent-links');
+    if (links) {
+      try {
+        const recent = JSON.parse(localStorage.getItem('ll-recent') || '[]');
+        const allowed = new Map(navPagesWithGroups().filter(p => p.id !== 'home' && p.id !== 'download' && !p.href.startsWith('sections/region-')).map(p => [p.href,p.label]));
+        const seen = new Set();
+        if (Array.isArray(recent)) recent.filter(r => r && allowed.has(r.href) && !seen.has(r.href) && seen.add(r.href)).slice(0,3).forEach(r => {
+          const a = document.createElement('a'); a.href = SITE_BASE + r.href; a.textContent = allowed.get(r.href); links.appendChild(a);
+        });
+        if (links.children.length) document.getElementById('personal-recent').hidden = false;
+      } catch (e) {}
+    }
+    // Keep all original content and IDs; fold long sections on Android only.
+    function fold(el, label) {
+      if (!el || !el.parentNode) return;
+      const d = document.createElement('details'); d.className = 'personal-fold';
+      const summary = document.createElement('summary'); summary.textContent = label;
+      d.appendChild(summary); el.before(d); d.appendChild(el);
+    }
+    const sections = [...document.querySelectorAll('.dash-section')];
+    const labelMap = { 'Preparedness Status':'Readiness Dashboard', 'Quick Reference — Immediate Access':'Emergency Reference Cards', 'All Sections':'Browse All Sections', 'Interactive Tools':'Interactive Tools', 'Reference & Quick Access':'More References' };
+    sections.forEach(el => {
+      const title = el.querySelector('.dash-section-title');
+      if (title && labelMap[title.textContent.trim()]) fold(el,labelMap[title.textContent.trim()]);
+    });
+    const hero = document.querySelector('.hero-dashboard');
+    if (hero) fold(hero,'Original Bunker Artwork & Guide');
+    // Direct anchor links should never land in a closed group.
+    function revealAnchor() {
+      let target;
+      try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
+      if (target) {
+        let p = target.parentElement;
+        while (p) { if (p.matches('details.personal-fold')) p.open = true; p = p.parentElement; }
+        target.scrollIntoView();
+      }
+    }
+    if (location.hash) revealAnchor();
+    window.addEventListener('hashchange', revealAnchor);
   }
 
   /* =================== EMOJI → LINE ICONS ===================
@@ -1818,6 +1871,14 @@
       });
     }
     // "Bunker Bot" quick tile opens the panel when this page has one.
+    if (PERSONAL_ANDROID) {
+      const quick = sidebar.querySelector('.sidebar-quick');
+      if (quick) {
+        const lib = document.createElement('a'); lib.href = base + 'literature.html'; lib.className = 'quick-tile'; lib.dataset.page = 'literature';
+        lib.innerHTML = ICONS.books + '<span>My Library</span>';
+        const bot = quick.querySelector('.quick-bot'); if (bot) bot.replaceWith(lib); else quick.appendChild(lib);
+      }
+    }
     const botTile = sidebar.querySelector('.quick-bot');
     const botToggle = document.getElementById('aria-toggle');
     if (botTile && botToggle) {
