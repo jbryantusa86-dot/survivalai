@@ -68,3 +68,7 @@ Reviewed 2024 AHA/Red Cross first-aid guidance, Red Cross severe bleeding, CDC v
 ## 0.6.11 Medical safety pass 2
 
 Reviewed AHA 2025 adult and pediatric BLS (including changed infant hand technique), AHA/Red Cross 2024 first aid, CDC seizures, stroke, low blood sugar, rabies, tetanus, concussion, and Ohio State emergency delivery. Synchronize SOS texts, remove unsafe oral glucose in unconscious people and self-treatment recommendations. Preserve five interactive regression-tested figures, move splint demonstration, revise field first aid. No clinician review; remaining graphic assets and printable references still need audit.
+
+## 0.6.12 Hunting, fishing and game processing
+
+Sources checked Dec 1, 2026: MDWFP general hunting and fishing, seasons, CWD zones and 2026–27 notice, fish ID guide and public water rules; TWRA; USFWS migratory birds; MDMR; MDEQ fish advisories; MSU Extension Forgotten Foods; Poison Control wild mushrooms; CDC CWD and hunters/bird flu; FoodSafety.gov temperatures and Penn State Extension wild game handling. Rebuild US content, link live regulatory resources, preserve conventional fishing and butchery media, archive legacy trap instructions in Git history. No blanket emergency legal exception. Foraging is safety and expert-ID reference, not a validated field key. Other UK climate and livestock articles still outstanding.
