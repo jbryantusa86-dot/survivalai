@@ -139,3 +139,8 @@ Site checks for 0.6.13 passed all 79 static pages but browser checks expected th
 ## 0.6.14 US technical systems and engineering
 
 Add US electrical, water pump, plumbing, construction, mechanical and workshop references; correct gravity flow calculator to ft/psi/US gal and update its browser fixture. Replace unsafe rafter rule with conceptual dimensions, remove refrigerant venting guidance and restrict improvised steam guidance. Retain existing engineering SVGs and animations except where unsafe specifications required correction. Legacy metric technical examples remain in some sections and require the next audit. No native Kiwix, PDF or signing changes. CI/device verification pending.
+
+
+## 0.6.15 remaining UK content audit — household and field guidance
+
+Update US emergency planning, family and bag guidance, fire and shelter, RV, urban, rural and safe-room references; correct visible hunting/fishing labels and shortcuts. Retain inherited UK legal sections in clearly labeled collapsed historical panels, including original diagrams, so existing anchor links remain available; do not use archived material for US decisions. Retain all native library and signing code. Remaining inherited metric examples, search/AI data, graphics and individual specialist articles need review before final offline validation. CI and device verification pending.
