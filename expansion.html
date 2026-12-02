@@ -323,7 +323,7 @@ document.getElementById('maps').innerHTML=MAPS.map(card).join('');
       const matches=personalExpansion&&pattern?books.filter(b=>b.available!==false&&String(b.name||'').toLowerCase().startsWith(pattern[0].toLowerCase())&&String(b.name||'').toLowerCase().endsWith(pattern[pattern.length-1].toLowerCase())):[];
       if(personalExpansion&&isArchive){const saved=localStorage.getItem('ll-zim-shelf:'+z.name);const selected=books.find(b=>b.id===saved&&b.available!==false);if(selected&&!matches.some(b=>b.id===selected.id))matches.push(selected);}
       const ready=matches.length>0;
-      const actions=personalExpansion&&isArchive?(ready?matches.map(b=>({text:'Read '+(b.title||b.name),href:'/native/kiwix-open/'+encodeURIComponent(b.id),primary:true,sameWindow:true})):[{text:'Scan reference folder',href:'/native/scan-reference-folder',primary:true,sameWindow:true},{text:'My Kiwix Library',href:'/native/kiwix-library',sameWindow:true}]):[{text:z.label||'Download from Kiwix →',href:z.url,primary:true}];
+      const actions=personalExpansion&&isArchive?(ready?matches.map(b=>({text:'Read '+(b.title||b.name),href:'/native/kiwix-open/'+encodeURIComponent(b.id),primary:true,sameWindow:true})):[{text:'Scan Kiwix downloads',href:'/native/scan-zim-folder',primary:true,sameWindow:true},{text:'Scan reference folder',href:'/native/scan-reference-folder',sameWindow:true},{text:'My Kiwix Library',href:'/native/kiwix-library',sameWindow:true}]):[{text:z.label||'Download from Kiwix →',href:z.url,primary:true}];
       if(personalExpansion&&isArchive&&books.some(b=>b.available!==false))actions.push({text:'Choose linked archive',href:'#personal-expansion',sameWindow:true,onClick:e=>{e.preventDefault();chooseArchive(z,books);}});
       return {
         title:z.name, author:z.size, desc:plain(z.desc), note:note,
@@ -364,7 +364,7 @@ document.getElementById('maps').innerHTML=MAPS.map(card).join('');
 if(location.hostname==='last-light.reference.local'){
  const panel=document.getElementById('personal-expansion');
  if(panel){
-   panel.querySelector('.callout-content').innerHTML='<strong>My offline ZIM archives</strong><p>Scan the reference folder to link ZIMs. Files already linked show Ready on the shelves. PDF references use the Reference Library. No copies are made.</p><p><a class="btn btn-primary" href="/native/scan-reference-folder">Scan Reference Folder</a> <a class="btn btn-outline" href="/native/kiwix-library">My Kiwix Library</a></p>';
+   panel.querySelector('.callout-content').innerHTML='<strong>My offline ZIM archives</strong><p>Scan your combined reference folder, or separately scan the folder containing your Kiwix downloads (including subfolders). Both use the same linked ZIM library. Files already linked show Ready on the shelves. No copies are made.</p><p><a class="btn btn-primary" href="/native/scan-reference-folder">Scan Reference Folder (PDF + ZIM)</a> <a class="btn btn-sm btn-outline" href="/native/scan-zim-folder">Scan Kiwix Downloads (ZIM only)</a> <a class="btn btn-outline" href="/native/kiwix-library">My Kiwix Library</a></p>';
    const header=document.querySelector('.section-header');if(header)header.after(panel);
  }
  document.querySelectorAll('.step-row').forEach(e=>e.hidden=true);

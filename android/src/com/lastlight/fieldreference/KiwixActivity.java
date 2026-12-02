@@ -86,7 +86,7 @@ public final class KiwixActivity extends Activity {
         bar.addView(button("Back",this::finish));
         LinearLayout add=new LinearLayout(this);
         add.addView(button("+ Add Books",this::pick),new LinearLayout.LayoutParams(0,-2,1));
-        add.addView(button("Scan Folder",this::pickFolder),new LinearLayout.LayoutParams(0,-2,1));
+        add.addView(button("Scan ZIM Folder",this::pickFolder),new LinearLayout.LayoutParams(0,-2,1));
         root.addView(add);
         ScrollView sc=new ScrollView(this);list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         if(!ZimArchive.AVAILABLE){tell("Native Kiwix engine not included in this build.");return;}
@@ -165,7 +165,7 @@ public final class KiwixActivity extends Activity {
         if(!name.toLowerCase(Locale.ROOT).endsWith(".zim"))throw new IOException("Choose a complete .zim file");
         String id=existingId(uri);
         boolean fresh=id==null;
-        if(!fresh&&skipKnown)return false;
+        if(!fresh&&skipKnown){JSONObject previous=record(id);try(AssetFileDescriptor fd=getContentResolver().openAssetFileDescriptor(Uri.parse(previous.getString("uri")),"r")){if(fd!=null)return false;}catch(Exception ignored){}}
         Opened o=inspect(uri);
         ZimArchive.close(o.h);
         if(tree==null)getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -199,18 +199,22 @@ public final class KiwixActivity extends Activity {
             try{
                 if(folder!=null){
                     getContentResolver().takePersistableUriPermission(folder,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    String rootId=DocumentsContract.getTreeDocumentId(folder);
-                    Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(folder,rootId);
+                    ArrayDeque<String> dirs=new ArrayDeque<>();HashSet<String> visited=new HashSet<>();
+                    dirs.add(DocumentsContract.getTreeDocumentId(folder));int seen=0;
                     String[] columns={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE};
-                    try(Cursor c=getContentResolver().query(children,columns,null,null,null)){
-                        if(c==null)throw new IOException("Cannot list selected folder");
-                        int seen=0;
-                        while(c.moveToNext()){
-                            if(seen++>=MAX_SCAN_DOCUMENTS){limited=true;break;}
-                            String name=c.getString(1),mime=c.getString(2);
-                            if(name!=null&&name.toLowerCase(Locale.ROOT).endsWith(".zim")&&!DocumentsContract.Document.MIME_TYPE_DIR.equals(mime))
-                                files.add(DocumentsContract.buildDocumentUriUsingTree(folder,c.getString(0)));
+                    while(!dirs.isEmpty()&&!closed){
+                        String dir=dirs.removeFirst();if(!visited.add(dir))continue;
+                        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(folder,dir);
+                        try(Cursor c=getContentResolver().query(children,columns,null,null,null)){
+                            if(c==null)throw new IOException("Cannot list selected folder");
+                            while(c.moveToNext()){
+                                if(seen++>=MAX_SCAN_DOCUMENTS){limited=true;break;}
+                                String doc=c.getString(0),name=c.getString(1),mime=c.getString(2);
+                                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)){if(doc!=null&&!visited.contains(doc))dirs.addLast(doc);}
+                                else if(doc!=null&&name!=null&&name.toLowerCase(Locale.ROOT).endsWith(".zim"))files.add(DocumentsContract.buildDocumentUriUsingTree(folder,doc));
+                            }
                         }
+                        if(limited)break;
                     }
                 }
                 for(Uri uri:files){
@@ -219,7 +223,7 @@ public final class KiwixActivity extends Activity {
                     catch(Exception e){failed++;if(error.isEmpty())error=e.getMessage()==null?"Archive unavailable":e.getMessage();}
                 }
             }catch(Exception e){failed++;error=e.getMessage()==null?"Folder unavailable":e.getMessage();}
-            final String msg=added+" added · "+known+" already linked"+(failed>0?" · "+failed+" failed: "+error:"")+(limited?" · Folder scan limited to 500 entries":"")+(files.isEmpty()&&failed==0?" · No ZIM files found":"");
+            final String msg=added+" added · "+known+" already linked"+(failed>0?" · "+failed+" failed: "+error:"")+(limited?" · Folder and subfolder scan limited to 500 entries":"")+(files.isEmpty()&&failed==0?" · No ZIM files found":"");
             runOnUiThread(()->{if(closed)return;loading=false;refresh();tell(msg);});
         });
     }

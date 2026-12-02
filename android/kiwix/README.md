@@ -189,3 +189,7 @@ Android moves the linked-map panel, region picker and map above the longer field
 
 ## 0.6.24 reliability review — first correction
 Both 0.6.22 and 0.6.23 signed Android package jobs succeeded; both browser jobs stopped at an ambiguous Playwright selector after the nested Backup & Restore disclosure was added. Restrict the selector to the direct waypoint heading; leave backup, raster read, PDF and all other assertions enabled. No runtime feature changes or AI changes. Full browser verification must complete before declaring readiness; physical offline device checks still outstanding.
+
+
+## 0.6.25 device feedback
+Linked vector archives showed a blank map with working GPS on a physical device. Native vector display now uses direct canvas painting of parsed MVT polygons, waterways, roads, boundaries, buildings and place names, with explicit tile errors and native overzoom. This is a simpler style, not full cartography or street-name labeling; verify actual regional packs on Android. Browser fixture tests now exercise a nonempty vector road tile as well as raster. Combined PDF+ZIM reference scan retained; separate ZIM-only scan available from both libraries and recursively enumerates accessible Kiwix subfolders up to 500 documents, with stale link recovery. Android private app directories may still be inaccessible; select an exported or shared copy if needed. No automatic copies or AI changes.

@@ -528,18 +528,29 @@ async function browserChecks() {
   hdr[96]=1;hdr[97]=1;hdr[98]=1;hdr[99]=2;hdr[100]=0;hdr[101]=0;
   for(const [pos,value] of [[102,-1800000000],[106,-850000000],[110,1800000000],[114,850000000]])hdr.writeInt32LE(value,pos);
   const fixture=Buffer.concat([hdr,root,meta,pixel]);
+  const varint=n=>{const a=[];while(n>127){a.push((n&127)|128);n>>>=7;}a.push(n);return Buffer.from(a);};
+  const bytesField=(id,b)=>Buffer.concat([varint(id*8+2),varint(b.length),b]);
+  const numField=(id,n)=>Buffer.concat([varint(id*8),varint(n)]);
+  const geometry=Buffer.concat([9,0,4096,10,8192,0].map(varint));
+  const feature=Buffer.concat([numField(3,2),bytesField(4,geometry)]);
+  const vectorTile=bytesField(3,Buffer.concat([bytesField(1,Buffer.from('roads')),bytesField(2,feature),numField(5,4096),numField(15,2)]));
+  const vh=Buffer.from(hdr);vh[99]=1;vh.writeBigUInt64LE(BigInt(vectorTile.length),64);
+  const vroot=Buffer.concat([Buffer.from([1,0,1]),varint(vectorTile.length),Buffer.from([1])]);
+  if(vroot.length!==root.length)throw Error('Unexpected vector fixture root length');
+  const vectorFixture=Buffer.concat([vh,vroot,meta,vectorTile]);
   const mapId='33333333-3333-3333-3333-333333333333',missingId='44444444-4444-4444-4444-444444444444';
   let mapMode='empty',rangeReads=0;
   await personal.route('http://last-light.reference.local/**', async route => {
     const u = new URL(route.request().url());
     if(u.pathname==='/native/resources.json'){await route.fulfill({json:[{id:'11111111-1111-1111-1111-111111111111',name:'Wouxun KG-935G User Manual.pdf',size:12345,available:true}]});return;}
-    if(u.pathname==='/native/maps.json'){await route.fulfill({json:mapMode==='empty'?[]:[{id:missingId,name:'Disconnected map',size:fixture.length,available:false},{id:mapId,name:'Raster fixture',size:fixture.length,tileType:2,west:-180,south:-85,east:180,north:85,available:true}]});return;}
+    if(u.pathname==='/native/maps.json'){await route.fulfill({json:mapMode==='empty'?[]:[{id:missingId,name:'Disconnected map',size:fixture.length,available:false},{id:mapId,name:mapMode==='vector'?'Vector fixture':'Raster fixture',size:mapMode==='vector'?vectorFixture.length:fixture.length,tileType:mapMode==='vector'?1:2,west:-180,south:-85,east:180,north:85,available:true}]});return;}
     if(u.pathname==='/native/map-bytes/'+mapId){
       if(mapMode==='broken'){await route.fulfill({status:409,body:'changed'});return;}
       const m=/^bytes=(\d+)-(\d+)$/.exec(route.request().headers().range||'');
       if(!m){await route.fulfill({status:416,body:'range required'});return;}
-      const start=Number(m[1]),end=Math.min(Number(m[2]),fixture.length-1);rangeReads++;
-      await route.fulfill({status:206,headers:{'Content-Range':'bytes '+start+'-'+end+'/'+fixture.length,'Content-Type':'application/octet-stream'},body:fixture.subarray(start,end+1)});return;
+      const archive=mapMode==='vector'?vectorFixture:fixture;
+      const start=Number(m[1]),end=Math.min(Number(m[2]),archive.length-1);rangeReads++;
+      await route.fulfill({status:206,headers:{'Content-Range':'bytes '+start+'-'+end+'/'+archive.length,'Content-Type':'application/octet-stream'},body:archive.subarray(start,end+1)});return;
     }
     if(u.pathname==='/native/zims.json'){await route.fulfill({json:[{id:'22222222-2222-2222-2222-222222222222',name:'wikipedia_en_medicine_mini_2026-10.zim',title:'WikiMed',size:12345,available:true}]});return;}
     const response = await route.fetch({url:new URL(u.pathname.slice(1)+u.search, BASE_URL).href});
@@ -641,6 +652,14 @@ async function browserChecks() {
   mapMode='valid';
   await pHome.locator('#native-map-refresh').click();
   await pHome.waitForFunction(()=>document.querySelector('#map-status').textContent.includes('Raster fixture · raster map · linked'));
+  mapMode='vector';
+  await pHome.locator('#native-map-refresh').click();
+  await pHome.waitForFunction(()=>document.querySelector('#map-status').textContent.includes('Vector fixture · street map · linked'));
+  await pHome.waitForFunction(()=>[...document.querySelectorAll('#map canvas[data-vector-features]')].some(c=>Number(c.dataset.vectorFeatures)>0&&c.classList.contains('leaflet-tile-loaded')));
+  await pHome.goto('http://last-light.reference.local/literature.html');
+  if(await pHome.locator('a[href="/native/scan-zim-folder"]').count()<1)fail('library-scan','separate Kiwix scan missing');
+  await pHome.goto('http://last-light.reference.local/expansion.html');
+  await pHome.waitForFunction(()=>!!document.querySelector('#personal-expansion a[href="/native/scan-zim-folder"]'));
   await personal.close();
   await browser.close();
 }
