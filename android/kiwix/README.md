@@ -86,3 +86,7 @@ Localize Map & Compass with USGS, USNG/MGRS, UTM and lat/lon references; correct
 ## 0.6.5 US Home Preparedness
 
 Rewrite the main home page for US household services, safe power, water, food, sanitation, HVAC, medical readiness and local hazards. Preserve house SVG and 3D geometry; revise both sets of labels and house model guidance. Keep original grab bag checklist in storage, use a new key for revised US items. Update search. Detailed solar-power, stockpile, purchasing, other models and related articles remain UK legacy pending their own review. No Kiwix, PDF, native permissions or signing changes. Device verification pending.
+
+## 0.6.6 Personal US solar and power edition
+
+Rewrite US solar/generator guidance; replace UK sizer climate assumptions with explicitly selected peak-sun-hour scenarios and a new storage key; preserve the useful ground mount, energy-flow animation and portable kit art. Omit UK-specific roof installation, plug-in solar and misleading generator wiring imagery from the page; retain assets and archive. Native-only hide public download/support navigation, installation banner, download search result and homepage promotions, and add direct library access. Web and desktop public pages remain in Git. Original attribution, all PDF/Kiwix features, native signing and permissions unchanged. No measured Mid-South monthly climate data or engineering design claimed. Other UK sections and public-facing elements remain for further audit. Tests/device check pending.

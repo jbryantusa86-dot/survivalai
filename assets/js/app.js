@@ -212,6 +212,7 @@
   ];
 
   /* =================== INIT =================== */
+  const PERSONAL_ANDROID = window.location.hostname === 'last-light.reference.local';
   document.addEventListener('DOMContentLoaded', init);
 
   function init() {
@@ -251,9 +252,20 @@
     setupCopyCode();
     setupModeBar();
     setupServiceWorker();
-    setupInstallPrompt();
+    if (!PERSONAL_ANDROID) setupInstallPrompt();
     setupOfflineStatus();
+    if (PERSONAL_ANDROID) personalizeAndroid();
     markStandalone();
+  }
+
+  function personalizeAndroid() {
+    document.querySelectorAll('a[href="download.html"],a[href="download.html#support"],a[href="../download.html"],a[href="../download.html#support"]').forEach(a => { a.hidden = true; a.style.display = 'none'; });
+    const stat = document.querySelector('.sidebar-live-label');
+    if (stat) stat.textContent = 'Personal offline edition';
+    document.querySelectorAll('[data-personal-hide]').forEach(e => { e.hidden = true; e.style.display = 'none'; });
+    document.querySelectorAll('[data-personal-text]').forEach(e => { e.textContent = e.dataset.personalText; });
+    const action = document.querySelector('[data-personal-library]');
+    if (action) { action.href = 'literature.html'; action.textContent = 'Open Reference Library'; action.hidden = false; action.style.display = ''; }
   }
 
   /* =================== EMOJI → LINE ICONS ===================
@@ -711,7 +723,7 @@
     'prep-rural': ['start', [['#fuel', 'Fuel and the law', '30 L and 275 L limits', 'fuel', 'red'], ['#water', 'Your water', 'Springs, wells, pumps', 'water', 'blue'], ['#heat', 'Heat for a winter', 'Wood and stoves', 'fire', 'orange'], ['#cut-off', 'Cut off', 'When help is far', 'alert', 'amber']]],
     'prep-bunkers': ['start', [['#refuge', 'Refuge room', 'Start here, for little', 'home', 'amber'], ['#air', 'Air', 'The thing that kills first', 'alert', 'red'], ['#container', 'Shipping containers', 'Why they collapse', 'box', 'orange'], ['#law', 'The law', 'Planning and building rules', 'columns', 'amber']]],
     'prep-buy': ['start', [['#everyday', 'Everyday kit', 'Use it, and it’s ready', 'check', 'amber'], ['#vital', 'Vital kit', 'Buy once, keep', 'alert', 'red'], ['#budget-list', 'My shopping list', 'For your budget', 'wallet', 'amber'], ['#skip', 'Don’t bother', 'What to skip', 'stop', 'orange']]],
-    'solar-power': ['start', [['#plan', 'Blackout power plan', 'What to buy first', 'energy', 'amber'], ['#generators', 'Generator safety', 'Outdoors only, no back-feeding', 'alert', 'red'], ['#batteries', 'Battery banks', 'Size them safely', 'solar', 'amber'], ['#law', 'The rules', 'Plug-in solar and planning', 'clipboard', 'amber']]],
+    'solar-power': ['start', [['#plan', 'Blackout power plan', 'What to buy first', 'energy', 'amber'], ['#generators', 'Generator safety', 'Outdoors only, no back-feeding', 'alert', 'red'], ['#batteries', 'Battery banks', 'Size them safely', 'solar', 'amber'], ['#law', 'The rules', 'US permits and safe connections', 'clipboard', 'amber']]],
     'bug-out-bag': ['start', [['#bob', '72-hour bag', 'What goes in', 'pack', 'amber'], ['#pack', 'Pack it right', 'Heavy against your back', 'bag', 'amber'], ['#knives', 'Knife law', 'What you can carry', 'alert', 'red'], ['#plan', 'Evacuation plan', 'Where, how, who', 'map', 'amber']]],
     'family-prepping': ['start', [['#family-emergency', 'Family plan', 'Meeting points, contacts', 'family', 'amber'], ['#childrens-grab', 'Children’s bags', 'By age', 'bag', 'amber'], ['#babies-power', 'Babies in a power cut', 'Feeds, warmth', 'baby', 'red'], ['#older-disabled', 'Older relatives', 'Medicines, care, power', 'users', 'amber']]],
     'fire-warmth': ['now', [['#hypothermia', 'Someone’s too cold', 'Recognise and treat', 'alert', 'red'], ['#heat', 'Heatwave', 'Cool down, spot heatstroke', 'alert', 'orange'], ['#wet', 'Fire in the rain', 'Dry fuel from wet woods', 'flame', 'amber'], ['#home', 'Heat a home', 'Winter blackout', 'home', 'amber']]],
@@ -1616,6 +1628,7 @@
   function navGroups() {
     const groups = [{ name: '', slug: 'top', pages: [] }];
     NAV_PAGES.forEach(p => {
+      if (PERSONAL_ANDROID && p.id === 'download') return;
       if (p.section) groups.push({ name: p.section, slug: p.section.toLowerCase().replace(/[^a-z]+/g, '-'), pages: [] });
       groups[groups.length - 1].pages.push(p);
     });
@@ -1760,7 +1773,7 @@
        otherwise (iPhone, Firefox…) it opens the step-by-step for this device.
        Hidden once running as the installed app. */
     const pf = detectPlatform();
-    const installHTML = pf.standalone ? '' : `
+    const installHTML = (pf.standalone || PERSONAL_ANDROID) ? '' : `
         <a href="${base}download.html#install-phone" class="sidebar-install" id="sidebar-install">
           ${ICONS.phone}<span class="si-text"><strong>Install on your phone</strong><small>Works with no signal</small></span>
         </a>`;

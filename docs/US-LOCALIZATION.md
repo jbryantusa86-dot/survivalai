@@ -44,3 +44,7 @@ Verified references: USGS topo map access, FGDC USNG instructions, NOAA magnetic
 ## 0.6.5 US Home Preparedness
 
 Reviewed CDC emergency water and generator guidance, FoodSafety.gov outage chart, PHMSA gas leak response, USFA smoke/CO alarms, EPA septic guidance, FDA emergency medicine guidance, and DOE inverter/backup basics. Replace UK home page and house-specific 3D descriptions; preserve geometry. No whole-site electrical or medical audit claimed. Separate solar-power and stockpile pages still need localization. No new calculators or native functionality.
+
+## 0.6.6 US solar and personal Android cleanup
+
+CDC generator safety and DOE solar resilience guidance reviewed. Conservative selectable sun-hour scenarios replace UK climate defaults, not a verified site-specific forecast; link PVWatts for site estimates. Removed UK installation guidance from solar page; images retained in assets. Android-specific hide public promotion and installation actions while preserving web distribution and attribution. No deletion of legacy resources. New checklist/sizer storage keys preserve old values without applying them to changed assumptions.
