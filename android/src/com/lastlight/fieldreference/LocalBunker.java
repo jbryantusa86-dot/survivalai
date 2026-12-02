@@ -33,8 +33,12 @@ public final class LocalBunker {
     private long handle;
     private String loaded="",phase="idle",error="";
     private boolean closed=false,stopped=false;
+    private int promptDone=0,promptTotal=0;
+    private long started=0;
+    private synchronized void promptProgress(int done,int total){if(!closed&&!stopped){phase="processing";promptDone=done;promptTotal=total;}}
+    private synchronized void decoding(){if(!closed&&!stopped)phase="generating";}
     LocalBunker(Context c){context=c.getApplicationContext();prefs=context.getSharedPreferences("bunker-model-v1",Context.MODE_PRIVATE);}
-    synchronized boolean busy(){return phase.equals("loading")||phase.equals("generating");}
+    synchronized boolean busy(){return phase.equals("loading")||phase.equals("processing")||phase.equals("generating");}
     synchronized void select(Uri u)throws IOException{
         if(closed||busy())throw new IOException("Stop the current answer first");
         if(u==null||!"content".equals(u.getScheme()))throw new IOException("Choose a local GGUF model");
@@ -49,7 +53,7 @@ public final class LocalBunker {
         phase="idle";error="";output.reset();
     }
     @JavascriptInterface public synchronized String status(){
-        try{return new JSONObject().put("available",AVAILABLE).put("model",prefs.getString("name","")).put("state",phase).put("error",error).put("text",new String(output.toByteArray(),StandardCharsets.UTF_8)).toString();}
+        try{return new JSONObject().put("available",AVAILABLE).put("model",prefs.getString("name","")).put("state",phase).put("promptDone",promptDone).put("promptTotal",promptTotal).put("elapsed",started==0?0:(android.os.SystemClock.elapsedRealtime()-started)/1000).put("error",error).put("text",new String(output.toByteArray(),StandardCharsets.UTF_8)).toString();}
         catch(Exception e){return "{}";}
     }
     @JavascriptInterface public synchronized boolean start(String system,String question){
@@ -58,7 +62,7 @@ public final class LocalBunker {
         if(uri.isEmpty())return false;
         try{if(handle==0)handle=createEngine();if(handle==0)throw new IOException("Cannot initialize model runtime");prepare(handle);}
         catch(Exception e){phase="error";error="Cannot initialize model runtime";return false;}
-        final long h=handle;stopped=false;output.reset();error="";phase="loading";
+        final long h=handle;stopped=false;output.reset();error="";phase="loading";promptDone=promptTotal=0;started=android.os.SystemClock.elapsedRealtime();
         serial.execute(()->{
             try{
                 if(!uri.equals(loaded)){
@@ -72,7 +76,7 @@ public final class LocalBunker {
                         loaded=uri;
                     }
                 }
-                synchronized(this){if(stopped||closed){phase="stopped";return;}phase="generating";}
+                synchronized(this){if(stopped||closed){phase="stopped";return;}phase="processing";}
                 answer(h,system.getBytes(StandardCharsets.UTF_8),question.getBytes(StandardCharsets.UTF_8));
                 synchronized(this){phase=stopped?"stopped":"ready";}
             }catch(Exception e){synchronized(this){phase=stopped?"stopped":"error";error=stopped?"":String.valueOf(e.getMessage());}}

@@ -225,3 +225,7 @@ Reuses upstream chat panel, system and emergency prompts, librarian.js BM25 rank
 
 ## 0.7.1 reference search cleanup
 Physical-device feedback confirms original indexed excerpts and source badges are displayed. For drinking-water questions, exclude clearly unrelated generator/fuel passages and chunks containing outdated potassium permanganate guidance. Show concise source excerpts and a link to the existing US emergency water-treatment guide; prioritize the updated guide in model context. No changes to the native runtime, existing index file, books, maps or signing. General retrieval still uses original BM25 and other historical material may remain outdated. Model generation still needs device testing.
+
+
+## 0.7.2 mobile generation responsiveness
+Device report: initial model answer took too long. Actual cause not yet confirmed. Compact mobile system instructions and at most two 850-character retrieved passages, limited prior chat, native prompt-token progress and elapsed time, cancellation and reference fallback after 90 seconds without first output or 60 seconds without further text. The CPU engine, selected GGUF grant, desktop prompts, original search index, maps and libraries remain. Browser test mocks native generation and checks prompt length; actual ARM64 generation speed requires device testing. No speed guarantee.

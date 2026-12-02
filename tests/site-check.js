@@ -587,6 +587,15 @@ async function browserChecks() {
   if(await pHome.locator('#aria-messages .aria-citation-badge').count()<1)fail('offline-bunker','original citations missing');
   if((await pHome.locator('#aria-messages .aria-citation-badge').innerText()).includes('Auxiliary Generators'))fail('offline-bunker','unrelated generator source in drinking water search');
   if(await pHome.locator('#aria-messages a[href="/sections/food.html#water-purification"]').count()!==1)fail('offline-bunker','updated US water guide link missing');
+  // Mock only the native bridge to exercise compact prompts and staged UI.
+  await pHome.evaluate(()=>{
+    let active=false,checks=0;
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:active?(++checks>3?'ready':'processing'):'idle',promptDone:128,promptTotal:512,text:checks>3?'Test offline answer.':''}),start:(sys,q)=>{window.testPrompt={sys,q};active=true;return true;},cancel:()=>{}};
+  });
+  await pHome.locator('#aria-input').fill('prepare for a power outage');
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Test offline answer.'),{},{timeout:60000});
+  if(await pHome.evaluate(()=>window.testPrompt.sys.length>3500))fail('offline-bunker','mobile prompt too long');
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
   await pHome.goto('http://last-light.reference.local/expansion.html');

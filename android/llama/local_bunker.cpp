@@ -62,10 +62,17 @@ extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_
         count=llama_tokenize(vocab,formatted.data(),n,tokens.data(),tokens.size(),true,true);
         if(count<=0)throw std::runtime_error("Cannot tokenize prompt");
         tokens.resize(count);llama_memory_clear(llama_get_memory(s.ctx),false);
+        jclass cls=e->GetObjectClass(self);
+        jmethodID report=e->GetMethodID(cls,"promptProgress","(II)V"),decode=e->GetMethodID(cls,"decoding","()V");
+        if(!report||!decode)return;
+        e->CallVoidMethod(self,report,0,count);if(e->ExceptionCheck())return;
         for(size_t pos=0;pos<tokens.size()&&!s.cancelled;pos+=128){
             int batch=static_cast<int>(std::min<size_t>(128,tokens.size()-pos));
             if(llama_decode(s.ctx,llama_batch_get_one(tokens.data()+pos,batch))!=0){if(s.cancelled)return;throw std::runtime_error("Model could not process prompt");}
+            e->CallVoidMethod(self,report,static_cast<jint>(pos+batch),count);if(e->ExceptionCheck())return;
         }
+        if(s.cancelled)return;
+        e->CallVoidMethod(self,decode);if(e->ExceptionCheck())return;
         std::unique_ptr<llama_sampler,decltype(&llama_sampler_free)> sampler(llama_sampler_init_greedy(),llama_sampler_free);
         if(!sampler)throw std::runtime_error("Cannot initialize sampler");
         jmethodID append=e->GetMethodID(e->GetObjectClass(self),"appendPiece","([B)V");if(!append)return;
