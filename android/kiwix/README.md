@@ -209,3 +209,7 @@ Expansion Library opens My Kiwix Library as its first gold action; scan buttons 
 
 ## 0.6.29 saved-view regression correction
 The 0.6.27 signed package and actual Memphis archive rendering succeeded, but its browser test reported saved view changed after reload. Native map restores and resets now use immediate view changes, save only completed movement, round stored coordinates consistently, and expose the actual rendered center/zoom for regression assertions. The test waits for the requested zoom to finish saving and checks actual restored center and zoom, rather than comparing serialized storage strings at an arbitrary moment. Retains 0.6.28 folder controls and all other checks. Android folder reuse and map polish still need device confirmation. No archive reader or AI changes.
+
+
+## 0.6.30 simplified separate libraries
+Android PDF Reference Library now exposes Scan PDF Folder, Select PDFs and Change PDF Folder, without unrelated combined or Kiwix scans. The personal PDF collection shares those scan controls and retains Add PDFs. Expansion Library keeps My Kiwix Library first in gold, followed by Scan ZIM Folder and Change ZIM Folder. Removed combined-scan actions from shelf popups too. Existing stored grants, original PDF and ZIM links, native readers and maps remain intact; the combined-scan native route is retained for compatibility, but no longer shown in these libraries. Browser checks cover the simplified controls. Physical device validation pending.

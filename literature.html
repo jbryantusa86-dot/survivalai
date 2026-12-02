@@ -173,14 +173,12 @@
     <div class="pdf-grid" id="bundled-grid"></div>
     <div id="native-original-panel" hidden>
       <div class="pdf-section-header" id="native-original-heading">📚 Original Reference Books</div>
-      <p style="color:var(--text-2);font-size:.85em;">The original collection is supplied in the Standard download from bunkerbot.co.uk. Extract it once, then select its <strong>pdfs</strong> folder. Linked books open offline directly from this shelf; no extra copies are made.</p>
+      <p style="color:var(--text-2);font-size:.85em;">Your offline reference books. Scan your saved PDFs folder to add or refresh books without making copies.</p>
       <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0;">
-        <a class="btn btn-sm btn-primary" href="/native/scan-reference-folder">Scan Reference Folder (PDF + ZIM)</a>
-        <a class="btn btn-sm btn-outline" href="/native/scan-zim-folder">Scan Kiwix Downloads (ZIM only)</a>
-        <a class="btn btn-sm btn-outline" href="/native/scan-pdf-folder">Scan PDF Folder</a>
-        <a class="btn btn-sm btn-outline" href="/native/add-pdf-batch">Select PDFs</a>
+        <a class="btn btn-primary" href="/native/scan-pdf-folder">Scan PDF Folder</a>
+        <a class="btn btn-outline" href="/native/add-pdf-batch">Select PDFs</a>
+        <a class="btn btn-outline" href="/native/change-pdf-folder">Change PDF Folder</a>
       </div>
-      <details><summary>Change Saved Folders</summary><a class="btn btn-sm btn-outline" href="/native/change-reference-folder">Change Reference Folder</a> <a class="btn btn-sm btn-outline" href="/native/change-pdf-folder">Change PDF Folder</a> <a class="btn btn-sm btn-outline" href="/native/change-zim-folder">Change Kiwix Folder</a></details>
       <p id="native-collection-count" role="status" style="color:var(--amber);font-weight:600;font-size:.9em;"></p>
       <div id="native-original-shelf"></div>
       <div id="native-collection-grid" class="pdf-grid"></div>
@@ -201,12 +199,9 @@
 
     <div id="native-resources-panel" hidden>
       <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0;">
-        <a class="btn btn-sm btn-primary" href="/native/scan-reference-folder">Scan Reference Folder (PDF + ZIM)</a>
-        <a class="btn btn-sm btn-outline" href="/native/scan-zim-folder">Scan Kiwix Downloads (ZIM only)</a>
-        <a class="btn btn-sm btn-outline" href="/native/scan-pdf-folder">Scan PDF Folder</a>
         <a class="btn btn-sm btn-outline" href="/native/add-pdf-batch">+ Add PDFs</a>
       </div>
-      <p style="color:var(--text-2);font-size:.85em;">Choose each folder once; subsequent scans reuse it. Original files are not copied or deleted.</p>
+      <p style="color:var(--text-2);font-size:.85em;">Personal PDFs share the saved folder and scan controls above. Original files are not copied or deleted.</p>
       
       <p id="native-resources-status" role="status" style="font-size:.82em;color:var(--text-2);"></p>
       <label for="personal-pdf-search" style="font-size:.85em;color:var(--text-2);">Find a linked PDF</label>
@@ -1767,7 +1762,7 @@
         hidden: card.classList.contains('hidden'),
         ribbon: personal?!!linked:cb && cb.checked,
         spineNote: personal?(linked?'Ready':'Link'):card.dataset.tier === 'CRITICAL' ? '★' : '',
-        actions: personal?(linked?[{text:'Read PDF',href:'pdfs/reader.html?native='+encodeURIComponent(linked.id),primary:true,sameWindow:true}]:[{text:'Link this PDF',href:'/native/add-pdfs',primary:true,sameWindow:true,onClick:()=>beginLink(card)},{text:'Scan reference folder',href:'/native/scan-reference-folder',sameWindow:true}]):link ? [{ text: link.textContent.trim(), href: link.getAttribute('href') }] : [],
+        actions: personal?(linked?[{text:'Read PDF',href:'pdfs/reader.html?native='+encodeURIComponent(linked.id),primary:true,sameWindow:true}]:[{text:'Link this PDF',href:'/native/add-pdfs',primary:true,sameWindow:true,onClick:()=>beginLink(card)},{text:'Scan PDF folder',href:'/native/scan-pdf-folder',sameWindow:true}]):link ? [{ text: link.textContent.trim(), href: link.getAttribute('href') }] : [],
         check: personal?null:cb ? { label: 'I have this', checked: cb.checked, onChange: function (on) {
           cb.checked = on; toggleObtained(cb, card.dataset.id); redraw();
         } } : null

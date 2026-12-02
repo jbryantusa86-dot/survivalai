@@ -697,11 +697,14 @@ async function browserChecks() {
     console.log('Real Memphis regional archive decoded and rendered');
   }
   await pHome.goto('http://last-light.reference.local/literature.html');
-  if(await pHome.locator('a[href="/native/scan-zim-folder"]').count()<1)fail('library-scan','separate Kiwix scan missing');
+  if(await pHome.locator('#native-original-panel a[href="/native/scan-pdf-folder"]').count()!==1)fail('library-scan','PDF scan missing or duplicated');
+  if(await pHome.locator('#native-original-panel a[href="/native/change-pdf-folder"]').count()!==1)fail('library-scan','change PDF folder missing');
+  if(await pHome.locator('a[href="/native/scan-reference-folder"],a[href="/native/scan-zim-folder"]').count())fail('library-scan','unrelated scan controls remain on PDF library');
   await pHome.goto('http://last-light.reference.local/expansion.html');
   await pHome.waitForFunction(()=>!!document.querySelector('#personal-expansion a[href="/native/scan-zim-folder"]'));
   if(await pHome.locator('#personal-expansion .btn-primary').first().getAttribute('href')!=='/native/kiwix-library')fail('library-folders','Kiwix not primary');
   if(await pHome.locator('#personal-expansion a[href="/native/change-zim-folder"]').count()!==1)fail('library-folders','change Kiwix folder missing');
+  if(await pHome.locator('a[href="/native/scan-reference-folder"],a[href="/native/change-reference-folder"]').count())fail('library-folders','combined reference scan still visible');
   await pHome.goto('http://last-light.reference.local/maps.html');
   await pHome.waitForFunction(()=>!!document.querySelector('#native-map-panel a[href="/native/scan-map-folder"]'));
   await personal.close();
