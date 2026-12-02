@@ -130,3 +130,7 @@ Rework main hunting, fishing, butchery and food subsections with Mississippi/Ten
 ## 0.6.13 Mid-South gardening and homesteading
 
 Use MSU Extension planting-date and freeze-zone references, USDA hardiness map, MSU compost and backyard poultry guidance, CDC poultry health and USDA APHIS biosecurity. Preserve tested climate comparisons, nine-card quiz, weather and fire tools; replace UK planting/foraging wheel display with regional seasonal garden planning and retain compatibility elements. Retain homestead flyover, coop rotation, grazing and husbandry diagrams, move egg candling to chickens. Remove unsafe plant edibility tests and unsupervised veterinary procedures from revised sections. New livestock checklist key. Legacy botanical graphics are not a validated field key; regional frost dates are not guaranteed. No Kiwix, PDFs or signing changes. JS syntax checked; CI/device testing pending.
+
+## 0.6.13.1 garden calendar regression fix
+
+Site checks for 0.6.13 passed all 79 static pages but browser checks expected the removed UK seasons wheel and November rosehips. Restore the interactive wheel using US monthly garden planning tasks, not specific planting dates or foraging instructions. Keep the independent astronomy fixture. Test month initialization, next month and return-to-current-month. No native library or signing changes; CI and device verification pending.

@@ -831,6 +831,13 @@
       '<div class="sw-card sw-store"><p class="sw-t">Store</p><p class="sw-x" data-o="s"></p></div>' +
       '<div class="sw-card sw-prep"><p class="sw-t">Get ready for</p><p class="sw-x" data-o="p"></p></div></div></div>' +
       '<p class="calc-note">Forage bands, inside to out: ' + D.cats.map(c => '<span class="sw-key" style="--c:' + c.color + '"></span>' + c.name).join(' · ') + '. Bright = peak, faint = some. Never eat anything you can’t identify for certain.</p>';
+    if (D.us) {
+      $(box, '.calc-title').textContent = 'Mid-South garden planning wheel';
+      $(box, '.calc-sub').textContent = 'Select a month for seasonal tasks. Check MSU crop-specific dates and local weather before planting.';
+      $(box, '.sw-forage .sw-t').textContent = 'Planning focus';
+      $(box, '.sw-zone').style.display = 'none';
+      $(box, '.calc-note').textContent = 'Planning bands, inside to out: Planning, Growing, Storage. Brighter bands indicate illustrative seasonal emphasis, not fixed sowing dates or predicted harvests.';
+    }
     const svg = $(box, '.sw-dial');
     function draw() {
       let g = '<circle cx="' + CX + '" cy="' + CY + '" r="' + (RM + 12) + '" class="sw-bg"/>';

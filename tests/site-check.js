@@ -422,13 +422,22 @@ async function browserChecks() {
     const pct = ok ? await mp.$eval('.calc[data-calc=moon] .mn-pct', e => e.textContent) : '';
     if (name !== 'Waxing crescent' || !/^3\d% lit/.test(pct)) fail('calc', `moon dial for 15 Nov 2026 says "${name}", "${pct}"`);
     await mp.close(); }
-  // Seasons wheel opens on this month; constellation finder puts Capella high in the ENE from London at 10 pm in mid-November.
+  // US planning wheel opens on this month and advances correctly; constellation finder retains its independent London fixture.
   { const mp = await browser.newPage({ viewport: { width: 1280, height: 900 }, timezoneId: 'Europe/London' });
     await mp.clock.install({ time: new Date('2026-11-15T22:00:00Z') });
     await mp.goto(BASE_URL + 'sections/climate.html');
     const sw = await mp.waitForSelector('.calc[data-calc=seasons] .sw-month', { timeout: 5000 }).catch(() => null);
     const mo = sw ? await sw.textContent() : '', chips = sw ? await mp.$$eval('.calc[data-calc=seasons] .sw-chips span', a => a.map(x => x.textContent)) : [];
-    if (mo !== 'November' || !chips.includes('Rosehips')) fail('calc', `seasons wheel opens on "${mo}" with ${chips.join(', ')}`);
+    if (mo !== 'November' || !chips.includes('Winter preparation')) fail('calc', `US planning wheel opens on "${mo}" with ${chips.join(', ')}`);
+    if (sw) {
+      const wheel = '.calc[data-calc=seasons]';
+      await mp.click(wheel + ' [data-a=next]');
+      const dec = await mp.$eval(wheel + ' .sw-month', e => e.textContent);
+      const task = await mp.$eval(wheel + ' [data-o=g]', e => e.textContent);
+      if (dec !== 'December' || !/order seeds/.test(task)) fail('calc', `US garden wheel next month: ${dec}, ${task}`);
+      await mp.click(wheel + ' [data-a=now]');
+      if (await mp.$eval(wheel + ' .sw-month', e => e.textContent) !== 'November') fail('calc', 'US garden wheel This month did not restore November');
+    }
     await mp.goto(BASE_URL + 'sections/navigation.html');
     const sk = await mp.waitForSelector('.calc[data-calc=stars] .sk-up-now b', { timeout: 5000 }).catch(() => null);
     const up = sk ? await mp.$eval('.calc[data-calc=stars] .sk-up-now', e => e.textContent) : '';
