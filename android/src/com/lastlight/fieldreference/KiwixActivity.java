@@ -278,6 +278,7 @@ public final class KiwixActivity extends Activity {
     }
     private void openBook(String id){
         if(loading||closed)return;JSONObject r=record(id);if(r==null)return;
+        final String requestedPath=getIntent().getStringExtra("open-path");getIntent().removeExtra("open-path");
         loading=true;tell("Opening original archive…");
         worker.execute(()->{
             try{
@@ -286,6 +287,7 @@ public final class KiwixActivity extends Activity {
                 Opened o=cached!=null?cached:inspect(Uri.parse(r.getString("uri")));
                 String start=o.main, saved=positions.getString(id,"");
                 if(!saved.isEmpty()){try{start=ZimArchive.decode(ZimArchive.canonical(o.h,ZimArchive.encode(saved)));}catch(Exception ignored){}}
+                if(requestedPath!=null){try{start=ZimArchive.decode(ZimArchive.canonical(o.h,ZimArchive.encode(requestedPath)));}catch(Exception ignored){}}
                 synchronized(archiveLock){
                     if(closed){if(cached==null)ZimArchive.close(o.h);return;}
                     deactivateLocked();warmBooks.put(id,o);handle=o.h;currentId=id;host="zim-"+id+".reference.local";homePath=o.main;

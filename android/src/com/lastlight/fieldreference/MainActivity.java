@@ -172,6 +172,86 @@ public final class MainActivity extends Activity {
   catch(Exception e){Toast.makeText(owner,"No browser available for this link",Toast.LENGTH_SHORT).show();return false;}
  }
  @Override protected void onResume(){super.onResume();if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('ll-zim-refresh'));",null);}
+ // Read-only AI retrieval from the same linked originals used by KiwixActivity.
+ private final java.util.concurrent.atomic.AtomicBoolean zimSearchBusy=new java.util.concurrent.atomic.AtomicBoolean(false);
+ private static final int AI_ZIM_BOOK_LIMIT=6;
+ private static int wordMatches(String text,String[] terms){
+  String lower=text.toLowerCase(Locale.ROOT);int n=0;
+  for(String term:terms)if(lower.contains(term))n++;
+  return n;
+ }
+ private static String zimExcerpt(String text,String[] terms){
+  String clean=text.replaceAll("\\s+"," ").trim();
+  if(clean.length()<=700)return clean;
+  // Rank overlapping windows rather than always returning the article introduction.
+  int best=0,score=-1;
+  for(int i=0;i<Math.min(clean.length(),160000);i+=350){
+   int end=Math.min(clean.length(),i+700);
+   int rank=wordMatches(clean.substring(i,end),terms);
+   if(rank>score){score=rank;best=i;}
+  }
+  int from=best==0?0:clean.indexOf(' ',best);
+  if(from<0||from>=clean.length())from=best;else if(from>0)from++;
+  int end=Math.min(clean.length(),from+700);
+  if(end<clean.length()){int space=clean.lastIndexOf(' ',end);if(space>from)end=space;}
+  return (from>0?"…":"")+clean.substring(from,end)+(end<clean.length()?"…":"");
+ }
+ private WebResourceResponse searchZims(String query){
+  JSONArray hits=new JSONArray();JSONObject result=new JSONObject();
+  int searched=0,failed=0,total=0;boolean partial=false;
+  boolean locked=zimSearchBusy.compareAndSet(false,true);
+  try{
+   if(!locked)throw new IOException("Kiwix search already running");
+   if(!ZimArchive.AVAILABLE||query==null||query.trim().isEmpty()||query.length()>160)throw new IOException("Kiwix search unavailable");
+   String[] terms=query.toLowerCase(Locale.ROOT).trim().split("\\s+");
+   android.content.SharedPreferences prefs=getSharedPreferences("linked-zims",MODE_PRIVATE);
+   ArrayList<JSONObject> books=new ArrayList<>();
+   for(String id:prefs.getAll().keySet()){
+    if(!validId(id))continue;
+    try{JSONObject r=new JSONObject(prefs.getString(id,""));r.put("id",id);books.add(r);}catch(Exception ignored){}
+   }
+   total=books.size();
+   books.sort((a,b)->{
+    int score=Integer.compare(wordMatches(b.optString("title")+" "+b.optString("name"),terms),wordMatches(a.optString("title")+" "+a.optString("name"),terms));
+    return score!=0?score:a.optString("name").compareToIgnoreCase(b.optString("name"));
+   });
+   ArrayList<JSONObject> ranked=new ArrayList<>();long deadline=android.os.SystemClock.elapsedRealtime()+6500;
+   for(JSONObject book:books){
+    if(searched+failed>=AI_ZIM_BOOK_LIMIT||android.os.SystemClock.elapsedRealtime()>=deadline||pdfImportClosed){partial=true;break;}
+    long handle=0;
+    try(android.content.res.AssetFileDescriptor fd=getContentResolver().openAssetFileDescriptor(Uri.parse(book.getString("uri")),"r")){
+     if(fd==null||fd.getLength()<=0)throw new IOException("Archive unavailable");
+     handle=ZimArchive.open(fd.getParcelFileDescriptor().getFd(),fd.getStartOffset(),fd.getLength());
+     byte[][] matches=ZimArchive.search(handle,ZimArchive.encode(query),2);
+     if(matches==null||matches.length<1)throw new IOException("Invalid search result");
+     if(matches.length==1&&terms.length>1)matches=ZimArchive.search(handle,ZimArchive.encode(terms[0]),2);
+     if(matches==null||matches.length<1)throw new IOException("Invalid search result");
+     if("Title index unavailable".equals(ZimArchive.decode(matches[0])))throw new IOException("No usable index");
+     for(int i=1;i+1<matches.length;i+=2){
+      if(android.os.SystemClock.elapsedRealtime()>=deadline){partial=true;break;}
+      try{
+       String path=ZimArchive.decode(matches[i]),title=ZimArchive.decode(matches[i+1]);
+       byte[][] entry=ZimArchive.read(handle,ZimArchive.encode(path));
+       if(entry==null||entry.length!=2||!ZimArchive.decode(entry[0]).toLowerCase(Locale.ROOT).startsWith("text/html"))continue;
+       String html=new String(entry[1],0,Math.min(entry[1].length,240000),java.nio.charset.StandardCharsets.UTF_8);
+       html=html.replaceAll("(?is)<(script|style|head)\\b[^>]*>.*?</\\1\\s*>"," ");
+       String plain=android.text.Html.fromHtml(html,android.text.Html.FROM_HTML_MODE_LEGACY).toString();
+       String excerpt=zimExcerpt(plain,terms);
+       int rank=3*wordMatches(title,terms)+wordMatches(excerpt,terms);
+       if(rank==0||excerpt.length()<40)continue;
+       JSONObject hit=new JSONObject();hit.put("id",book.getString("id"));hit.put("path",path);hit.put("title",title);hit.put("book",book.optString("title").trim().isEmpty()?book.optString("name"):book.optString("title"));hit.put("text",excerpt);hit.put("rank",rank);ranked.add(hit);
+      }catch(Exception ignored){}
+     }
+     searched++;
+    }catch(Exception e){failed++;}finally{if(handle!=0)ZimArchive.close(handle);}
+   }
+   ranked.sort((a,b)->Integer.compare(b.optInt("rank"),a.optInt("rank")));
+   for(int i=0;i<Math.min(2,ranked.size());i++)hits.put(ranked.get(i));
+  }catch(Exception e){partial=true;try{result.put("error",String.valueOf(e.getMessage()));}catch(JSONException ignored){}}
+  finally{if(locked)zimSearchBusy.set(false);}
+  try{result.put("hits",hits);result.put("searched",searched);result.put("total",total);result.put("failed",failed);result.put("partial",partial||searched+failed<total);}catch(JSONException ignored){}
+  return json(result);
+ }
  private WebResourceResponse listZims(){
   JSONArray arr=new JSONArray();
   android.content.SharedPreferences prefs=getSharedPreferences("linked-zims",MODE_PRIVATE);
@@ -358,7 +438,7 @@ public final class MainActivity extends Activity {
   try{return new JSONObject(resources().getString(id,""));}catch(Exception e){return null;}
  }
  private boolean validId(String id){return id!=null&&id.matches("[a-f0-9-]{36}");}
- private WebResourceResponse json(JSONArray data) {
+ private WebResourceResponse json(Object data) {
   return new WebResourceResponse("application/json","UTF-8",200,"OK",
     Collections.singletonMap("Cache-Control","no-store"),
     new ByteArrayInputStream(data.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
@@ -572,6 +652,7 @@ public final class MainActivity extends Activity {
   for(String part:p.split("/"))if(part.equals("..")||part.equals("."))return error(400,"Invalid path");
   if(p.equals("/native/resources.json"))return listResources();
   if(p.equals("/native/zims.json"))return listZims();
+  if(p.equals("/native/ai-zim-search.json"))return searchZims(u.getQueryParameter("q"));
   if(p.equals("/native/maps.json"))return listMaps();
   if(p.startsWith("/native/map-bytes/"))return mapBytes(request,p.substring("/native/map-bytes/".length()));
   if(p.startsWith("/native/pdf/"))return resourceFile(request,p.substring("/native/pdf/".length()));
@@ -611,7 +692,12 @@ public final class MainActivity extends Activity {
      if(req.isForMainFrame()&&"/native/kiwix-library".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class));return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/kiwix-open/")){
       String id=path.substring("/native/kiwix-open/".length());
-      if(validId(id))startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("open-id",id));return true;
+      if(validId(id)){
+       Intent intent=new Intent(MainActivity.this,KiwixActivity.class).putExtra("open-id",id);
+       String article=req.getUrl().getQueryParameter("article");
+       if(article!=null&&!article.isEmpty()&&article.length()<=16384&&article.indexOf('\0')<0)intent.putExtra("open-path",article);
+       startActivity(intent);
+      }return true;
      }
      if(req.isForMainFrame()&&"/native/scan-zim-folder".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("scan-folder",true));return true;}
      if(req.isForMainFrame()&&"/native/export-waypoints".equals(path)){if(req.hasGesture())exportWaypoints();return true;}
