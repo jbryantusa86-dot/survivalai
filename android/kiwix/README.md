@@ -185,3 +185,7 @@ User-initiated Android Storage Access Framework JSON export to a selected docume
 
 ## 0.6.23 offline map reliability and usability
 Android moves the linked-map panel, region picker and map above the longer field tools. Archive-specific zoom limits, sorted map options, available-map fallback, cancellation of old range reads, per-range timeout and explicit refresh/relink error recovery. No GPS history or map-center persistence added. Browser regression uses a tiny synthetic PNG PMTiles archive and mocked local range responses; it exercises raster decoding, range reads, fallback, reload, failure and retry. This does not prove physical Android file access or satellite performance. Actual regional map files remain separate; no new AI or backup changes.
+
+
+## 0.6.24 reliability review — first correction
+Both 0.6.22 and 0.6.23 signed Android package jobs succeeded; both browser jobs stopped at an ambiguous Playwright selector after the nested Backup & Restore disclosure was added. Restrict the selector to the direct waypoint heading; leave backup, raster read, PDF and all other assertions enabled. No runtime feature changes or AI changes. Full browser verification must complete before declaring readiness; physical offline device checks still outstanding.

@@ -571,7 +571,7 @@ async function browserChecks() {
   await pHome.evaluate(()=>window.dispatchEvent(new CustomEvent('ll-compass',{detail:{heading:92,accuracy:3}})));
   if(!(await pHome.locator('#compass-result').textContent()).includes('92° E'))fail('native-compass','heading not displayed');
   if(await pHome.locator('#btn-add-region').isVisible())fail('native-maps','live world control should remain disabled');
-  await pHome.locator('#native-waypoints summary').click();
+  await pHome.locator('#native-waypoints > summary').click();
   await pHome.locator('#wp-name').fill('Family test meeting point');
   await pHome.locator('#wp-category').selectOption('Family');
   await pHome.locator('#wp-use-fix').click();
@@ -590,7 +590,7 @@ async function browserChecks() {
     if(!(await pHome.locator('#wp-distance').textContent()).includes('0° true'))fail('waypoints','north bearing incorrect');
     if(!(await pHome.locator('#wp-distance').textContent()).includes('straight line'))fail('waypoints','distance missing');
     await pHome.reload();
-    await pHome.locator('#native-waypoints summary').click();
+    await pHome.locator('#native-waypoints > summary').click();
     if(await pHome.locator('#wp-list .wp-card').count()!==2)fail('waypoints','saved points missing after reload');
     const card=pHome.locator('#wp-list .wp-card').first();
     await card.getByRole('button',{name:'Edit',exact:true}).click();
