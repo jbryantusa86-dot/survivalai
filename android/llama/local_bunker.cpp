@@ -43,8 +43,9 @@ extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_
         s.ctx=llama_init_from_model(s.model,cp);if(!s.ctx||s.cancelled)throw std::runtime_error("Cannot create model context");
     }catch(const std::exception &x){if(h)reinterpret_cast<Engine*>(h)->clear();fail(e,x.what());}
 }
-extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_answer(JNIEnv *e,jobject self,jlong h,jbyteArray jsys,jbyteArray juser){
+extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_answer(JNIEnv *e,jobject self,jlong h,jbyteArray jsys,jbyteArray juser,jint maxTokens){
     try{
+        const int limit=std::max(64,std::min(384,static_cast<int>(maxTokens)));
         auto &s=engine(h);if(!s.model||!s.ctx)throw std::runtime_error("Model not loaded");
         auto sys=bytes(e,jsys),user=bytes(e,juser);
         const char *tmpl=llama_model_chat_template(s.model,nullptr);
@@ -57,7 +58,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_
         if(n<=0||static_cast<size_t>(n)>=formatted.size())throw std::runtime_error("Cannot format prompt");
         auto vocab=llama_model_get_vocab(s.model);
         int count=llama_tokenize(vocab,formatted.data(),n,nullptr,0,true,true);
-        if(count>=0||-count>static_cast<int>(llama_n_ctx(s.ctx))-384)throw std::runtime_error("Question and reference context exceed model capacity; try a shorter question");
+        if(count>=0||-count>static_cast<int>(llama_n_ctx(s.ctx))-limit)throw std::runtime_error("Question and reference context exceed model capacity; try a shorter question");
         std::vector<llama_token> tokens(-count);
         count=llama_tokenize(vocab,formatted.data(),n,tokens.data(),tokens.size(),true,true);
         if(count<=0)throw std::runtime_error("Cannot tokenize prompt");
@@ -76,12 +77,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_
         std::unique_ptr<llama_sampler,decltype(&llama_sampler_free)> sampler(llama_sampler_init_greedy(),llama_sampler_free);
         if(!sampler)throw std::runtime_error("Cannot initialize sampler");
         jmethodID append=e->GetMethodID(e->GetObjectClass(self),"appendPiece","([B)V");if(!append)return;
-        for(int i=0;i<384&&!s.cancelled;i++){
+        jmethodID capped=e->GetMethodID(cls,"reachedLengthLimit","()V");if(!capped)return;
+        for(int i=0;i<limit&&!s.cancelled;i++){
             llama_token t=llama_sampler_sample(sampler.get(),s.ctx,-1);if(llama_vocab_is_eog(vocab,t))break;
             std::vector<char> piece(256);int len=llama_token_to_piece(vocab,t,piece.data(),piece.size(),0,false);
             if(len<0){piece.resize(-len);len=llama_token_to_piece(vocab,t,piece.data(),piece.size(),0,false);}
             if(len>0){jbyteArray a=e->NewByteArray(len);if(!a)return;e->SetByteArrayRegion(a,0,len,reinterpret_cast<const jbyte*>(piece.data()));e->CallVoidMethod(self,append,a);e->DeleteLocalRef(a);if(e->ExceptionCheck())return;}
-            if(i<383&&llama_decode(s.ctx,llama_batch_get_one(&t,1))!=0){if(s.cancelled)return;throw std::runtime_error("Model generation stopped unexpectedly");}
+            if(i==limit-1&&!s.cancelled){e->CallVoidMethod(self,capped);if(e->ExceptionCheck())return;}
+            if(i<limit-1&&llama_decode(s.ctx,llama_batch_get_one(&t,1))!=0){if(s.cancelled)return;throw std::runtime_error("Model generation stopped unexpectedly");}
         }
     }catch(const std::exception &x){fail(e,x.what());}
 }

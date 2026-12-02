@@ -233,3 +233,7 @@ Device report: initial model answer took too long. Actual cause not yet confirme
 
 ## 0.7.3 mobile answer readability and household outage routing
 Physical device v0.7.2 produced a coherent local Qwen2.5 3B response; user clarified the full streamed answer took a little over one minute. Preserve native runtime and model. Render bold Markdown via text-only DOM nodes, show first-text and total elapsed time (plus observed load/prompt stage durations when available). For general household outage preparedness questions, use a short extract of the existing US Home Preparedness guide and link directly to it, instead of military generator-manual passages. Technical questions retain original retrieval. No model changes or performance claims; verify real-device timing. Browser regression uses mocked native inference and checks guide routing, bold rendering, timing and literal HTML output.
+
+
+## 0.7.4 concise mobile answers
+Device recording v0.7.3: first text 22s, total 175s, model loading 3s, prompt 19s, generation approximately 153s. Output reached 384-token ceiling and ended mid-sentence. Default short 4–6 step response, target 80–100 words, native output ceiling 192 tokens; explicit detail requests retain 384. Mark token-cap termination rather than silently imply completion. Preserve safety caveats, existing model and engine, guide grounding and timing. Browser checks mock native inference and verify default/detail limits and cutoff notice. Actual response duration and answer quality require device measurement. No speed guarantee.
