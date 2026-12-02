@@ -257,6 +257,17 @@ const Librarian = (() => {
   // BM25 ranking over the chunk corpus — with weighted query expansion and
   // domain-aware source routing (see expandQuery / sourceMultipliers above)
   let lastSearch=null;
+  // Restrict drinking-water queries to potable-water evidence rather than
+  // passages about engine oil, and exclude obsolete permanganate instructions.
+  function drinkingWaterQuery(query){
+    return /\b(?:water|potable|drinking)\b/i.test(query)&&/\b(?:purif\w*|disinfect\w*|treat\w*|boil\w*|filter\w*|safe|drink\w*|potable|sterili\w*)\b/i.test(query)&&!/\b(?:engine|coolant|lubricant|motor|hydraulic)\b/i.test(query);
+  }
+  function relevantWaterChunk(chunk){
+    const t=chunk.t;
+    if(/permanganate|condy.s crystals/i.test(t))return false;
+    if(/Auxiliary Generators|Biodiesel|Wood Gas|Making Fuel/i.test(chunk.s))return false;
+    return /\bwater\b/i.test(t)&&/\b(?:drink\w*|potable|purif\w*|disinfect\w*|boil\w*|chlorin\w*|water treatment)\b/i.test(t)&&!/\b(?:oil purification|lubricating oil|engine oil)\b/i.test(t);
+  }
   function searchChunks(query, topK = 4) {
     if(lastSearch&&lastSearch.query===query&&lastSearch.topK===topK)return lastSearch.results;
     if (!pdfLoaded || !pdfChunks.length) return [];
@@ -264,9 +275,11 @@ const Librarian = (() => {
     const qTerms = expandQuery(query);
     if (!qTerms.length) return [];
     const mult = sourceMultipliers(qTerms);
+    const potable=drinkingWaterQuery(query);
 
     const k1 = 1.5, b = 0.75;
     const scored = pdfChunks.map((chunk, i) => {
+      if(potable&&!relevantWaterChunk(chunk))return {i,score:0};
       const words = _docTokens[i] || tokenise(chunk.t);
       const dl = words.length || 1;
       const freq = {};
@@ -357,7 +370,7 @@ const Librarian = (() => {
     loadEntries, addEntry, updateEntry, removeEntry,
     exportLibrary, importLibrary,
     getNotes, saveNotes,
-    loadPdfChunks, getContext, getSources, isPdfIndexed, getPdfChunkCount,
+    loadPdfChunks, getContext, getSources, isPdfIndexed, getPdfChunkCount, drinkingWaterQuery, searchChunks,
     downloadAll
   };
 })();

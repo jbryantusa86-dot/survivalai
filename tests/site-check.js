@@ -585,6 +585,8 @@ async function browserChecks() {
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Reference excerpts'),{},{timeout:60000});
   if(await pHome.locator('#aria-messages .aria-citation-badge').count()<1)fail('offline-bunker','original citations missing');
+  if((await pHome.locator('#aria-messages .aria-citation-badge').innerText()).includes('Auxiliary Generators'))fail('offline-bunker','unrelated generator source in drinking water search');
+  if(await pHome.locator('#aria-messages a[href="/sections/food.html#water-purification"]').count()!==1)fail('offline-bunker','updated US water guide link missing');
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
   await pHome.goto('http://last-light.reference.local/expansion.html');
