@@ -264,6 +264,8 @@
     if (stat) stat.textContent = 'Personal offline edition';
     document.querySelectorAll('[data-personal-hide]').forEach(e => { e.hidden = true; e.style.display = 'none'; });
     document.querySelectorAll('[data-personal-text]').forEach(e => { e.textContent = e.dataset.personalText; });
+    const expansion=document.getElementById('personal-expansion');
+    if(expansion){expansion.hidden=false;expansion.style.display='';}
     const action = document.querySelector('[data-personal-library]');
     if (action) { action.href = 'literature.html'; action.textContent = 'Open Reference Library'; action.hidden = false; action.style.display = ''; }
   }

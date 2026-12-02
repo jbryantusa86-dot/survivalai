@@ -1335,33 +1335,27 @@
      1,600 per child; dry staples ~3,600 kcal/kg, a mixed 400 g tin ~350 kcal. A 220 g gas
      canister boils ~20 L, ~10 person-days of hot food and drinks. ─────────────────── */
   function stockpile(box) {
-    const u = 'sp' + (++uid);
-    const days = [[3, '3 days (Tier 1)'], [7, '1 week'], [14, '2 weeks (Tier 2)'], [30, '1 month'], [90, '3 months (Tier 3)'], [180, '6 months'], [365, '1 year (Tier 4)']];
-    box.innerHTML =
-      '<p class="calc-title">Stockpile planner</p><p class="calc-sub">How much to store for your household. Water follows the UK government’s 3 litres per person per day for drinking.</p>' +
-      '<div class="calc-in">' +
-        field(u + 'a', 'Adults', '<input id="' + u + 'a" type="number" min="0" step="1" value="2" inputmode="numeric">') +
-        field(u + 'c', 'Children', '<input id="' + u + 'c" type="number" min="0" step="1" value="0" inputmode="numeric">') +
-        field(u + 'g', 'Dogs', '<input id="' + u + 'g" type="number" min="0" step="1" value="0" inputmode="numeric">') +
-        field(u + 'k', 'Cats', '<input id="' + u + 'k" type="number" min="0" step="1" value="0" inputmode="numeric">') +
-        field(u + 'd', 'How long', select(u + 'd', days, 14)) + '</div>' +
-      '<p class="calc-note sp-tier"></p>' +
-      '<div class="calc-outs">' + out('dw', 'Drinking water', 'calc-big') + out('ww', 'Plus cooking &amp; washing') + out('cans', 'In 25 L jerrycans') +
-        out('kcal', 'Food energy', 'calc-big') + out('dry', 'As dry staples') + out('tins', 'Or as tins') +
-        out('gas', 'Camping-stove gas') + out('loo', 'Bucket-toilet bags') + out('abs', 'Sawdust or cat litter') + '</div>' +
-      '<p class="calc-note">Water weighs 1 kg a litre, so check where it goes (see the <a href="prep-urban.html#floor-load">floor-load checker</a>). Mix tins and dry food: tins need no water or fuel to eat.</p>';
-    const I = k => $(box, '#' + u + k);
-    function calc() {
-      const a = num(I('a')), c = num(I('c')), g = num(I('g')), k = num(I('k')), d = num(I('d')), p = a + c;
-      const dw = (p * 3 + g + k * 0.25) * d, ww = p * 2 * d, kcal = (a * 2200 + c * 1600) * d;
-      const o = (n, t) => { $(box, '[data-o=' + n + ']').innerHTML = t; };
-      $(box, '.sp-tier').textContent = tierOf(d) + '.';
-      o('dw', fmt(dw, 0) + ' L'); o('ww', fmt(ww, 0) + ' L more'); o('cans', fmt(Math.ceil((dw + ww) / 25), 0) + ' cans · ' + fmt(dw + ww, 0) + ' kg');
-      o('kcal', fmt(kcal / 1000, 0) + 'k kcal'); o('dry', fmt(kcal / 3600, 1) + ' kg rice, pasta, oats'); o('tins', 'about ' + fmt(Math.ceil(kcal / 350), 0) + ' × 400 g');
-      o('gas', fmt(Math.ceil(p * d / 10), 0) + ' × 220 g canisters'); o('loo', fmt(p * d, 0) + ' heavy-duty bags'); o('abs', fmt(p * d * 0.5, 0) + ' kg');
+    const u='sp'+(++uid);
+    const days=[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[90,'90 days'],[180,'180 days'],[365,'365 days']];
+    const input=(k,label,v,step,unit)=>field(u+k,label,'<input id="'+u+k+'" type="number" min="0" step="'+step+'" value="'+v+'" inputmode="decimal"><span class="calc-u">'+unit+'</span>');
+    box.innerHTML='<p class="calc-title">US household stockpile planner</p><p class="calc-sub">One US gallon per person per day minimum. Add water for pets, heat and special needs. Food energy is an editable planning assumption.</p><div class="calc-in">'+
+      input('p','People',4,1,'people')+field(u+'d','Duration',select(u+'d',days,14))+
+      input('w','Water per person/day',1,0.25,'US gal')+input('x','Extra household water/day',0,0.25,'US gal')+
+      input('c','Average food energy/person/day',2000,100,'kcal')+input('s','Water already stored',0,0.25,'US gal')+
+      input('f','Food energy already stored',0,100,'kcal')+'</div>'+
+      '<div class="calc-outs">'+out('water','Total water','calc-big')+out('remaining','Water still needed')+out('weight','Water weight (no containers)')+out('containers','5-gallon container equivalent')+out('energy','Total food energy','calc-big')+out('food','Food energy still needed')+out('daily','Household daily energy')+'</div>'+
+      '<p class="calc-note">Food energy alone is not a balanced diet. Check dietary needs, food variety, storage capacity, cooking water and resupply. Water weighs about 8.34 lb per US gallon.</p>';
+    const I=k=>$(box,'#'+u+k),N=k=>Math.max(0,num(I(k)));
+    function calc(){
+      const p=Math.floor(N('p')),d=N('d'),water=(p*Math.max(1,N('w'))+N('x'))*d,daily=p*N('c'),food=daily*d;
+      const o=(n,t)=>{$(box,'[data-o='+n+']').textContent=t;};
+      o('water',fmt(water,1)+' US gal');o('remaining',fmt(Math.max(0,water-N('s')),1)+' US gal');
+      o('weight',fmt(water*8.34,0)+' lb');o('containers',fmt(Math.ceil(water/5),0)+' containers');
+      o('energy',fmt(food,0)+' kcal');o('food',fmt(Math.max(0,food-N('f')),0)+' kcal');o('daily',fmt(daily,0)+' kcal/day');
     }
-    box.addEventListener('input', calc); box.addEventListener('change', calc); calc();
+    box.addEventListener('input',calc);box.addEventListener('change',calc);calc();
   }
+
 
   /* ── Van power and water: how long the van lasts parked. Usable battery = Ah × 50%
      (lead-acid/AGM) or 90% (lithium). Solar Ah/day = watts × peak sun hours × 0.75 ÷ 12.5 V;
@@ -1523,13 +1517,13 @@
     let items = store.get(K, []);
     const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
     box.innerHTML =
-      '<p class="calc-title">Stock rotation tracker</p><p class="calc-sub">Add what you store and its best-before date. The list keeps the oldest at the top, so you eat it first. Saved in this browser only.</p>' +
-      '<form class="rt-add calc-in"><label class="calc-f"><span class="calc-l">Item</span><input name="n" required maxlength="60" placeholder="Tinned tomatoes"></label>' +
+      '<p class="calc-title">Stock rotation tracker</p><p class="calc-sub">Add what you store and its rotation date. Earliest dates appear first. Dates do not establish food safety. Saved locally.</p>' +
+      '<form class="rt-add calc-in"><label class="calc-f"><span class="calc-l">Item</span><input name="n" required maxlength="60" placeholder="Canned tomatoes"></label>' +
         '<label class="calc-f"><span class="calc-l">How many</span><input name="q" type="number" min="1" value="1" inputmode="numeric"></label>' +
-        '<label class="calc-f"><span class="calc-l">Best before</span><input name="d" type="date" required></label>' +
+        '<label class="calc-f"><span class="calc-l">Rotation date</span><input name="d" type="date" required></label>' +
         '<label class="calc-f"><span class="calc-l">Where</span><input name="w" maxlength="40" placeholder="Under the stairs"></label>' +
         '<button class="btn btn-primary btn-sm" type="submit">Add</button></form>' +
-      '<div class="calc-outs">' + out('n', 'Items tracked') + out('next', 'Use within 2 months', 'calc-big') + out('gone', 'Past best before') + '</div>' +
+      '<div class="calc-outs">' + out('n', 'Items tracked') + out('next', 'Use within 2 months', 'calc-big') + out('gone', 'Past rotation date') + '</div>' +
       '<ul class="rt-list"></ul>' +
       '<p class="calc-note"><button type="button" class="btn btn-sm btn-outline rt-csv">Save as a spreadsheet (CSV)</button> <button type="button" class="btn btn-sm btn-outline rt-print">Print the list</button></p>';
     const list = $(box, '.rt-list');
@@ -1669,23 +1663,23 @@
      what's left. Ticked items (already owned) cost nothing. Prices are rough 2026 UK mid-range
      figures from the What to Buy table. ───────────────────────────────────────────── */
   function buylist(box) {
-    const K = 'prep-buy-have', have = store.get(K, {});
+    const K = 'prep-buy-have', have = store.get(K, {}), prices = store.get('prep-buy-prices-us', {});
     const A = 'house flat van rural';
     const I = [
-      ['smoke', 'Smoke alarms, one per floor (BS EN 14604)', 20, 1, 'v', 'house flat rural'],
-      ['co', 'Carbon monoxide alarm (BS EN 50291; -2 for vans)', 20, 1, 'v', A],
-      ['water', '2 × 25 L water containers', 25, 1, 'v', A],
-      ['food', 'Three days of food you already eat, plus a tin opener', 30, 1, 'v', A],
-      ['torch', 'Head torch for each person', 20, 1, 'd', A],
+      ['smoke', 'Listed smoke alarms for bedrooms, sleeping areas and all levels', 20, 1, 'v', 'house flat rural'],
+      ['co', 'Listed CO alarms for applicable location', 20, 1, 'v', A],
+      ['water', 'Food-grade 5-gallon water containers', 25, 1, 'v', A],
+      ['food', 'Three days of familiar food and manual can opener', 30, 1, 'v', A],
+      ['torch', 'Headlamp for each person', 20, 1, 'd', A],
       ['bank', '20,000 mAh power bank', 25, 1, 'd', A],
-      ['cash', 'Set aside cash in small notes (not spent: kept)', 0, 1, 'v', A],
-      ['radio', 'Wind-up / solar FM radio', 30, 2, 'v', A],
+      ['cash', 'Set aside small US bills (not spent)', 0, 1, 'v', A],
+      ['radio', 'Battery NOAA weather radio and AM/FM receiver', 30, 2, 'v', A],
       ['aid', 'First aid kit', 25, 2, 'v', A],
       ['docs', 'Waterproof pouch with copies of documents', 5, 2, 'v', A],
       ['treat', 'Water treatment tablets or plain unscented bleach', 8, 2, 'v', A],
-      ['stove', 'Camping stove and 4 gas cartridges', 35, 2, 'd', A],
-      ['blanket', 'Fire blanket for the kitchen', 15, 2, 'v', A],
-      ['inflate', '12 V tyre inflator', 35, 3, 'd', 'van rural'],
+      ['stove', 'Outdoor camping stove and compatible fuel', 35, 2, 'd', A],
+      ['blanket', 'Listed household fire extinguisher', 15, 2, 'v', A],
+      ['inflate', '12 V tire inflator', 35, 3, 'd', 'van rural'],
       ['jump', 'Lithium jump starter', 60, 3, 'd', 'van rural'],
       ['loo', 'Bucket toilet kit: buckets, lid, heavy bags, absorbent', 20, 3, 'v', 'house flat rural'],
       ['lantern', 'Rechargeable LED lantern', 20, 3, 'd', A],
@@ -1698,26 +1692,27 @@
       ['bags', 'Sleeping bags rated for a cold house', 50, 4, 'd', A],
       ['layers', 'Wool or thermal base layers', 30, 4, 'd', A],
       ['recharge', 'Rechargeable batteries and charger', 25, 4, 'd', A],
-      ['masks', 'FFP3 dust masks', 10, 4, 'v', A],
+      ['masks', 'NIOSH-approved N95 respirators', 10, 4, 'v', A],
       ['tape', 'Duct tape and heavy plastic sheet', 12, 4, 'v', A],
       ['trauma', 'Trauma dressing (and a first aid course)', 10, 4, 'v', A],
-      ['pressure', 'Pressure cooker (saves fuel and time)', 60, 5, 'd', A],
+      ['pressure', 'Pressure cooker for meals (not a canner)', 60, 5, 'd', A],
       ['tool', 'Multi-tool', 40, 5, 'd', A],
-      ['butt', 'Rain butt', 45, 5, 'd', 'house rural'],
+      ['butt', 'Rain barrel (nonpotable uses)', 45, 5, 'd', 'house rural'],
       ['station', 'Portable power station, about 300 Wh', 280, 5, 'd', A],
       ['solar', 'Folding solar panel, about 100 W', 120, 6, 'd', A],
       ['pot', 'Cast-iron pot that works on a fire', 40, 6, 'd', 'house rural van'],
-      ['cool', 'Large cool box', 40, 6, 'd', A],
+      ['cool', 'Insulated cooler', 40, 6, 'd', A],
       ['tools', 'Basic hand tool kit', 50, 6, 'd', 'house rural van']
     ];
+    I.forEach(it => { if (Object.prototype.hasOwnProperty.call(prices,it[0]) && Number.isFinite(Number(prices[it[0]]))) it[2]=Math.max(0,Number(prices[it[0]])); });
     let where = store.get('prep-situation', 'house'); if (!/^(house|flat|van|rural)$/.test(where)) where = 'house';
-    box.innerHTML = '<p class="calc-title">Shopping list for your budget</p><p class="calc-sub">Pick a budget and your home. The list fills with the most important things first; tick what you already own and it moves on to the next. Prices are rough 2026 UK figures.</p>' +
-      '<div class="calc-in">' + field('bl-b', 'Budget', select('bl-b', [[25, '£25'], [50, '£50'], [100, '£100'], [250, '£250'], [500, '£500'], [1000, '£1,000']], 100)) +
-        field('bl-w', 'Where you live', select('bl-w', [['house', 'House'], ['flat', 'Flat'], ['van', 'Campervan'], ['rural', 'Rural']], where)) + '</div>' +
+    box.innerHTML = '<p class="calc-title">Shopping list for your budget</p><p class="calc-sub">Pick a budget and your home. The list fills with the most important things first; tick what you already own and it moves on to the next. Prices are editable US-dollar planning placeholders, not current retail quotes. Enter actual prices.</p>' +
+      '<div class="calc-in">' + field('bl-b', 'Budget', select('bl-b', [[25, '$25'], [50, '$50'], [100, '$100'], [250, '$250'], [500, '$500'], [1000, '$1,000']], 100)) +
+        field('bl-w', 'Where you live', select('bl-w', [['house', 'House'], ['flat', 'Apartment'], ['van', 'Campervan'], ['rural', 'Rural']], where)) + '</div>' +
       '<div class="calc-outs">' + out('spend', 'This list costs about', 'calc-big') + out('n', 'Things to buy') + out('got', 'Already have') + '</div>' +
       '<div class="bl-cols"><div><p class="bl-h">Buy now</p><ul class="bl-list bl-now"></ul></div><div><p class="bl-h">Next, when you can</p><ul class="bl-list bl-next"></ul></div></div>' +
       '<p class="calc-note"><span class="bl-tag bl-v">Vital</span> keep for emergencies · <span class="bl-tag bl-d">Everyday</span> use it all the time, it’s ready when you need it</p>';
-    const row = (it, on) => '<li><label><input type="checkbox" data-id="' + it[0] + '"' + (on ? ' checked' : '') + '> <span>' + esc(it[1]) + '</span></label><span class="bl-tag bl-' + it[4] + '">' + (it[4] === 'v' ? 'Vital' : 'Everyday') + '</span><b>' + (it[2] ? '£' + it[2] : '—') + '</b></li>';
+    const row = (it, on) => '<li><label><input type="checkbox" data-id="' + it[0] + '"' + (on ? ' checked' : '') + '> <span>' + esc(it[1]) + '</span></label><span class="bl-tag bl-' + it[4] + '">' + (it[4] === 'v' ? 'Vital' : 'Everyday') + '</span><label class="calc-u">$ <input type="number" min="0" step="0.01" inputmode="decimal" data-price="' + it[0] + '" aria-label="Estimated price" value="' + it[2] + '" style="width:76px"></label></li>';
     function draw() {
       const b = num($(box, '#bl-b')), w = $(box, '#bl-w').value;
       const fit = I.filter(it => it[5].split(' ').includes(w)).sort((a, c) => a[3] - c[3] || a[2] - c[2]);
@@ -1725,11 +1720,27 @@
       fit.forEach(it => { if (have[it[0]]) got.push(it); else if (it[2] <= left) { now.push(it); left -= it[2]; } else next.push(it); });
       $(box, '.bl-now').innerHTML = now.map(it => row(it, false)).join('') + got.map(it => row(it, true)).join('') || '<li>Nothing fits: start with the free things (cash, a plan).</li>';
       $(box, '.bl-next').innerHTML = next.slice(0, 12).map(it => row(it, false)).join('') || '<li>That’s the full list. Now practise with it.</li>';
-      $(box, '[data-o=spend]').textContent = '£' + (b - left);
+      $(box, '[data-o=spend]').textContent = '
       $(box, '[data-o=n]').textContent = now.length; $(box, '[data-o=got]').textContent = got.length + ' of ' + fit.length;
       store.set(K, have);
     }
     box.addEventListener('change', e => {
+      const priceId=e.target.dataset && e.target.dataset.price;
+      if(priceId){const item=I.find(it=>it[0]===priceId);if(item){item[2]=Math.max(0,Number(e.target.value)||0);prices[priceId]=item[2];store.set('prep-buy-prices-us',prices);}}
+      const id = e.target.dataset && e.target.dataset.id;
+      if (id) { if (e.target.checked) have[id] = 1; else delete have[id]; }
+      draw();
+    });
+    draw();
+  }
+
+ + (b - left).toFixed(2);
+      $(box, '[data-o=n]').textContent = now.length; $(box, '[data-o=got]').textContent = got.length + ' of ' + fit.length;
+      store.set(K, have);
+    }
+    box.addEventListener('change', e => {
+      const priceId=e.target.dataset && e.target.dataset.price;
+      if(priceId){const item=I.find(it=>it[0]===priceId);if(item){item[2]=Math.max(0,Number(e.target.value)||0);prices[priceId]=item[2];store.set('prep-buy-prices-us',prices);}}
       const id = e.target.dataset && e.target.dataset.id;
       if (id) { if (e.target.checked) have[id] = 1; else delete have[id]; }
       draw();

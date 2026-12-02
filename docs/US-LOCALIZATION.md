@@ -48,3 +48,7 @@ Reviewed CDC emergency water and generator guidance, FoodSafety.gov outage chart
 ## 0.6.6 US solar and personal Android cleanup
 
 CDC generator safety and DOE solar resilience guidance reviewed. Conservative selectable sun-hour scenarios replace UK climate defaults, not a verified site-specific forecast; link PVWatts for site estimates. Removed UK installation guidance from solar page; images retained in assets. Android-specific hide public promotion and installation actions while preserving web distribution and attribution. No deletion of legacy resources. New checklist/sizer storage keys preserve old values without applying them to changed assumptions.
+
+## 0.6.7 Stockpile and supplies
+
+Reviewed CDC emergency water, USDA FSIS canned goods and dating, USU Extension oxygen absorber moisture warning, NCHFP canners. No tested recipe reproduced. USD price placeholders are editable, not verified retail prices. Retain rotation and ownership data; native expansion instructions reflect integrated Kiwix. Full Food & Water section remains to audit.

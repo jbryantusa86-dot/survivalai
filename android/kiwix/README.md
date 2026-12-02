@@ -90,3 +90,7 @@ Rewrite the main home page for US household services, safe power, water, food, s
 ## 0.6.6 Personal US solar and power edition
 
 Rewrite US solar/generator guidance; replace UK sizer climate assumptions with explicitly selected peak-sun-hour scenarios and a new storage key; preserve the useful ground mount, energy-flow animation and portable kit art. Omit UK-specific roof installation, plug-in solar and misleading generator wiring imagery from the page; retain assets and archive. Native-only hide public download/support navigation, installation banner, download search result and homepage promotions, and add direct library access. Web and desktop public pages remain in Git. Original attribution, all PDF/Kiwix features, native signing and permissions unchanged. No measured Mid-South monthly climate data or engineering design claimed. Other UK sections and public-facing elements remain for further audit. Tests/device check pending.
+
+## 0.6.7 US stockpile and purchasing references
+
+US gallons and pounds, editable food energy and extra water, inventory deficits. Preserve existing rotation and ownership data; editable USD planning placeholders, not actual retail quotes. US food dates, safe storage and tested canning references. Preserve FIFO diagram. Hide redundant desktop Kiwix installation and drive sizing in Android expansion view, keep archive catalog and library. Full Food & Water section still requires separate safety audit. No native reader or signing changes. CI and device test pending.
