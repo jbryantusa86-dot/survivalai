@@ -759,19 +759,19 @@
   function waterflow(box) {
     const u = 'wf' + (++uid);
     box.innerHTML =
-      '<p class="calc-title">Water flow from a raised tank</p><p class="calc-sub">Drag the height. Every metre the water surface stands above the tap gives about 0.1 bar.</p>' +
+      '<p class="calc-title">Water flow from a raised tank</p><p class="calc-sub">Drag the height. Each foot of water head produces about 0.433 PSI of static pressure.</p>' +
       '<svg class="calc-chart wf-svg" viewBox="0 0 444 250" role="img" aria-label="A raised tank feeding a tap that fills a bucket"></svg>' +
-      '<div class="calc-in">' + field(u + 'h', 'Height of water surface above the tap: <b data-o="h"></b>', '<input id="' + u + 'h" type="range" min="0.5" max="20" step="0.5" value="3">') +
-        field(u + 'p', 'Pipe', select(u + 'p', [['13', '15 mm copper / 20 mm MDPE (13 mm bore)'], ['19', '22 mm copper / 25 mm MDPE (19 mm bore)'], ['25', '28 mm copper / 32 mm MDPE (25 mm bore)'], ['35', '40 mm MDPE (35 mm bore)']], '19')) +
-        field(u + 'b', 'Container', select(u + 'b', [['10', '10 L bucket'], ['20', '20 L jerrycan'], ['200', '200 L barrel']], '10')) + '</div>' +
+      '<div class="calc-in">' + field(u + 'h', 'Height of water surface above the tap: <b data-o="h"></b>', '<input id="' + u + 'h" type="range" min="2" max="65" step="1" value="10">') +
+        field(u + 'p', 'Pipe', select(u + 'p', [['13', '0.51 in actual bore'], ['19', '0.75 in actual bore'], ['25', '0.98 in actual bore'], ['35', '1.38 in actual bore']], '19')) +
+        field(u + 'b', 'Container', select(u + 'b', [['18.927', '5 gal bucket'], ['9.4635', '2.5 gal container'], ['208.1975', '55 gal barrel']], '18.927')) + '</div>' +
       '<div class="calc-outs">' + out('bar', 'Pressure at the tap', 'calc-big') + out('q', 'Flow', 'calc-big') + out('t', 'Fills the container in') + out('use', 'Good for') + '</div>' +
-      '<p class="calc-note">A rough guide for an ordinary tap on a 10–30 m run; long runs, bends and narrow fittings cut the flow. The bucket fills ten times faster than real time.</p>';
+      '<p class="calc-note">Illustrative flow for a 33–98 ft pipe run, not a hydraulic design. Actual flow depends on pipe friction, fittings and outlet. The bucket fills ten times faster than real time.</p>';
     const H = $(box, '#' + u + 'h'), pp = $(box, '#' + u + 'p'), bk = $(box, '#' + u + 'b'), svg = $(box, '.wf-svg');
     let fill = 0, last = null, raf = null, visible = true;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const flow = () => 4 * Math.pow(+H.value, 0.72) * Math.pow(+pp.value / 19, 2.63);
+    const flow = () => 4 * Math.pow(+H.value * 0.3048, 0.72) * Math.pow(+pp.value / 19, 2.63);
     function paint() {
-      const h = +H.value, q = flow(), bar = h * 0.0981, cap = +bk.value;
+      const h = +H.value * 0.3048, q = flow(), bar = h * 0.0981, cap = +bk.value;
       const tapY = 194, ty = tapY - h * 8;                       // water surface: h metres above the tap (8 units a metre)
       let g = '<rect x="0" y="214" width="444" height="36" fill="#2b2418"/>';
       if (ty + 30 < 214) g += '<path class="dg-wood-s" style="stroke-width:5" d="M86 ' + (ty + 30) + ' L74 214 M146 ' + (ty + 30) + ' L158 214 M80 ' + ((ty + 244) / 2).toFixed(0) + ' H152"/>';
@@ -787,14 +787,14 @@
       g += '<path class="dg-line" d="M300 214 L304 248 H342 L346 214" fill="none"/><path class="dg-water" d="M' + (304 - 4 * (1 - lvl)).toFixed(1) + ' ' + (248 - 34 * lvl).toFixed(1) + ' L304 248 H342 L' + (342 + 4 * (1 - lvl)).toFixed(1) + ' ' + (248 - 34 * lvl).toFixed(1) + ' Z" opacity=".85"/>';
       const ang = Math.min(270, bar / 2 * 270) - 135;              // gauge: 0–2 bar over 270°
       g += '<circle class="dg-panel" cx="392" cy="150" r="30"/><circle class="dg-line" cx="392" cy="150" r="30" fill="none"/><path class="dg-red-s" d="M392 150 L' + (392 + 22 * Math.sin(ang * Math.PI / 180)).toFixed(1) + ' ' + (150 - 22 * Math.cos(ang * Math.PI / 180)).toFixed(1) + '"/><circle class="dg-keyf" cx="392" cy="150" r="3"/>';
-      g += '<text class="dg-ts dg-mid" x="392" y="196">' + bar.toFixed(2) + ' bar</text><text class="dg-ts dg-mid" x="116" y="' + (ty - 16) + '">tank</text>';
+      g += '<text class="dg-ts dg-mid" x="392" y="196">' + (bar * 14.5038).toFixed(1) + ' psi</text><text class="dg-ts dg-mid" x="116" y="' + (ty - 16) + '">tank</text>';
       svg.innerHTML = g;
-      $(box, '[data-o=h]').textContent = h.toFixed(1) + ' m';
-      $(box, '[data-o=bar]').textContent = bar.toFixed(2) + ' bar (' + (bar * 14.5).toFixed(1) + ' psi)';
-      $(box, '[data-o=q]').textContent = '≈ ' + q.toFixed(q < 10 ? 1 : 0) + ' L/min';
+      $(box, '[data-o=h]').textContent = (+H.value).toFixed(0) + ' ft';
+      $(box, '[data-o=bar]').textContent = (bar * 14.5038).toFixed(1) + ' psi';
+      $(box, '[data-o=q]').textContent = '≈ ' + (q / 3.78541).toFixed(1) + ' gal/min';
       const tmin = cap / q;
       $(box, '[data-o=t]').textContent = tmin < 1 ? Math.round(tmin * 60) + ' seconds' : tmin < 90 ? tmin.toFixed(1) + ' minutes' : (tmin / 60).toFixed(1) + ' hours';
-      $(box, '[data-o=use]').textContent = bar < 0.15 ? 'a slow trickle — filling containers' : bar < 0.4 ? 'a comfortable tap' : bar < 0.8 ? 'a shower' : bar < 1.5 ? 'mains-like pressure' : 'several outlets at once';
+      $(box, '[data-o=use]').textContent = 'Compare with fixture minimum pressure; flowing pressure will be lower.';
     }
     function tick(t) {
       raf = null;

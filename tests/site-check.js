@@ -490,7 +490,7 @@ async function browserChecks() {
   await desk.goto(BASE_URL + 'sections/build-water.html');
   if (await desk.waitForSelector('.calc[data-calc=waterflow] .calc-ov', { timeout: 5000 }).catch(() => null)) {
     const v = await desk.$$eval('.calc[data-calc=waterflow] .calc-ov', a => a.map(x => x.textContent));
-    if (!v[0].startsWith('0.29 bar') || !/≈ (8|9)/.test(v[1])) fail('calc', `water flow at 3 m: ${v.join(' | ')}`);
+    if (!v[0].startsWith('4.3 psi') || !/≈ 2\.4 gal\/min/.test(v[1])) fail('calc', `water flow at 10 ft: ${v.join(' | ')}`);
   } else fail('calc', 'build-water.html: water-flow calculator did not render');
 
   // Machines run and step through their stages.

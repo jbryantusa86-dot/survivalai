@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.lastlight.fieldreference" android:versionCode="36" android:versionName="0.6.13.1-us-preview">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.lastlight.fieldreference" android:versionCode="37" android:versionName="0.6.14-us-preview">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
  <application android:label="Last Light Preview" android:icon="@drawable/last_light_icon" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:extractNativeLibs="true" android:usesCleartextTraffic="false" android:supportsRtl="true">
   <activity android:name=".KiwixActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/>

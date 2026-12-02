@@ -134,3 +134,8 @@ Use MSU Extension planting-date and freeze-zone references, USDA hardiness map, 
 ## 0.6.13.1 garden calendar regression fix
 
 Site checks for 0.6.13 passed all 79 static pages but browser checks expected the removed UK seasons wheel and November rosehips. Restore the interactive wheel using US monthly garden planning tasks, not specific planting dates or foraging instructions. Keep the independent astronomy fixture. Test month initialization, next month and return-to-current-month. No native library or signing changes; CI and device verification pending.
+
+
+## 0.6.14 US technical systems and engineering
+
+Add US electrical, water pump, plumbing, construction, mechanical and workshop references; correct gravity flow calculator to ft/psi/US gal and update its browser fixture. Replace unsafe rafter rule with conceptual dimensions, remove refrigerant venting guidance and restrict improvised steam guidance. Retain existing engineering SVGs and animations except where unsafe specifications required correction. Legacy metric technical examples remain in some sections and require the next audit. No native Kiwix, PDF or signing changes. CI/device verification pending.
