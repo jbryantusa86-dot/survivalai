@@ -163,14 +163,14 @@ public final class MainActivity extends Activity {
     in.getChannel().position(fd.getStartOffset());
     byte[] h=new byte[127];int n=0,k;
     while(n<h.length&&(k=in.read(h,n,h.length-n))>0)n+=k;
-    if(n!=127||!new String(h,0,7,java.nio.charset.StandardCharsets.US_ASCII).equals("PMTiles")||h[7]!=3||h[99]!=1)throw new IOException("Choose a PMTiles v3 vector map (MVT)");
+    if(n!=127||!new String(h,0,7,java.nio.charset.StandardCharsets.US_ASCII).equals("PMTiles")||h[7]!=3||(h[99]<1||h[99]>4))throw new IOException("Choose a PMTiles v3 MVT, PNG, JPEG or WebP map");
     java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(h).order(java.nio.ByteOrder.LITTLE_ENDIAN);
     for(int pos=8;pos<=56;pos+=16){long offset=b.getLong(pos),length=b.getLong(pos+8);if(offset<0||length<0||offset>size||length>size-offset)throw new IOException("Invalid map archive bounds");}
     if(b.getLong(8)<127||b.getLong(16)<=0||b.getLong(8)+b.getLong(16)>16384)throw new IOException("Invalid PMTiles root directory");
     double west=b.getInt(102)/1e7,south=b.getInt(106)/1e7,east=b.getInt(110)/1e7,north=b.getInt(114)/1e7;
     int min=h[100]&255,max=h[101]&255,zoom=h[118]&255;
     if(west< -180||east>180||south< -90||north>90||west>=east||south>=north||min>max||max>24||zoom>24)throw new IOException("Invalid map coordinates or zoom");
-    JSONObject r=new JSONObject();r.put("size",size);r.put("west",west);r.put("south",south);r.put("east",east);r.put("north",north);r.put("minZoom",min);r.put("maxZoom",max);r.put("zoom",zoom);r.put("lat",b.getInt(123)/1e7);r.put("lon",b.getInt(119)/1e7);return r;
+    JSONObject r=new JSONObject();r.put("size",size);r.put("tileType",(int)h[99]);r.put("west",west);r.put("south",south);r.put("east",east);r.put("north",north);r.put("minZoom",min);r.put("maxZoom",max);r.put("zoom",zoom);r.put("lat",b.getInt(123)/1e7);r.put("lon",b.getInt(119)/1e7);return r;
    }
   }
  }

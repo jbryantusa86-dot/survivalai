@@ -19,11 +19,11 @@
     .map-missing { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:.75rem; background:rgba(7,10,9,.92); border-radius:8px; padding:2rem; z-index:500; }
     .map-missing.show { display:flex; }
     .map-missing code { background:var(--bg-3); border:1px solid var(--border-hi); border-radius:4px; padding:.15rem .4rem; font-size:.85rem; }
-    #native-waypoints[hidden],#wp-cancel[hidden],#native-navigation[hidden],#native-map-panel[hidden],#native-map-remove[hidden],#btn-locate[hidden],#btn-add-region[hidden],#ll-globe[hidden] {display:none!important;}
+    #native-grid[hidden],#native-waypoints[hidden],#wp-cancel[hidden],#native-navigation[hidden],#native-map-panel[hidden],#native-map-remove[hidden],#btn-locate[hidden],#btn-add-region[hidden],#ll-globe[hidden] {display:none!important;}
     #region-select {max-width:100%;min-width:0;}
     .wp-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
-    #native-waypoints label {display:block;min-width:0;font-size:.8rem;}
-    #native-waypoints input,#native-waypoints textarea,#native-waypoints select {display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:.5rem;background:var(--bg-3);color:var(--text-0);border:1px solid var(--border-hi);border-radius:4px;font:inherit;}
+    #native-grid label,#native-waypoints label {display:block;min-width:0;font-size:.8rem;}
+    #native-grid input,#native-waypoints input,#native-waypoints textarea,#native-waypoints select {display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:.5rem;background:var(--bg-3);color:var(--text-0);border:1px solid var(--border-hi);border-radius:4px;font:inherit;}
     #native-waypoints .map-controls label {flex:1 1 120px;}
     .wp-card {border-top:1px solid var(--border);padding:.6rem 0;overflow-wrap:anywhere;}
     .wp-card p {margin:.3rem 0;}
@@ -76,8 +76,9 @@
   <script src="assets/js/globe.js"></script>
   <script>LastLightGlobe('#ll-globe',{mode:'intro-drag', caption:'drag to spin — then download a map of anywhere on it'});</script>
 
-  <div id="native-map-panel" hidden class="callout callout-info"><div class="callout-content"><strong>My offline maps</strong><p>Link a local Protomaps-compatible PMTiles v3 vector archive. The app reads only the needed bytes, without copying the file. Maps must be obtained separately.</p><p><a class="btn btn-primary" href="/native/add-maps">Add Map Files</a> <button id="native-map-refresh" class="btn btn-outline" type="button">Refresh</button> <a id="native-map-remove" class="btn btn-outline" hidden>Unlink Map</a></p><p id="native-map-message" role="status"></p></div></div>
+  <div id="native-map-panel" hidden class="callout callout-info"><div class="callout-content"><strong>My offline maps</strong><p>Link a local PMTiles v3 street (Protomaps vector) or raster topographic archive (PNG/JPEG/WebP). The app reads only the needed bytes, without copying the file. Maps must be obtained separately.</p><p><a class="btn btn-primary" href="/native/add-maps">Add Map Files</a> <button id="native-map-refresh" class="btn btn-outline" type="button">Refresh</button> <a id="native-map-remove" class="btn btn-outline" hidden>Unlink Map</a></p><p id="native-map-message" role="status"></p></div></div>
   <div id="native-navigation" hidden class="callout callout-info"><div class="callout-content"><strong>Offline position &amp; compass</strong><p id="gps-result" role="status">Tap Locate me for a fresh satellite fix. Precise location permission required.</p><p><button class="btn btn-sm btn-outline" type="button" id="copy-coordinates" disabled>Copy Coordinates</button> <a class="btn btn-sm btn-outline" href="/native/gps-stop">Stop GPS</a></p><p id="compass-result" role="status">Magnetic heading — hold your device flat, away from metal and magnets.</p><p><a class="btn btn-sm btn-outline" href="/native/compass-start">Start Compass</a> <a class="btn btn-sm btn-outline" href="/native/compass-stop">Stop Compass</a></p></div></div>
+  <details id="native-grid" hidden class="callout callout-info"><summary style="font-weight:700;cursor:pointer;padding:.35rem 0">Coordinate Tools — UTM &amp; MGRS</summary><div class="callout-content"><p>Convert WGS84 latitude/longitude offline. Grid digits are not a guarantee of location accuracy. Polar UPS is not supported.</p><form id="grid-form"><div class="wp-fields"><label>Latitude<input id="grid-lat" type="number" step="any" min="-80" max="83.999999" required></label><label>Longitude<input id="grid-lon" type="number" step="any" min="-180" max="180" required></label></div><div class="map-controls"><button type="submit" class="btn btn-sm btn-primary">Convert</button><button type="button" class="btn btn-sm btn-outline" id="grid-gps" disabled>Use Last GPS Fix</button><button type="button" class="btn btn-sm btn-outline" id="grid-copy" disabled>Copy Grid</button></div></form><p id="grid-result" role="status" style="white-space:pre-line;overflow-wrap:anywhere">Enter decimal coordinates.</p><p>UTM easting/northing in meters; MGRS uses WGS84 grid squares.</p></div></details>
   <details id="native-waypoints" hidden class="callout callout-info">
     <summary style="font-weight:700;cursor:pointer;padding:.35rem 0">Saved Waypoints &amp; Distance</summary>
     <div class="callout-content">
@@ -191,6 +192,7 @@
 
 <script src="assets/vendor/maps/leaflet.js"></script>
 <script src="assets/vendor/maps/pmtiles.js"></script>
+<script src="assets/js/field-coordinates.js"></script>
 <script src="assets/vendor/maps/protomaps-leaflet.js"></script>
 <script>
 (function () {
@@ -206,10 +208,38 @@
   map.attributionControl.setPrefix('');
 
   var currentSource = null;   // a PMTiles instance (local, in-memory) OR a URL string (live world)
-  var layer = null, theme = 'light';
+  var layer = null, theme = 'light', rasterHeader = null;
   function buildLayer() {
     if (!currentSource) return;
     if (layer) { map.removeLayer(layer); layer = null; }
+    if(rasterHeader){
+      const archive=currentSource,header=rasterHeader;
+      const mime={2:'image/png',3:'image/jpeg',4:'image/webp'}[header.tileType];
+      const Raster=L.GridLayer.extend({
+        createTile:function(c,done){
+          const img=document.createElement('img'),controller=new AbortController();
+          img.alt='';img._abort=controller;let url=null;
+          const release=()=>{if(url){URL.revokeObjectURL(url);url=null;}};
+          img._release=release;
+          archive.getZxy(c.z,c.x,c.y,controller.signal).then(tile=>{
+            if(controller.signal.aborted)return;
+            if(!tile){done(null,img);return;}
+            url=URL.createObjectURL(new Blob([tile.data],{type:mime}));
+            img.onload=()=>{release();if(!controller.signal.aborted)done(null,img);};
+            img.onerror=()=>{release();if(!controller.signal.aborted)done(Error('Raster tile decode failed'),img);};
+            img.src=url;
+          }).catch(e=>{release();if(!controller.signal.aborted)done(e,img);});
+          return img;
+        },
+        _removeTile:function(key){
+          const t=this._tiles[key];if(t){if(t.el._abort)t.el._abort.abort();if(t.el._release)t.el._release();}
+          L.GridLayer.prototype._removeTile.call(this,key);
+        }
+      });
+      layer=new Raster({minNativeZoom:header.minZoom,maxNativeZoom:header.maxZoom,minZoom:header.minZoom,maxZoom:Math.min(24,header.maxZoom+2),bounds:[[header.minLat,header.minLon],[header.maxLat,header.maxLon]],attribution:'Raster map — attribution supplied with original archive',noWrap:true});
+      layer.on('tileerror',()=>{statusEl.textContent='A raster tile could not be read. Check the original map file.';});
+      layer.addTo(map);return;
+    }
     layer = protomapsL.leafletLayer({
       url: currentSource,
       theme: theme,
@@ -246,12 +276,21 @@
     $('native-navigation').hidden=false; $('btn-add-region').hidden=true;
     $('ll-globe').hidden=true;
     document.querySelector('.section-header h1').textContent='Offline Maps';
-    document.querySelector('.section-desc').textContent='Read linked street maps and obtain a satellite position offline. Turn-by-turn routing is not enabled.';
+    document.querySelector('.section-desc').textContent='Read linked street or raster topographic maps and obtain a satellite position offline. Turn-by-turn routing is not enabled.';
     missingEl.querySelector('h3').textContent='No offline map selected';
-    const missingText=missingEl.querySelectorAll('p');missingText[0].textContent='Choose Add Map Files above and select a local .pmtiles vector archive.';missingText[1].textContent='US map data is not bundled. Download your regional map pack, extract it and link the .pmtiles file. Coordinates and compass still work without a map.';
+    const missingText=missingEl.querySelectorAll('p');missingText[0].textContent='Choose Add Map Files above and select a compatible local .pmtiles street or raster archive.';missingText[1].textContent='US map data is not bundled. Download your regional map pack, extract it and link the .pmtiles file. Coordinates and compass still work without a map.';
     let generation=0;
     let lastFix=null,fixMarker=null,accuracyCircle=null;
     $('native-waypoints').hidden=false;
+    $('native-grid').hidden=false;
+    let gridText='';
+    function convertGrid(){
+      try{if(!$('grid-lat').value||!$('grid-lon').value)throw Error('Enter both coordinates.');const g=LastLightCoordinates.convert(Number($('grid-lat').value),Number($('grid-lon').value));gridText='UTM: '+g.utm+'\nMGRS: '+g.mgrs;$('grid-result').textContent=gridText;$('grid-copy').disabled=false;}
+      catch(e){gridText='';$('grid-copy').disabled=true;$('grid-result').textContent=e.message;}
+    }
+    $('grid-form').addEventListener('submit',e=>{e.preventDefault();convertGrid();});
+    $('grid-gps').addEventListener('click',()=>{if(lastFix){$('grid-lat').value=lastFix.lat;$('grid-lon').value=lastFix.lon;convertGrid();}});
+    $('grid-copy').addEventListener('click',async()=>{if(!gridText)return;try{await navigator.clipboard.writeText(gridText);$('grid-copy').textContent='Copied';}catch(e){$('grid-result').textContent=gridText+'\nCopy unavailable; record manually.';}});
     const WP_KEY='ll-offline-waypoints-v1';
     const categories=['Family','Emergency shelter','Medical','GMRS repeater','Mesh node','Supplies','Campsite','Other'];
     const colors=['#2768b0','#a63e39','#be3838','#6a4ca0','#2c877e','#ad711b','#48854a','#64748b'];
@@ -332,7 +371,8 @@
       if(!Number.isFinite(d.lat)||!Number.isFinite(d.lon)||!Number.isFinite(d.accuracy)){output.textContent=d.message||'No satellite fix';return;}
       lastFix=d;const coords=d.lat.toFixed(6)+', '+d.lon.toFixed(6);
       output.textContent='WGS84: '+coords+' · accuracy ±'+Math.round(d.accuracy*3.28084)+' ft · '+new Date(d.time).toLocaleTimeString()+(Number.isFinite(d.altitude)?' · elevation '+Math.round(d.altitude*3.28084)+' ft (ellipsoid)':'');
-      $('copy-coordinates').disabled=false;renderWaypoints();
+      $('copy-coordinates').disabled=false;$('grid-gps').disabled=false;renderWaypoints();
+      if($('native-grid').open){$('grid-lat').value=d.lat;$('grid-lon').value=d.lon;convertGrid();}
       if(fixMarker)map.removeLayer(fixMarker);if(accuracyCircle)map.removeLayer(accuracyCircle);
       const ll=[d.lat,d.lon];accuracyCircle=L.circle(ll,{radius:d.accuracy,color:'#2879bc',fillOpacity:.15}).addTo(map);fixMarker=L.circleMarker(ll,{radius:8,color:'#fff',weight:2,fillColor:'#2879bc',fillOpacity:1}).addTo(map).bindPopup('Satellite fix: '+coords);
       if(currentSource){map.setView(ll,Math.min(18,Math.max(map.getZoom(),13)));const selected=regions.find(r=>r.id===$('region-select').value);if(selected&&(d.lat<selected.south||d.lat>selected.north||d.lon<selected.west||d.lon>selected.east))output.textContent+=' · Outside linked map coverage';}
@@ -340,7 +380,7 @@
     $('copy-coordinates').addEventListener('click',async()=>{if(!lastFix)return;const t=lastFix.lat.toFixed(6)+', '+lastFix.lon.toFixed(6);try{await navigator.clipboard.writeText(t);$('copy-coordinates').textContent='Copied';}catch(e){$('gps-result').textContent+=' · Copy unavailable; record coordinates manually.';}});
     window.addEventListener('ll-compass',e=>{const d=e.detail||{};const heading=Number.isFinite(d.heading)?Math.round(d.heading)%360:null;const dirs=['N','NE','E','SE','S','SW','W','NW'];$('compass-result').textContent=heading===null?(d.message||'Compass unavailable'):'Magnetic heading '+heading+'° '+dirs[Math.round(heading/45)%8]+(d.accuracy<2?' · Low accuracy; calibrate away from metal':'');});
     window.addEventListener('ll-nav-paused',()=>{$('compass-result').textContent='Compass stopped. Tap Start Compass to resume.';if(!lastFix)$('gps-result').textContent='GPS stopped. Tap Locate me to request a fix.';});
-    function clearMap(){currentSource=null;if(layer){map.removeLayer(layer);layer=null;}clearMeasure();renderWaypoints();missingEl.classList.add('show');$('native-map-remove').hidden=true;}
+    function clearMap(){currentSource=null;rasterHeader=null;$('map-flavor').disabled=false;if(layer){map.removeLayer(layer);layer=null;}clearMeasure();renderWaypoints();missingEl.classList.add('show');$('native-map-remove').hidden=true;}
     async function openLinked(region){
       const token=++generation;clearMap();
       if(!region){statusEl.textContent='No linked map files';return;}
@@ -360,10 +400,11 @@
       try{
         const archive=new pmtiles.PMTiles(source);const header=await archive.getHeader();
         if(token!==generation)return;
-        if(header.specVersion!==3||header.tileType!==1)throw Error('Unsupported map type');
+        if(header.specVersion!==3||![1,2,3,4].includes(header.tileType))throw Error('Unsupported map type');
+        rasterHeader=header.tileType===1?null:header;$('map-flavor').disabled=!!rasterHeader;
         home=[header.centerLat,header.centerLon];homeZoom=Math.min(header.maxZoom,Math.max(header.minZoom,header.centerZoom));
         currentSource=archive;map.setView(home,homeZoom);buildLayer();renderWaypoints();missingEl.classList.remove('show');
-        statusEl.textContent=region.name+' · linked ('+(region.size/1048576).toFixed(1)+' MB)';
+        statusEl.textContent=region.name+(rasterHeader?' · raster map':' · street map')+' · linked ('+(region.size/1048576).toFixed(1)+' MB)';
         try{localStorage.setItem('ll-selected-map',region.id);}catch(e){}
       }catch(e){if(token===generation){clearMap();remove.hidden=false;statusEl.textContent='Unable to read map: '+e.message;}}
     }
@@ -371,7 +412,7 @@
       const token=++generation;const sel=$('region-select');const previous=sel.value;
       if(message)$('native-map-message').textContent=message;
       try{const r=await fetch('/native/maps.json',{cache:'no-store'});if(!r.ok)throw Error('Library unavailable');const list=await r.json();if(token!==generation)return;
-        regions=Array.isArray(list)?list:[];sel.replaceChildren();regions.forEach(region=>{const opt=document.createElement('option');opt.value=region.id;opt.textContent=region.name+(region.available?'':' (unavailable)');sel.append(opt);});
+        regions=Array.isArray(list)?list:[];sel.replaceChildren();regions.forEach(region=>{const opt=document.createElement('option');opt.value=region.id;opt.textContent=region.name+(region.tileType>1?' (raster)':'')+(region.available?'':' (unavailable)');sel.append(opt);});
         let preferred=previous;try{preferred=preferred||localStorage.getItem('ll-selected-map');}catch(e){}
         const selected=regions.find(r=>r.id===preferred)||regions.find(r=>r.available)||regions[0];if(selected)sel.value=selected.id;
         await openLinked(selected);

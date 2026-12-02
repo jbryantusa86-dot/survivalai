@@ -29,7 +29,9 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: File checks
-        run: node tests/site-check.js --static
+        run: |
+          node tests/site-check.js --static
+          node tests/field-coordinates-check.js
 
       - name: Browser checks
         run: |

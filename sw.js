@@ -19,6 +19,7 @@ const PRECACHE = [
   '/literature.html',
   '/expansion.html',
   '/maps.html',
+  '/assets/js/field-coordinates.js',
   '/download.html',
   '/changelog.html',
   '/cards.html',

@@ -583,6 +583,12 @@ async function browserChecks() {
     await pHome.locator('#wp-list .wp-card').first().getByRole('button',{name:'Delete',exact:true}).click();
     if(await pHome.locator('#wp-list .wp-card').count()!==1)fail('waypoints','delete failed');
   }
+  await pHome.locator('#native-grid summary').click();
+  await pHome.locator('#grid-lat').fill('34.96');
+  await pHome.locator('#grid-lon').fill('-89.83');
+  await pHome.locator('#grid-form button[type=submit]').click();
+  if(!(await pHome.locator('#grid-result').textContent()).includes('16N 241596 E 3872266 N'))fail('grid','UTM incorrect');
+  if(!(await pHome.locator('#grid-result').textContent()).includes('16S BD 41595 72265'))fail('grid','MGRS incorrect');
   await personal.close();
   await browser.close();
 }
