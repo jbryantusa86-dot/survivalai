@@ -611,7 +611,7 @@ async function browserChecks() {
       const start=Number(m[1]),end=Math.min(Number(m[2]),archive.length-1);rangeReads++;
       await route.fulfill({status:206,headers:{'Content-Range':'bytes '+start+'-'+end+'/'+archive.length,'Content-Type':'application/octet-stream'},body:archive.subarray(start,end+1)});return;
     }
-    if(u.pathname==='/native/ai-zim-search.json'){await route.fulfill({json:{hits:[...['Food storage','Radio antennas','Map symbols'].map((title,i)=>({id:'22222222-2222-2222-2222-222222222222',path:'irrelevant_'+i,title,book:'Test archive',text:'Unrelated reference text.'})),{id:'22222222-2222-2222-2222-222222222222',path:'Heat_exhaustion',title:'Heat exhaustion',book:'WikiMed',text:'Move to a cooler place and rest. This is a test excerpt.'}],searched:1,total:1,failed:0,partial:false,diagnostics:[{book:'WikiMed',status:'Matching article found'}]}});return;}
+    if(u.pathname==='/native/ai-zim-search.json'){await route.fulfill({json:{hits:[...['Food storage','Radio antennas','Map symbols'].map((title,i)=>({id:'22222222-2222-2222-2222-222222222222',path:'irrelevant_'+i,title,book:'Test archive',text:'Unrelated reference text.'})),{id:'22222222-2222-2222-2222-222222222222',path:'Heat_exhaustion_epidemiology',title:'Heat exhaustion epidemiology',book:'WikiMed',text:'Heat exhaustion epidemiology: this is a synthetic test excerpt. This is a test excerpt.'}],searched:1,total:1,failed:0,partial:false,diagnostics:[{book:'WikiMed',status:'Matching article found'}]}});return;}
     if(u.pathname==='/native/zims.json'){await route.fulfill({json:[{id:'22222222-2222-2222-2222-222222222222',name:'wikipedia_en_medicine_mini_2026-10.zim',title:'WikiMed',size:12345,available:true}]});return;}
     const response = await route.fetch({url:new URL(u.pathname.slice(1)+u.search, BASE_URL).href});
     await route.fulfill({response});
@@ -666,11 +666,16 @@ async function browserChecks() {
   await pHome.evaluate(()=>{
     window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.kiwixStarted?'ready':'idle',text:window.kiwixStarted?'Test Kiwix answer.':'',warmStart:true,loadMs:50,promptMs:1200,generationMs:3400}),start:(sys,q,limit)=>{window.kiwixStarted=true;window.kiwixPrompt=sys;return true;},cancel:()=>{}};
   });
+  await pHome.locator('#aria-input').fill('What are the differences between heat exhaustion and heat stroke, and how should I respond to each? Use my offline reference library.');
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Call 911 immediately and begin active cooling'),{},{timeout:10000});
+  if(await pHome.evaluate(()=>!!window.kiwixStarted))fail('offline-bunker','heat emergency unnecessarily called model');
+  if(await pHome.locator('a[href="/sections/medical.html#temperature"]').count()!==1)fail('offline-bunker','heat emergency source link missing');
   await pHome.locator('#aria-input').fill('Explain heat exhaustion epidemiology.');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Test Kiwix answer.'),{},{timeout:60000});
-  if(await pHome.evaluate(()=>!window.kiwixPrompt.includes('WikiMed — Heat exhaustion')||!window.kiwixPrompt.includes('This is a test excerpt.')))fail('offline-bunker','linked Kiwix excerpt missing from AI prompt');
-  if(await pHome.locator('a[href="/native/kiwix-open/22222222-2222-2222-2222-222222222222?article=Heat_exhaustion"]').count()!==1)fail('offline-bunker','linked article citation missing');
+  if(await pHome.evaluate(()=>!window.kiwixPrompt.includes('WikiMed — Heat exhaustion epidemiology')||!window.kiwixPrompt.includes('This is a test excerpt.')))fail('offline-bunker','linked Kiwix excerpt missing from AI prompt');
+  if(await pHome.locator('a[href="/native/kiwix-open/22222222-2222-2222-2222-222222222222?article=Heat_exhaustion_epidemiology"]').count()!==1)fail('offline-bunker','linked article citation missing');
   if(await pHome.locator('.aria-kiwix-sources details summary').filter({hasText:'Book search details'}).count()!==1)fail('offline-bunker','per-book diagnostics missing');
   if(await pHome.evaluate(()=>window.kiwixPrompt.length>1700))fail('offline-bunker','linked-article prompt too long');
   const timings=await pHome.locator('.aria-answer-timing').last().textContent();
