@@ -214,6 +214,26 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     for(const h of hits){const a=document.createElement('a');a.href='/pdfs/reader.html?'+(h.zimId?'zim='+encodeURIComponent(h.zimId)+'&entry='+encodeURIComponent(h.path):'native='+encodeURIComponent(h.id))+'&page='+h.page;a.textContent=(h.archive?h.archive+' — ':'')+h.book+' — page '+h.page;a.style.display='block';box.append(a);}
     $('aria-messages')?.appendChild(box);
   }
+  // Direct, auditable storage guidance from Home Preparedness #water.
+  function waterStorageAnswer(q){
+    if(!/\b(?:water|potable)\b/i.test(q)||!/\b(?:stor(?:e|ed|ing|age)|stockpil\w*|stock up|reserve\w*)\b/i.test(q)||!/\b(?:emergency|disaster|preparedness|family|household|people|person|days?|weeks?|gallons?|liters?|litres?)\b/i.test(q)||/\b(?:purif\w*|disinfect\w*|boil\w*|filter\w*|contaminat\w*|chemicals?|tank sizing|plumbing|pipe|rainwater|water heater|bleach)\b/i.test(q))return null;
+    const words={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirty:30,sixty:60,ninety:90};
+    const number=s=>/^\d+$/.test(s)?Number(s):words[s.toLowerCase()];
+    const n='(\\d{1,4}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirty|sixty|ninety)';
+    const people=q.match(new RegExp('\\b(?:family|household|group)\\s+of\\s+'+n+'\\b','i'))||q.match(new RegExp('\\b'+n+'\\s+(?:people|persons?|adults?|family members)\\b','i'));
+    const duration=q.match(new RegExp('\\b'+n+'\\s*(?:-\\s*)?(days?|weeks?)\\b','i'));
+    const count=people?number(people[1]):null,days=duration?number(duration[1])*(/^week/i.test(duration[2])?7:1):null;
+    const dailyOnly=/\b(?:per day|each day|daily)\b/i.test(q)&&!duration;
+    const passage='Start with at least one US gallon (3.8 L) per person per day for drinking and sanitation. Store at least three days; aim for two weeks if practical, and allow extra for heat, illness, pets and special needs.';
+    let result='Home Preparedness — Emergency water at home (built-in reference)\n\n'+passage;
+    if(!dailyOnly&&count>0&&days>0&&!/\b(?:do not calculate|don.t calculate|without calculating)\b/i.test(q)){
+      const total=count*days;
+      result+='\n\n'+count+' people × '+days+' days × 1 US gallon = '+total.toLocaleString('en-US')+' US gallons minimum (about '+Math.round(total*3.78541).toLocaleString('en-US')+' liters).';
+    }
+    result+='\n\nUse commercially bottled water or clean food-grade containers. Store away from heat, chemicals and direct sunlight. Replace self-filled water every six months.';
+    if(/\b(?:quote|verbatim|page number)\b/i.test(q))result+='\n\nThe first paragraph above is the guide’s exact wording. This source is an HTML section, not a numbered PDF page.';
+    return result;
+  }
   async function sendAndroidMessage(){
     const input=$('aria-input'),btn=$('aria-send'),text=input?.value.trim();
     if(!text||androidBusy)return;
@@ -223,6 +243,14 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     const requestStarted=Date.now();
     const thinking=appendThinking();thinking.textContent='Searching offline references…';let response='';
     try{
+      const storage=waterStorageAnswer(text);
+      if(storage){
+        thinking.remove();
+        const result=appendMessage('aria','',true).querySelector('.aria-message-content');
+        result.style.whiteSpace='pre-wrap';result.textContent=storage;
+        const a=document.createElement('a');a.href='/sections/prep-home.html#water';a.textContent='Open Home Preparedness — Emergency water at home';a.style.display='block';a.style.marginTop='.7rem';result.appendChild(a);
+        conversationHistory.push({role:'assistant',content:storage});return;
+      }
       const outage=householdOutageQuery(text);
       // Preserve the curated household/water routes, and search linked books on other questions.
       const waterIntent=/\b(?:water|potable|drinking)\b/i.test(text)&&/\b(?:purif\w*|disinfect\w*|treat\w*|boil\w*|filter\w*|safe|drink\w*|potable|sterili\w*)\b/i.test(text);
