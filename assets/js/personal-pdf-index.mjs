@@ -119,31 +119,54 @@ export async function indexLinked(items,{stop=()=>false,progress=()=>{},rebuild=
  }finally{indexing=false;}
 }
 const STOP=new Set('what how where why when which does do did is are a an the of to for in and or on with from can could should would my me i it explain tell please use using signs symptoms about detail detailed according pdf pdfs book books manual reference references library literature quote verbatim passage relevant identify document documents page number source sources recommend recommended recommendation calculate calculating total answer emergency preparedness'.split(' '));
-function terms(q){return [...new Set((q.toLowerCase().match(/[a-z0-9][a-z0-9-]+/g)||[]).filter(w=>!STOP.has(w)))].slice(0,12);}
-function count(s,words){return words.reduce((n,w)=>n+(s.includes(w)?1:0),0);}
-function bestExcerpt(text,words){
- const lower=text.toLowerCase();let best=0,score=-1;
- for(let i=0;i<text.length;i+=240){const n=count(lower.slice(i,i+500),words);if(n>score){best=i;score=n;}}
- return {text:text.slice(best,best+500).trim(),coverage:score};
+function stem(w){
+ if(w.length>4&&w.endsWith('ies'))return w.slice(0,-3)+'y';
+ if(w.length>5&&w.endsWith('ing'))return w.slice(0,-3);
+ if(w.length>4&&w.endsWith('ed'))return w.slice(0,-2);
+ if(w.length>3&&w.endsWith('s')&&!w.endsWith('ss'))return w.slice(0,-1);
+ return w;
+}
+function terms(q){return [...new Set((q.toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>w.length>1&&!STOP.has(w)).map(stem))].slice(0,12);}
+function count(s,words){const present=new Set((s.toLowerCase().match(/[a-z0-9]+/g)||[]).map(stem));return words.reduce((n,w)=>n+(present.has(w)?1:0),0);}
+// Match whole normalized words and return a contiguous excerpt of original page text.
+export function bestPdfExcerpt(text,words){
+ const wanted=new Set(words),found=[];
+ for(const m of text.matchAll(/[a-z0-9]+/gi)){const w=stem(m[0].toLowerCase());if(wanted.has(w))found.push({w,start:m.index,end:m.index+m[0].length});}
+ const coverage=new Set(found.map(x=>x.w)).size;
+ if(!coverage)return {text:'',coverage:0,pageCoverage:0};
+ let left=0,best=0,start=found[0].start;const counts=new Map();
+ for(let right=0;right<found.length;right++){
+  const hit=found[right];counts.set(hit.w,(counts.get(hit.w)||0)+1);
+  while(left<right&&hit.end-found[left].start>440){const w=found[left++].w,n=counts.get(w)-1;if(n)counts.set(w,n);else counts.delete(w);}
+  if(counts.size>best){best=counts.size;start=found[left].start;}
+ }
+ let lo=Math.max(0,start-40);if(lo>0){const gap=text.slice(lo,start).search(/\s/);if(gap>=0)lo+=gap+1;else lo=start;}
+ let hi=Math.min(text.length,lo+500);if(hi<text.length){const last=text.lastIndexOf(' ',hi);if(last>lo+440)hi=last;}
+ return {text:text.slice(lo,hi).trim(),coverage:best,pageCoverage:coverage};
 }
 export async function searchPersonalPdfs(q){
  const words=terms(q);if(!words.length)return {hits:[],indexed:0};
  const saved=await metadata();if(!saved.length)return {hits:[],indexed:0};
  const live=new Map([...(await linkedPdfs()),...(await liveZimRecords(saved))].map(x=>[x.id,x]));
  const ready=saved.filter(m=>m.textPages&&live.get(m.id)?.available!==false&&same(m,live.get(m.id)));
- const ranked=[];const deadline=Date.now()+3500;let searched=0;
- ready.sort((a,b)=>count(b.name.toLowerCase(),words)-count(a.name.toLowerCase(),words));
- for(const m of ready){
-  if(Date.now()>=deadline)break;
-  const titleMatches=count(m.name.toLowerCase(),words);
-  for(const row of await pages(m.id)||[]){
-   const coverage=count(row.text.toLowerCase(),words);
-   if(!coverage||coverage<Math.min(words.length,2)&&!titleMatches)continue;
-   const excerpt=bestExcerpt(row.text,words);if(excerpt.coverage<1)continue;
-   ranked.push({id:m.id,...(m.zimId?{zimId:m.zimId,path:m.path,archive:m.archive}:{}),book:m.name.replace(/\.pdf$/i,'').replace(/_/g,' '),page:row.page,text:excerpt.text,score:4*excerpt.coverage+coverage+3*titleMatches,titleMatches});
-   ranked.sort((a,b)=>b.score-a.score);if(ranked.length>2)ranked.pop();
+ const ranked=[];const deadline=Date.now()+3500;let searched=0,limited=false;
+ const ordered=ready.map(m=>({m,titleMatches:count(m.name,words)})).sort((a,b)=>b.titleMatches-a.titleMatches);
+ for(const {m,titleMatches} of ordered){
+  if(Date.now()>=deadline){limited=true;break;}
+  const rows=await pages(m.id)||[];const best=[];let complete=true;
+  for(let i=0;i<rows.length;i++){
+   if(i%16===0&&Date.now()>=deadline){complete=false;limited=true;break;}
+   const row=rows[i],excerpt=bestPdfExcerpt(row.text,words);
+   if(!excerpt.coverage||excerpt.pageCoverage<Math.min(words.length,2)&&!titleMatches)continue;
+   best.push({id:m.id,...(m.zimId?{zimId:m.zimId,path:m.path,archive:m.archive}:{}),book:m.name.replace(/\.pdf$/i,'').replace(/_/g,' '),page:row.page,text:excerpt.text,score:4*excerpt.coverage+excerpt.pageCoverage+3*titleMatches,titleMatches});
+   best.sort((a,b)=>b.score-a.score||a.page-b.page);if(best.length>2)best.pop();
   }
-  searched++;await pause();
+  ranked.push(...best);ranked.sort((a,b)=>b.score-a.score||a.page-b.page);if(ranked.length>12)ranked.length=12;
+  if(complete)searched++;else break;await pause();
  }
- return {hits:ranked,indexed:ready.length,searched,partial:searched<ready.length};
+ // Give multiple books a chance before filling spare slots with additional pages.
+ const unique=[],extra=[],seen=new Set();
+ for(const hit of ranked){if(seen.has(hit.id))extra.push(hit);else{seen.add(hit.id);unique.push(hit);}}
+ const hits=[...unique,...extra].slice(0,4).sort((a,b)=>b.score-a.score||a.page-b.page);
+ return {hits,indexed:ready.length,searched,partial:limited||searched<ready.length};
 }
