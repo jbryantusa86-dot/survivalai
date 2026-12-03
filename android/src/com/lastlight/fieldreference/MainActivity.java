@@ -175,10 +175,19 @@ public final class MainActivity extends Activity {
  // Read-only AI retrieval from the same linked originals used by KiwixActivity.
  private final java.util.concurrent.atomic.AtomicBoolean zimSearchBusy=new java.util.concurrent.atomic.AtomicBoolean(false);
  private static final int AI_ZIM_BOOK_LIMIT=6;
+ private static String zimStem(String w){
+  if(w.length()>4&&w.endsWith("ies"))return w.substring(0,w.length()-3)+"y";
+  if(w.length()>5&&w.endsWith("ing"))return w.substring(0,w.length()-3);
+  if(w.length()>4&&w.endsWith("ed"))return w.substring(0,w.length()-2);
+  if(w.length()>3&&w.endsWith("s")&&!w.endsWith("ss"))return w.substring(0,w.length()-1);
+  return w;
+ }
  private static int wordMatches(String text,String[] terms){
-  String lower=text.toLowerCase(Locale.ROOT);int n=0;
-  for(String term:terms)if(lower.contains(term))n++;
-  return n;
+  HashSet<String> present=new HashSet<>();
+  for(String w:text.toLowerCase(Locale.ROOT).split("[^a-z0-9]+"))if(!w.isEmpty())present.add(zimStem(w));
+  HashSet<String> matched=new HashSet<>();
+  for(String term:terms)for(String w:term.split("[^a-z0-9]+"))if(!w.isEmpty()&&present.contains(zimStem(w)))matched.add(zimStem(w));
+  return matched.size();
  }
  private static String zimExcerpt(String text,String[] terms){
   String clean=text.replaceAll("\\s+"," ").trim();
@@ -238,7 +247,7 @@ public final class MainActivity extends Activity {
      String searchMode="No usable index";
      for(String term:new LinkedHashSet<>(alternatives)){
       if(android.os.SystemClock.elapsedRealtime()>=deadline){partial=true;break;}
-      byte[][] attempt=ZimArchive.search(handle,ZimArchive.encode(term),2);
+      byte[][] attempt=ZimArchive.search(handle,ZimArchive.encode(term),4);
       if(attempt==null||attempt.length<1||(attempt.length-1)%2!=0)continue;
       String mode=ZimArchive.decode(attempt[0]);
       if(!"Title index unavailable".equals(mode)){usable=true;searchMode=mode;}
@@ -258,8 +267,10 @@ public final class MainActivity extends Activity {
        html=html.replaceAll("(?is)<(script|style|head)\\b[^>]*>.*?</\\1\\s*>"," ");
        String plain=android.text.Html.fromHtml(html,android.text.Html.FROM_HTML_MODE_LEGACY).toString();
        String excerpt=zimExcerpt(plain,terms);
-       int rank=3*wordMatches(title,terms)+wordMatches(excerpt,terms);
-       if(rank==0||excerpt.length()<40)continue;
+       int titleMatches=wordMatches(title,terms),bodyMatches=wordMatches(excerpt,terms);
+       int coverage=wordMatches(title+" "+excerpt,terms);
+       if(coverage<Math.min(2,terms.length)||excerpt.length()<40)continue;
+       int rank=4*coverage+3*titleMatches+bodyMatches;
        String articleKey=book.optString("name").toLowerCase(Locale.ROOT)+"|"+book.optLong("size")+"|"+path+"|"+excerpt;
        if(!matchedArticles.add(articleKey))continue;
        JSONObject hit=new JSONObject();hit.put("id",book.getString("id"));hit.put("path",path);hit.put("title",title);hit.put("book",book.optString("title").trim().isEmpty()?book.optString("name"):book.optString("title"));hit.put("text",excerpt);hit.put("rank",rank);ranked.add(hit);
@@ -272,7 +283,13 @@ public final class MainActivity extends Activity {
      d.put("status",reason);diagnostics.put(d);}finally{if(handle!=0)ZimArchive.close(handle);}
    }
    ranked.sort((a,b)->Integer.compare(b.optInt("rank"),a.optInt("rank")));
-   for(int i=0;i<Math.min(2,ranked.size());i++)hits.put(ranked.get(i));
+   HashSet<String> selectedBooks=new HashSet<>();
+   ArrayList<JSONObject> extra=new ArrayList<>();
+   for(JSONObject hit:ranked){
+    if(selectedBooks.add(hit.optString("id"))&&hits.length()<4)hits.put(hit);
+    else extra.add(hit);
+   }
+   for(JSONObject hit:extra){if(hits.length()>=4)break;hits.put(hit);}
    result.put("skipped",skipped);
   }catch(Exception e){partial=true;try{result.put("error",String.valueOf(e.getMessage()));}catch(JSONException ignored){}}
   finally{if(locked)zimSearchBusy.set(false);}
