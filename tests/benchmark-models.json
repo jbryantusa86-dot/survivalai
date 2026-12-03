@@ -1,0 +1,23 @@
+[
+  {
+    "key": "qwen25-3b",
+    "name": "Qwen2.5-3B-Instruct Q4_K_M",
+    "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf",
+    "sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+    "approxGB": 2
+  },
+  {
+    "key": "qwen3-4b",
+    "name": "Qwen3-4B-Instruct-2507 Q4_K_M (Unsloth)",
+    "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/892322e1c0d25bf63f43c26df479b666d74e7a1b/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+    "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+    "approxGB": 2.5
+  },
+  {
+    "key": "qwen25-7b",
+    "name": "Qwen2.5-7B-Instruct Q4_K_M (bartowski)",
+    "url": "https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/cbb359826916fce274d03a9ee3859f400d2b6f1a/Qwen2.5-7B-Instruct-Q4_K_M.gguf",
+    "sha256": "da5c9930891bea8fef464ab3827008e1c461000d9911be8da474e0c6772f4689",
+    "approxGB": 4.68
+  }
+]

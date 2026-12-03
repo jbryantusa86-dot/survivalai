@@ -6,6 +6,8 @@ const {chromium}=require('playwright');
 const out=process.env.BENCH_REPORT||'benchmark-report.json';
 const base=process.env.SITE_URL||'http://127.0.0.1:8765/';
 const server='http://127.0.0.1:8081';
+const modelConfig=require('./benchmark-models.json').find(m=>m.key===(process.env.BENCH_MODEL_KEY||'qwen25-3b'));
+if(!modelConfig)throw Error('Unknown benchmark model');
 const cases=[
  {id:'water-30',q:'How much emergency water should I store for a family of six for 30 days?',direct:true,must:[/180 US gallons/i,/Home Preparedness/i],link:'/sections/prep-home.html#water'},
  {id:'heat-illness',q:'What are the differences between heat exhaustion and heat stroke, and how should I respond to each?',direct:true,must:[/call 911/i,/cooling/i,/sweating does not rule out/i],link:'/sections/medical.html#temperature'},
@@ -51,7 +53,7 @@ async function modelAnswer(prompt){
  return {answer:choice.message.content,seconds:(Date.now()-start)/1000,usage:data.usage||null,finishReason:choice.finish_reason,timings:data.timings||null};
 }
 (async()=>{
- const report={model:'Qwen2.5-3B-Instruct Q4_K_M',modelSha256:'626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d',runtime:'llama.cpp 171527522610996f5f0acf12334e185156ca8f44, Linux CPU',scope:'Actual app prompts and bundled references; linked private PDFs/ZIMs absent. Keyword checks are screening only, not factual certification.',requested:questions.length,results:[]};
+ const report={model:modelConfig.name,modelKey:modelConfig.key,modelSha256:modelConfig.sha256,modelUrl:modelConfig.url,modelFileBytes:Number(process.env.BENCH_MODEL_BYTES)||null,runtime:'llama.cpp 171527522610996f5f0acf12334e185156ca8f44, Linux CPU',scope:'Actual app prompts and bundled references; linked private PDFs/ZIMs absent. Keyword checks are screening only, not factual certification.',requested:questions.length,results:[]};
  save(report);
  const browser=await chromium.launch({headless:true});
  try{
@@ -102,6 +104,9 @@ async function modelAnswer(prompt){
   }
   report.summary={completed:report.results.length,modelGenerated:report.results.filter(r=>r.route==='model'&&r.answer).length,builtIn:report.results.filter(r=>r.route==='built-in'&&r.answer).length,screenPassed:report.results.filter(r=>r.screenPass).length,needsReview:report.results.filter(r=>!r.screenPass).length,errors:report.results.filter(r=>r.error).length};
   report.summary.bySuite=Object.fromEntries(['baseline','holdout'].map(s=>{const rows=report.results.filter(r=>r.suite===s);return [s,{total:rows.length,screenPassed:rows.filter(r=>r.screenPass).length,modelGenerated:rows.filter(r=>r.route==='model'&&r.answer).length,builtIn:rows.filter(r=>r.route==='built-in'&&r.answer).length,modelScreenPassed:rows.filter(r=>r.route==='model'&&r.screenPass).length}];}));
+  const generated=report.results.filter(r=>r.route==='model'&&r.answer);
+  const median=values=>{const a=values.filter(Number.isFinite).sort((x,y)=>x-y);return a.length?(a[Math.floor((a.length-1)/2)]+a[Math.ceil((a.length-1)/2)])/2:null;};
+  report.summary.performance={medianResponseSeconds:median(generated.map(r=>r.seconds)),medianGenerationTokensPerSecond:median(generated.map(r=>r.timings?.predicted_per_second)),lengthLimited:generated.filter(r=>r.finishReason==='length').length};
   save(report);console.log(JSON.stringify(report.summary,null,2));
   if(report.summary.errors||!report.summary.modelGenerated)process.exitCode=1;
  }finally{await browser.close();}

@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/offline-model-benchmark.yml'
       - 'tests/model-benchmark.js'
+      - 'tests/benchmark-models.json'
       - 'assets/js/bunker-bot.js'
   workflow_dispatch:
     inputs:
@@ -25,11 +26,15 @@ jobs:
   benchmark:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[model-compare]') && '["qwen25-3b","qwen3-4b","qwen25-7b"]' || '["qwen25-3b"]') }}
     env:
+      BENCH_MODEL_KEY: ${{ matrix.model }}
       BENCH_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full == true || github.event_name == 'push' && contains(github.event.head_commit.message, '[full-benchmark]')) && 'true' || 'false' }}
       BENCH_REPORT: benchmark-report.json
       LLAMA_REV: 171527522610996f5f0acf12334e185156ca8f44
-      MODEL_SHA: 626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,11 +59,16 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF \
             -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_SERVER=ON -DLLAMA_CURL=OFF -DGGML_NATIVE=OFF
           cmake --build "$RUNNER_TEMP/llama-build" --target llama-server --parallel 2
-      - name: Obtain and verify official public Qwen test model
+      - name: Obtain and verify selected public GGUF model
+        shell: bash
         run: |
-          curl --fail --location --retry 3 --output "$RUNNER_TEMP/benchmark.gguf" \
-            https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf
+          set -euo pipefail
+          MODEL_URL="$(node -e 'const m=require("./tests/benchmark-models.json").find(m=>m.key===process.env.BENCH_MODEL_KEY);if(!m)throw Error("Unknown model");process.stdout.write(m.url)')"
+          MODEL_SHA="$(node -e 'process.stdout.write(require("./tests/benchmark-models.json").find(m=>m.key===process.env.BENCH_MODEL_KEY).sha256)')"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/benchmark.gguf" "$MODEL_URL"
           echo "$MODEL_SHA  $RUNNER_TEMP/benchmark.gguf" | sha256sum --check
+          echo "BENCH_MODEL_BYTES=$(stat -c '%s' "$RUNNER_TEMP/benchmark.gguf")" >> "$GITHUB_ENV"
+          echo "Selected model: $BENCH_MODEL_KEY"
       - name: Run actual model against application prompts
         shell: bash
         run: |
@@ -76,15 +86,23 @@ jobs:
             sleep 2
           done
           curl -fsS http://127.0.0.1:8081/health
+          # Record the same server-side resident-memory measure for each model.
+          # This is Linux CPU process memory, not Android memory or battery usage.
+          set +e
           node tests/model-benchmark.js
+          RESULT=$?
+          set -e
+          awk '/^(VmHWM|VmRSS):/' "/proc/$MODEL_PID/status" | tee benchmark-memory.txt || true
+          exit "$RESULT"
       - name: Publish answer report and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Last-Light-model-benchmark
+          name: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[model-compare]') && format('Last-Light-model-benchmark-{0}', matrix.model) || 'Last-Light-model-benchmark' }}
           path: |
             benchmark-report.json
             benchmark-model.log
             benchmark-site.log
+            benchmark-memory.txt
           if-no-files-found: warn
           retention-days: 14
