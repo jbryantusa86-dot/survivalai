@@ -70,7 +70,7 @@ try {
   const start=bot.indexOf('  function waterStorageAnswer(q)');
   const end=bot.indexOf('  function showSelectedOriginal(hits)');
   if(start<0||end<=start)throw Error('Offline evidence helpers not found');
-  const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,evidenceScore,rankAndroidEvidence,selectAndroidEvidence,heatEmergencyAnswer})');
+  const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,evidenceScore,rankAndroidEvidence,selectAndroidEvidence,heatEmergencyAnswer,radioServiceTopics})');
   if(!h.waterStorageAnswer('What does my reference library recommend for storing drinking water for a family of six for 30 days?')?.includes('180 US gallons'))throw Error('Incorrect family water total');
   if(h.waterStorageAnswer('How do I disinfect stored water for an emergency?')!==null)throw Error('Storage route intercepted disinfection');
   if(h.evidenceScore('According to my reference library, how much water should one person store per day for an emergency? Quote the relevant passage and identify the document and page number.','Water supply and sanitation in El Salvador','Water supply and sanitation in El Salvador')!==0)throw Error('Unrelated article accepted');
@@ -85,6 +85,9 @@ try {
   const heat=h.heatEmergencyAnswer('What are the differences between heat exhaustion and heat stroke, and how should I respond to each? Use my offline reference library.');
   if(!heat?.includes('Call 911 immediately')||!heat.includes('begin active cooling')||!heat.includes('sweating does not rule out')||!heat.includes('HEAT EXHAUSTION: Heavy sweating'))throw Error('Heat emergency safety guidance missing');
   if(h.heatEmergencyAnswer('Quote the exact passage about heat stroke from my PDF')!==null||h.heatEmergencyAnswer('How do I use a compass?')!==null)throw Error('Heat route intercepted unrelated or quotation question');
+  const radios=h.radioServiceTopics('Explain the differences between GMRS, FRS and amateur radio in the United States. Include licensing requirements and their usefulness for family emergency communications.');
+  if(radios.join(',')!=='gmrs,frs,amateur')throw Error('Radio service comparison route missing');
+  if(h.radioServiceTopics('How do I program a GMRS repeater on my Wouxun?').length||h.radioServiceTopics('Quote the exact passage about FRS from my PDF').length||h.radioServiceTopics('GMRS license in Canada').length)throw Error('Radio service route intercepted a device or foreign rules question');
 } catch(e) { fail('offline-evidence',e.message); }
 
 /* ── 1. Internal links and anchors ───────────────────────────────── */
@@ -671,6 +674,13 @@ async function browserChecks() {
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Call 911 immediately and begin active cooling'),{},{timeout:10000});
   if(await pHome.evaluate(()=>!!window.kiwixStarted))fail('offline-bunker','heat emergency unnecessarily called model');
   if(await pHome.locator('a[href="/sections/medical.html#temperature"]').count()!==1)fail('offline-bunker','heat emergency source link missing');
+  await pHome.locator('#aria-input').fill('Explain the differences between GMRS, FRS and amateur radio in the United States. Include licensing requirements and their usefulness for family emergency communications.');
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Communications — US radio services (built-in regulatory reference; not AI-generated)'),{},{timeout:10000});
+  const radioAnswer=await pHome.locator('#aria-messages .aria-message-content').last().textContent();
+  if(!radioAnswer.includes('Individual FCC license required')||!radioAnswer.includes('No individual license is required')||!radioAnswer.includes('50 W')||!radioAnswer.includes('Amateur radio (ham)'))fail('offline-bunker','Radio rules summary incomplete');
+  if(await pHome.evaluate(()=>!!window.kiwixStarted))fail('offline-bunker','Radio regulatory comparison unnecessarily called model');
+  if(await pHome.locator('a[href="/sections/communications.html#us-radio-services"]').count()!==1)fail('offline-bunker','Radio regulatory source link missing');
   await pHome.locator('#aria-input').fill('Explain heat exhaustion epidemiology.');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Test Kiwix answer.'),{},{timeout:60000});
