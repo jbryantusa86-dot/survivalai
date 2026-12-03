@@ -661,7 +661,7 @@ async function browserChecks() {
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Answer reached its length limit'),{},{timeout:60000});
   if(await pHome.evaluate(()=>window.detailLimit!==384))fail('offline-bunker','detailed answer budget missing');
   await pHome.evaluate(()=>{
-    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.kiwixStarted?'ready':'idle',text:window.kiwixStarted?'Test Kiwix answer.':''}),start:(sys,q,limit)=>{window.kiwixStarted=true;window.kiwixPrompt=sys;return true;},cancel:()=>{}};
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.kiwixStarted?'ready':'idle',text:window.kiwixStarted?'Test Kiwix answer.':'',warmStart:true,loadMs:50,promptMs:1200,generationMs:3400}),start:(sys,q,limit)=>{window.kiwixStarted=true;window.kiwixPrompt=sys;return true;},cancel:()=>{}};
   });
   await pHome.locator('#aria-input').fill('What is heat exhaustion?');
   await pHome.locator('#aria-send').click();
@@ -670,6 +670,8 @@ async function browserChecks() {
   if(await pHome.locator('a[href="/native/kiwix-open/22222222-2222-2222-2222-222222222222?article=Heat_exhaustion"]').count()!==1)fail('offline-bunker','linked article citation missing');
   if(await pHome.locator('.aria-kiwix-sources details summary').filter({hasText:'Book search details'}).count()!==1)fail('offline-bunker','per-book diagnostics missing');
   if(await pHome.evaluate(()=>window.kiwixPrompt.length>1700))fail('offline-bunker','linked-article prompt too long');
+  const timings=await pHome.locator('.aria-answer-timing').last().textContent();
+  if(!timings.includes('Search ')||!timings.includes('Load 0.1s (warm)')||!timings.includes('Prompt 1.2s')||!timings.includes('Generate 3.4s'))fail('offline-bunker','native stage timings missing: '+timings);
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
   await pHome.goto('http://last-light.reference.local/expansion.html');
