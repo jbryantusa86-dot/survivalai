@@ -279,6 +279,18 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       'HEAT EXHAUSTION: Heavy sweating, weakness, dizziness, headache, nausea and thirst are common. Stop exertion, move to a cool place, loosen clothing and cool the person. Offer small sips of cool water if fully alert and able to swallow. Seek medical help if symptoms worsen or do not improve. If confusion, seizure or collapse develops, treat as suspected heat stroke.\n\n'+
       'Source: Last Light Medical, section 4; reviewed against CDC/NIOSH heat-related illness guidance. This is not a diagnosis or a quotation from a personal PDF.';
   }
+  // Route general US radio-service questions to the current built-in regulatory summary.
+  // Specific equipment operation and requests for quotations from personal books stay in library search.
+  function radioServiceTopics(q){
+    if(/\b(?:quote|verbatim|exact passage|page number|program\w*|firmware|cable|antenna|CTCSS|DCS|Baofeng|Wouxun|UV[- ]?\d|KG[- ]?\d|CHIRP|MeshCore|Meshtastic)\b/i.test(q))return [];
+    if(/\b(?:UK|United Kingdom|Canada|Australia|Europe|outside the US)\b/i.test(q))return [];
+    const topics=[];
+    if(/\b(?:GMRS|general mobile radio service)\b/i.test(q))topics.push('gmrs');
+    if(/\b(?:FRS|family radio service)\b/i.test(q))topics.push('frs');
+    if(/\b(?:amateur radio|ham radio|ham license)\b/i.test(q))topics.push('amateur');
+    const general=/\b(?:licen[cs]\w*|legal\w*|rules?|regulation\w*|difference\w*|compar\w*|power limits?|watts?|repeater\w*|family|what is|what are|explain)\b/i.test(q);
+    return general?topics:[];
+  }
   function showSelectedOriginal(hits){
     if(!hits.length)return;
     const box=document.createElement('div');box.className='aria-citation-badge';box.style.cssText='padding:.4rem;color:var(--text-2);font-size:.8rem';
@@ -294,6 +306,31 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     const requestStarted=Date.now();
     const thinking=appendThinking();thinking.textContent='Searching offline references…';let response='';
     try{
+      const radioTopics=radioServiceTopics(text);
+      if(radioTopics.length){
+        try{
+          const r=await fetch('/sections/communications.html',{cache:'no-store'});
+          if(!r.ok)throw Error('Radio reference unavailable');
+          const doc=new DOMParser().parseFromString(await r.text(),'text/html');
+          const rows=radioTopics.map(topic=>doc.querySelector('#us-radio-services tr[data-radio-service="'+topic+'"]'));
+          const source=doc.querySelector('#radio-rule-source');
+          if(rows.every(Boolean)&&source){
+            const summary=rows.map(row=>Array.from(row.querySelectorAll('td')).map(c=>c.textContent.trim()).join('\n')).join('\n\n');
+            const answer='Communications — US radio services (built-in regulatory reference; not AI-generated)\n\n'+summary+'\n\n'+source.textContent.trim();
+            if(androidStopped)return;
+            thinking.remove();const result=appendMessage('aria','',true).querySelector('.aria-message-content');
+            result.style.whiteSpace='pre-wrap';result.textContent=answer;
+            const link=document.createElement('a');link.href='/sections/communications.html#us-radio-services';link.textContent='Open Communications — US radio services';link.style.display='block';link.style.marginTop='.7rem';result.appendChild(link);
+            conversationHistory.push({role:'assistant',content:answer});return;
+          }
+          throw Error('Radio reference incomplete');
+        }catch(e){
+          if(androidStopped)return;
+          thinking.remove();const result=appendMessage('aria','',true).querySelector('.aria-message-content');
+          result.textContent='The built-in US radio rules reference could not be loaded. I cannot reliably verify the regulatory answer from an equipment manual.';
+          const link=document.createElement('a');link.href='/sections/communications.html#us-radio-services';link.textContent='Open US radio services';link.style.display='block';result.appendChild(link);return;
+        }
+      }
       const heat=heatEmergencyAnswer(text);
       if(heat){
         thinking.remove();
