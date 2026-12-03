@@ -87,6 +87,12 @@ function run(h) {
  add('guide query normalization','Retain phone and paper concepts despite generic modifiers',()=>h.guideCandidates('Why should I keep paper copies of important emergency phone numbers?',[contactEntry]).length===1);
  const mapEntry={file:'sections/navigation-no-gps.html',anchor:'#collapse',title:'Paper map backup and navigation during extended outages',content:'prepare printed paper maps mark backup offline navigation device alternate routes flood hazards official road closures meeting points location landmarks'};
  add('guide query normalization','Paper map backup query finds relevant topic',()=>h.guideCandidates('What should I mark on a paper map before a prolonged outage?',[mapEntry]).length===1);
+ const kitQ='What should a basic household emergency kit contain?';
+ for(const prefix of ['', 'In practical terms, ', 'For household preparedness, ', 'Please explain: ', 'Using offline references, ']){
+  add('household kit route',prefix+kitQ,()=>h.householdKitQuery(prefix+kitQ));
+  add('guide normalization',prefix+'What is the difference between a tornado watch and a tornado warning?',()=>h.guideQuery(prefix+'What is the difference between a tornado watch and a tornado warning?')===h.guideQuery('What is the difference between a tornado watch and a tornado warning?'));
+ }
+ for(const q of ['What should a vehicle emergency kit contain?','What should my home first aid kit contain?','What emergency supplies should I buy for my household for six months?','What does my reference library say a household emergency kit should contain?','What is the price of a household emergency kit?','How should I program a radio?'])add('household kit route isolation',q,()=>!h.householdKitQuery(q));
  const summary={},failures=[];
  for(const c of checks){const group=summary[c.category]||={passed:0,total:0};group.total++;let ok=false;try{ok=!!c.fn();}catch(e){}if(ok)group.passed++;else failures.push({category:c.category,q:c.q});}
  return {total:checks.length,passed:checks.length-failures.length,summary,failures};
@@ -98,7 +104,7 @@ if(typeof require!=='undefined'&&require.main===module){
  const bot=fs.readFileSync(path.join(__dirname,'../assets/js/bunker-bot.js'),'utf8');
  const start=bot.indexOf('  function waterStorageAnswer(q)'),end=bot.indexOf('  function showSelectedOriginal(hits)');
  if(start<0||end<=start)throw Error('Evidence helpers unavailable');
- const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence,isAndroidFollowUp,guideCandidates,guideSnippet,curatedWaterOnly,waterWeightAnswer,relevantGeneralBundled})');
+ const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence,isAndroidFollowUp,guideCandidates,guideSnippet,curatedWaterOnly,waterWeightAnswer,relevantGeneralBundled,guideQuery,householdKitQuery})');
  const result=run(h);console.log(JSON.stringify(result,null,2));
- if(result.total!==151||result.failures.length)process.exitCode=1;
+ if(result.total!==167||result.failures.length)process.exitCode=1;
 }

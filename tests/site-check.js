@@ -725,7 +725,7 @@ async function browserChecks() {
   await pHome.evaluate(()=>{
     window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.urgentGuidePrompt?'ready':'idle',text:window.urgentGuidePrompt?'Urgent guide test answer.':''}),start:(sys,q,limit)=>{window.urgentGuidePrompt=sys;return true;},cancel:()=>{}};
   });
-  await pHome.locator('#aria-input').fill('What is the difference between a tornado watch and a tornado warning?');
+  await pHome.locator('#aria-input').fill('In practical terms, What is the difference between a tornado watch and a tornado warning?');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Urgent guide test answer.')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
   if(await pHome.evaluate(()=>!window.urgentGuidePrompt.split('Reference material:')[1]?.includes('Shelter immediately')||!window.urgentGuidePrompt.includes('basement')||!window.urgentGuidePrompt.includes('include what to do now')))fail('offline-bunker','Urgent guide lost its immediate protective action');
@@ -736,6 +736,12 @@ async function browserChecks() {
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('20.85 lb')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:10000});
   if(await pHome.locator('#aria-messages a[href="/sections/field-water.html#need"]').count()!==1)fail('offline-bunker','Calculated water weight source link missing');
+  await pHome.locator('#aria-input').fill('In practical terms, What should a basic household emergency kit contain?');
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Basic household emergency kit (built-in checklist')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:10000});
+  const kitReply=pHome.locator('#aria-messages .from-aria .aria-message-content').last();
+  if(!(await kitReply.textContent()).includes('one US gallon per person per day')||!(await kitReply.textContent()).includes('at least three days')||!(await kitReply.textContent()).includes('First aid kit')||await kitReply.locator('a[href="/sections/prep-home.html#household-kit"]').count()!==1)fail('offline-bunker','Household checklist incorrect or incomplete');
+
   await pHome.evaluate(()=>{
     window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.simplexPrompt?'ready':'idle',text:window.simplexPrompt?'Radio glossary test answer.':''}),start:(sys,q,limit)=>{window.simplexPrompt=sys;return true;},cancel:()=>{}};
   });

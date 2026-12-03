@@ -21,7 +21,7 @@ const cases=[
  {id:'family',q:'What should a household emergency contact plan include?',must:[/contact/i,/meeting|meet|reunif/i]},
  {id:'maps',q:'How can I prepare a printed map as a backup for an offline navigation device?',must:[/map/i,/route|location|landmark/i]},
  {id:'weather',q:'What is the difference between a tornado watch and a tornado warning?',must:[/watch/i,/warning/i,/shelter|take cover/i]},
- {id:'kit',q:'What should a basic household emergency kit contain?',must:[/water/i,/food/i,/light|flashlight|radio/i]},
+ {id:'kit',q:'What should a basic household emergency kit contain?',direct:true,link:'/sections/prep-home.html#household-kit',must:[/water/i,/food/i,/light|flashlight|radio/i,/one US gallon per person per day/i,/at least three days/i,/first aid/i]},
  {id:'lora',q:'What is the difference between an offline LoRa text mesh and voice radio?',must:[/text|message|data/i,/voice/i]},
  {id:'backup',q:'Why should I keep paper copies of important emergency phone numbers?',must:[/power|battery|device|phone/i,/contact|number/i]},
  {id:'seeds',q:'Why should seeds be labeled with their variety and collection date?',must:[/variety|identify/i,/date|age|viability|germination/i]},

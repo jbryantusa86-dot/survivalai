@@ -306,7 +306,11 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     return /^(?:and\b|what about\b|how about\b|continue\b|can you expand\b|explain that\b|why\s*[?.!]*$|why\s+(?:(?:is|are|was|were|does|do|did|would|should|could|can)\s+(?:it|that|this|they|those|these)\b|(?:not|so)\s*[?.!]*$))/i.test(String(q).trim());
   }
   // Read actual bundled guide passages, not the search-index keyword strings.
-  function guideQuery(q){return String(q).replace(/\b(?:difference|differences|between|approximately|automatically|include|mean|means|why|its|their|them|they|that|this|important|keep|before|prolonged)\b/gi,' ');}
+  function guideQuery(q){
+    return String(q).trim().replace(/^(?:(?:in practical terms|for (?:household |family )?preparedness|using (?:offline |local )?references|please explain|in simple terms|in plain language)\s*[:,]\s*)+/i,'')
+      .replace(/\b(?:difference|differences|between|approximately|automatically|include|mean|means|why|its|their|them|they|that|this|important|keep|before|prolonged)\b/gi,' ')
+      .replace(/\b(shelf|stock)-(?=stable|rotation)/gi,'$1 ');
+  }
   function guideCandidates(q,entries){
     const allowed=/^sections\/(?:navigation|navigation-no-gps|communications|prep-24h|prep-home|solar-power|food|field-water|agriculture|disasters|prep-stockpile|family-prepping)\.html$/;
     return entries.filter(e=>allowed.test(e.file)&&/^#[a-z0-9-]+$/i.test(e.anchor||''))
@@ -416,6 +420,15 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     const passage=document.createElement('p');passage.textContent=source;passage.style.whiteSpace='pre-wrap';passage.style.margin='.35rem 0 0';
     note.append(summary,passage);content.before(note);
   }
+  // General household-supply checklists have a stable, US-specific source.
+  // Leave specialist kits, personalized sizing and explicit book searches alone.
+  function householdKitQuery(q){
+    const s=guideQuery(q);
+    return /\b(?:household|home|family)\b/i.test(s)&&/\b(?:emergency|disaster|preparedness)\b/i.test(q)&&/\b(?:kit|supplies|checklist)\b/i.test(s)&&
+      /\b(?:what|list|checklist|contain|pack|include|need)\b/i.test(q)&&
+      !/\b(?:medical|first aid kit|car kit|vehicle|school|travel|pet kit|bug.out|evacuation|radio kit|repair|hurricane kit|winter kit|tornado kit|custom|budget|price|cost|brand|quote|verbatim|page number|my (?:reference )?library|according to)\b/i.test(q)&&
+      !/\b(?:\d+|two|three|four|five|six|seven|eight|nine|ten|weeks?|months?|years?)\b/i.test(s);
+  }
   function showSelectedOriginal(hits){
     if(!hits.length)return;
     const box=document.createElement('div');box.className='aria-citation-badge';box.style.cssText='padding:.4rem;color:var(--text-2);font-size:.8rem';
@@ -454,6 +467,26 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
           thinking.remove();const result=appendMessage('aria','',true).querySelector('.aria-message-content');
           result.textContent='The built-in US radio rules reference could not be loaded. I cannot reliably verify the regulatory answer from an equipment manual.';
           const link=document.createElement('a');link.href='/sections/communications.html#us-radio-services';link.textContent='Open US radio services';link.style.display='block';result.appendChild(link);return;
+        }
+      }
+      if(householdKitQuery(text)){
+        try{
+          const r=await fetch('/sections/prep-home.html',{cache:'no-store'});
+          if(!r.ok)throw Error('Household guide unavailable');
+          const doc=new DOMParser().parseFromString(await r.text(),'text/html');
+          const list=doc.querySelector('#household-kit ul');
+          const items=list?Array.from(list.querySelectorAll(':scope > li')).map(li=>li.textContent.trim()):[];
+          if(items.length<6||!items[0].includes('one US gallon'))throw Error('Household checklist incomplete');
+          if(androidStopped)return;
+          const answer='Home Preparedness — Basic household emergency kit (built-in checklist, not AI-generated)\n\n'+items.map((item,i)=>(i+1)+'. '+item).join('\n');
+          thinking.remove();const result=appendMessage('aria','',true).querySelector('.aria-message-content');result.style.whiteSpace='pre-wrap';result.textContent=answer;
+          const a=document.createElement('a');a.href='/sections/prep-home.html#household-kit';a.textContent='Open Home Preparedness — Household emergency kit';a.style.display='block';a.style.marginTop='.7rem';result.appendChild(a);
+          conversationHistory.push({role:'assistant',content:answer});return;
+        }catch(e){
+          if(androidStopped)return;
+          thinking.remove();const result=appendMessage('aria','',true).querySelector('.aria-message-content');
+          result.textContent='The built-in household checklist could not be loaded. Open the household emergency kit reference for the complete list.';
+          const a=document.createElement('a');a.href='/sections/prep-home.html#household-kit';a.textContent='Open household emergency kit';result.appendChild(a);return;
         }
       }
       const heat=heatEmergencyAnswer(text);
