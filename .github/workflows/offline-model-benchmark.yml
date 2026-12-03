@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[model-compare]') && '["qwen25-3b","qwen3-4b","qwen25-7b"]' || '["qwen25-3b"]') }}
+        model: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[model-compare]') && '["qwen25-3b","qwen3-4b","qwen25-7b"]' || github.event_name == 'push' && contains(github.event.head_commit.message, '[qwen3-4b]') && '["qwen3-4b"]' || '["qwen25-3b"]') }}
     env:
       BENCH_MODEL_KEY: ${{ matrix.model }}
       BENCH_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full == true || github.event_name == 'push' && contains(github.event.head_commit.message, '[full-benchmark]')) && 'true' || 'false' }}
