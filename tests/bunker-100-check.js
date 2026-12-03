@@ -67,6 +67,8 @@ function run(h) {
  add('bundled guide retrieval','Bound passage size',()=>h.guideSnippet(guideQ,guideEntry,['Contour lines connect points of equal elevation. '.repeat(30)]).text.length<=520);
  add('bundled guide retrieval','No empty excerpt',()=>h.guideSnippet(guideQ,guideEntry,[])===null);
  add('bundled guide retrieval','Reject title-only match',()=>h.guideSnippet(guideQ,guideEntry,['An unrelated appendix on pottery.'])===null);
+ for(const [ai,potable,library,expected] of [[true,true,false,true],[true,true,true,false],[false,true,false,false],[true,false,false,false]])
+  add('water evidence isolation',JSON.stringify({ai,potable,library}),()=>h.curatedWaterOnly(ai,potable,library)===expected);
  const summary={},failures=[];
  for(const c of checks){const group=summary[c.category]||={passed:0,total:0};group.total++;let ok=false;try{ok=!!c.fn();}catch(e){}if(ok)group.passed++;else failures.push({category:c.category,q:c.q});}
  return {total:checks.length,passed:checks.length-failures.length,summary,failures};
@@ -78,7 +80,7 @@ if(typeof require!=='undefined'&&require.main===module){
  const bot=fs.readFileSync(path.join(__dirname,'../assets/js/bunker-bot.js'),'utf8');
  const start=bot.indexOf('  function waterStorageAnswer(q)'),end=bot.indexOf('  function showSelectedOriginal(hits)');
  if(start<0||end<=start)throw Error('Evidence helpers unavailable');
- const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence,isAndroidFollowUp,guideCandidates,guideSnippet})');
+ const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence,isAndroidFollowUp,guideCandidates,guideSnippet,curatedWaterOnly})');
  const result=run(h);console.log(JSON.stringify(result,null,2));
- if(result.total!==118||result.failures.length)process.exitCode=1;
+ if(result.total!==122||result.failures.length)process.exitCode=1;
 }

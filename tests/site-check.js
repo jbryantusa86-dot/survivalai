@@ -712,6 +712,14 @@ async function browserChecks() {
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Guide test answer.')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
   if(await pHome.evaluate(()=>!window.guidePrompt.includes('Last Light built-in guide')||!/steep slope/i.test(window.guidePrompt)||window.guidePrompt.length>1800))fail('offline-bunker','Relevant compact bundled map passage missing');
   if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/navigation.html#topo-maps"], #aria-messages .aria-citation-badge a[href="/sections/navigation-no-gps.html#os-map"]').count()!==1)fail('offline-bunker','Bundled guide anchor link missing');
+  await pHome.evaluate(()=>{
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.waterSafetyPrompt?'ready':'idle',text:window.waterSafetyPrompt?'Water safety test answer.':''}),start:(sys,q,limit)=>{window.waterSafetyPrompt=sys;return true;},cancel:()=>{}};
+  });
+  await pHome.locator('#aria-input').fill('Why is water collected from a roof not automatically safe to drink?');
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Water safety test answer.')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
+  if(await pHome.evaluate(()=>!window.waterSafetyPrompt.includes('Roof runoff can contain germs and chemicals')||!window.waterSafetyPrompt.includes('do not assume boiling or filtering makes it safe')||window.waterSafetyPrompt.split('Reference material:')[1]?.trim()!==''))fail('offline-bunker','Updated drinking-water guidance mixed with unrelated evidence');
+  if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/field-water.html#rain"]').count()!==1)fail('offline-bunker','Rainwater guide link missing');
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
   await pHome.goto('http://last-light.reference.local/expansion.html');
