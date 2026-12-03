@@ -608,7 +608,7 @@ async function browserChecks() {
       const start=Number(m[1]),end=Math.min(Number(m[2]),archive.length-1);rangeReads++;
       await route.fulfill({status:206,headers:{'Content-Range':'bytes '+start+'-'+end+'/'+archive.length,'Content-Type':'application/octet-stream'},body:archive.subarray(start,end+1)});return;
     }
-    if(u.pathname==='/native/ai-zim-search.json'){await route.fulfill({json:{hits:[{id:'22222222-2222-2222-2222-222222222222',path:'Heat_exhaustion',title:'Heat exhaustion',book:'WikiMed',text:'Move to a cooler place and rest. This is a test excerpt.'}],searched:1,total:1,failed:0,partial:false,diagnostics:[{book:'WikiMed',status:'Matching article found'}]}});return;}
+    if(u.pathname==='/native/ai-zim-search.json'){await route.fulfill({json:{hits:[...['Food storage','Radio antennas','Map symbols'].map((title,i)=>({id:'22222222-2222-2222-2222-222222222222',path:'irrelevant_'+i,title,book:'Test archive',text:'Unrelated reference text.'})),{id:'22222222-2222-2222-2222-222222222222',path:'Heat_exhaustion',title:'Heat exhaustion',book:'WikiMed',text:'Move to a cooler place and rest. This is a test excerpt.'}],searched:1,total:1,failed:0,partial:false,diagnostics:[{book:'WikiMed',status:'Matching article found'}]}});return;}
     if(u.pathname==='/native/zims.json'){await route.fulfill({json:[{id:'22222222-2222-2222-2222-222222222222',name:'wikipedia_en_medicine_mini_2026-10.zim',title:'WikiMed',size:12345,available:true}]});return;}
     const response = await route.fetch({url:new URL(u.pathname.slice(1)+u.search, BASE_URL).href});
     await route.fulfill({response});
