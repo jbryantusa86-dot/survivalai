@@ -466,7 +466,7 @@ const SKILLS = [
       { title: 'Triangulation', body: 'To find your position: take a bearing to an identifiable landmark, draw the back-bearing line on your map from that landmark. Repeat with a second landmark. Where the two lines cross is your position.', svg: SVG.compass },
       {
         title: 'Magnetic Declination',
-        body: 'The needle points to magnetic north, not true north. In the UK, declination is approximately 1–2° west — negligible for most use. Check your map margin for the current value for your region.',
+        body: 'The needle points to magnetic north, not true north. Magnetic declination varies across the United States and changes over time. Check current local declination and map instructions before navigating.',
         tip: 'Mnemonic: "Grid to Mag, Add. Mag to Grid, Get rid." — for adding/subtracting declination when converting between map bearings and compass bearings.',
       },
     ],
@@ -536,7 +536,7 @@ const SKILLS = [
     desc: 'Find true north or south using stars. More accurate than a compass — Polaris is within 1° of true north.',
     materials: ['Clear night sky', 'Red-light torch (to preserve night vision)', 'Star chart (optional)'],
     steps: [
-      { title: 'Locate the Plough / Big Dipper', body: 'Find the seven-star formation shaped like a saucepan or plough. In the northern hemisphere, it is visible on most clear nights and never sets below the horizon in the UK.', svg: SVG.stars },
+      { title: 'Locate the Big Dipper', body: 'Find the seven-star Big Dipper formation. Its visibility varies with latitude, season, time and obstructions; it may be below the horizon.', svg: SVG.stars },
       { title: 'Find the Pointer Stars', body: 'The two stars forming the outer edge of the "pan" (Dubhe and Merak) are the pointer stars. Draw an imaginary line through them toward the "open" end of the saucepan.' },
       { title: 'Extend Five Times the Distance', body: 'Extend that imaginary line approximately five times the distance between the pointer stars. The moderately bright star you reach is Polaris.' },
       { title: 'Polaris = True North', body: 'Polaris does not visibly move because it sits almost directly above the north pole. Stand facing Polaris and you face true north — accurate to within 1°.' },
@@ -560,8 +560,8 @@ const SKILLS = [
     desc: 'Nature provides a constant stream of directional information. These signs are less reliable individually — use multiple together to build a picture.',
     materials: [],
     steps: [
-      { title: 'Tree and Vegetation', body: 'In the UK, moss tends to grow on the north side of trees and rocks where moisture is retained. Tree canopies are generally more developed on the south-facing side. These are tendencies, not rules — always look for corroborating signs.' },
-      { title: 'Prevailing Wind', body: 'In the UK, the prevailing wind is from the south-west. Trees and vegetation on exposed hilltops are shaped by this — branches extend downwind to the north-east. Wind-shaped trees act as standing indicators.' },
+      { title: 'Tree and Vegetation', body: 'Moss and tree growth depend on moisture, shade and local conditions. Do not rely on them to determine direction; use a map, compass or other reliable navigation method.' },
+      { title: 'Prevailing Wind', body: 'Wind-shaped vegetation reflects local exposure, not a reliable compass direction. Wind patterns differ by location and season; use reliable navigation tools.' },
       { title: 'Spider Webs', body: 'Spiders prefer to build webs where they will be warmed by morning sun — typically facing south or south-east. Observation study in your region will refine this.' },
       { title: 'Ant Hills', body: 'Wood ant hills tend to be built on the south side of trees or on south-facing slopes to capture maximum warmth. The south face of an ant hill is typically lower and less steep.' },
       { title: 'Star Drift', body: 'All stars appear to drift westward across the sky due to the Earth\'s rotation. A star on the horizon moving left is moving north; moving right is moving south; rising is in the east; setting is in the west.' },
