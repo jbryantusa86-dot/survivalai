@@ -212,9 +212,22 @@ async function browserChecks() {
     const here = new URL(desk.url()).pathname;
     if (seen.includes(here)) { fail('prev-next', `Next loops back to ${here}`); break; }
     seen.push(here);
-    const next = await desk.$('.pagination-next');
-    if (!next) break;
-    await Promise.all([desk.waitForNavigation(), next.click()]);
+    // Navigation links are built at DOMContentLoaded. Wait for the generated
+    // pagination, not for every optional image/video to finish downloading.
+    const nav = desk.locator('nav.section-pagination[aria-label="Previous and next page"]');
+    await nav.waitFor({state:'attached',timeout:30000});
+    const next = nav.locator('.pagination-next');
+    if (!(await next.count())) break;
+    const target = await next.evaluate(a => a.href);
+    const [response] = await Promise.all([
+      desk.waitForNavigation({waitUntil:'domcontentloaded',timeout:30000}),
+      next.click()
+    ]);
+    if (!response || !response.ok() || desk.url() !== target) {
+      fail('prev-next', `Navigation from ${here} to ${target} did not load the intended page (HTTP ${response?.status()}, URL ${desk.url()})`);
+      break;
+    }
+    await desk.locator('h1').first().waitFor({state:'attached',timeout:10000});
   }
   if (seen.filter(s => s.includes('/sections/')).length !== sectionPages.length) {
     fail('prev-next', `following Next from the first section visits ${seen.filter(s => s.includes('/sections/')).length} of ${sectionPages.length} sections`);
