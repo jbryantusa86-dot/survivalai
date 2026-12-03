@@ -33,6 +33,7 @@ jobs:
         run: |
           node tests/site-check.js --static
           node tests/field-coordinates-check.js
+          node tests/bunker-100-check.js
 
       - name: Download actual Memphis regional archive for regression
         uses: actions/download-artifact@v4
