@@ -1,0 +1,73 @@
+// Deterministic question-level regression checks, not generated-answer evaluation.
+// Synthetic retrieval fixtures deliberately isolate the ranking stage.
+function run(h) {
+ const checks=[];
+ const add=(category,q,fn)=>checks.push({category,q,fn});
+ for(const people of [1,2,4,6,8])for(const days of [3,7,14,30,90]){
+  const q='How much emergency water should I store for '+people+' people for '+days+' days?';
+  add('water calculation',q,()=>h.waterStorageAnswer(q)?.includes('= '+(people*days).toLocaleString('en-US')+' US gallons minimum'));
+ }
+ const exclusions=[
+ 'How do I disinfect stored water for an emergency?',
+ 'How do I boil stored water during an emergency?',
+ 'How do I filter stored water for a family?',
+ 'How do I purify stored water for a household?',
+ 'Is chemical contamination in stored water dangerous during an emergency?',
+ 'Can bleach disinfect stored water for a family?',
+ 'How do I repair a water heater used for emergency storage?',
+ 'Can rainwater be stored for emergency drinking?',
+ 'What pipe should I use for emergency water storage?',
+ 'What plumbing is required for emergency water storage?',
+ 'What tank sizing is needed for emergency water storage?',
+ 'How do I store food for a family for 30 days?',
+ 'How do I store batteries for an emergency?',
+ 'What is a compass bearing?',
+ 'How do I test contaminated stored water for an emergency?'
+ ];
+ for(const q of exclusions)add('route isolation',q,()=>h.waterStorageAnswer(q)===null);
+ const topics=[
+ ['Heat exhaustion','What is heat exhaustion?','How do I recognize heat exhaustion?'],
+ ['Carbon monoxide','What is carbon monoxide?','How can I recognize carbon monoxide exposure?'],
+ ['Battery storage','How should I manage battery storage?','How should I store batteries safely?'],
+ ['Compass bearings','How do I read compass bearings?','What is a compass bearing?'],
+ ['Food rotation','How do I manage food rotation?','Explain food rotation for my household.'],
+ ['Flood evacuation','How do I prepare for flood evacuation?','Explain flood evacuation planning.'],
+ ['Tornado warning','What is a tornado warning?','Explain tornado warnings and shelter.'],
+ ['Smoke alarms','How do smoke alarms work?','What is a smoke alarm?'],
+ ['Solar panels','How do solar panels work?','What is a solar panel?'],
+ ['Water filtration','Explain water filtration.','How does water filtration work?'],
+ ['First aid kit','What is a first aid kit?','How do I organize first aid kits?'],
+ ['Winter clothing','What is winter clothing?','Explain winter clothing layers.'],
+ ['Emergency radio','How do I choose an emergency radio?','How do emergency radios work?'],
+ ['Rainwater collection','Explain rainwater collection.','How does rainwater collection work?'],
+ ['Seed saving','Explain seed saving.','How does seed saving work?'],
+ ['Food preservation','Explain food preservation.','What is food preservation?'],
+ ['Family communication','Explain family communication.','How do I plan family communication?'],
+ ['Vehicle payload','Explain vehicle payload.','How do I calculate vehicle payload?'],
+ ['Refrigerator temperature','What is refrigerator temperature?','How do I monitor refrigerator temperatures?'],
+ ['Map symbols','Explain map symbols.','What is a map symbol?']
+ ];
+ // Synthetic text includes explicit subject terms, plus a few normal variations.
+ const fixtures=topics.map(([title],i)=>({title,text:title+' reference: '+title+'. '+(i===2?'Battery storage and safely store batteries.':i===6?'Shelter and tornado warnings.':i===11?'Winter clothing layers.':i===16?'Family communication plan.':''),type:['pdf','zim','original'][i%3]}));
+ const pdfs=fixtures.filter(x=>x.type==='pdf').map(x=>({book:x.title,text:x.text}));
+ const zims=fixtures.filter(x=>x.type==='zim').map(x=>({title:x.title,text:x.text}));
+ const original=fixtures.filter(x=>x.type==='original').map(x=>({s:x.title,t:x.text}));
+ const titleOf=x=>x?.h.book||x?.h.title||x?.h.s;
+ for(const [title,...questions] of topics)for(const q of questions)add('fixture retrieval',q,()=>titleOf(h.rankAndroidEvidence(q,pdfs,zims,original)[0])===title);
+ const unrelated=['What is a violin concerto?','Explain Renaissance painting.','What is a lunar eclipse?','How does a sewing machine work?','What is a ballet recital?','Explain algebraic topology.','What is a coral reef?','How do penguins migrate?','Explain ceramic glazing.','What is a jazz chord?','How does a telescope work?','What is a parliamentary coalition?','Explain poetry meter.','What is a prime number?','What is a chess opening?','Explain ocean tides.','What is a dental crown?','What is a butterfly chrysalis?','Explain classical sculpture.','What is a violin bow?'];
+ for(const q of unrelated)add('irrelevant reference rejection',q,()=>h.rankAndroidEvidence(q,pdfs,zims,original).length===0);
+ const summary={},failures=[];
+ for(const c of checks){const group=summary[c.category]||={passed:0,total:0};group.total++;let ok=false;try{ok=!!c.fn();}catch(e){}if(ok)group.passed++;else failures.push({category:c.category,q:c.q});}
+ return {total:checks.length,passed:checks.length-failures.length,summary,failures};
+}
+
+if(typeof module!=='undefined')module.exports=run;
+if(typeof require!=='undefined'&&require.main===module){
+ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+ const bot=fs.readFileSync(path.join(__dirname,'../assets/js/bunker-bot.js'),'utf8');
+ const start=bot.indexOf('  function waterStorageAnswer(q)'),end=bot.indexOf('  function showSelectedOriginal(hits)');
+ if(start<0||end<=start)throw Error('Evidence helpers unavailable');
+ const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence})');
+ const result=run(h);console.log(JSON.stringify(result,null,2));
+ if(result.total!==100||result.failures.length)process.exitCode=1;
+}
