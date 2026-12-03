@@ -95,7 +95,7 @@ if grep -q 'android.permission.INTERNET' android-build/permissions.txt; then ech
 python3 - <<'PY'
 from zipfile import ZipFile
 with ZipFile('dist/Last-Light-Preview.apk') as z:
-    required=['classes.dex','assets/site/index.html','assets/site/pdfs/reader.html','assets/site/assets/js/pdf-reader.mjs','assets/site/assets/js/pdf-library.mjs','assets/site/assets/vendor/pdfjs/pdf.mjs','assets/site/assets/vendor/pdfjs/pdf.worker.mjs','assets/site/search/search-index.json']
+    required=['classes.dex','assets/site/index.html','assets/site/pdfs/reader.html','assets/site/assets/js/pdf-reader.mjs','assets/site/assets/js/pdf-library.mjs','assets/site/assets/js/personal-pdf-index.mjs','assets/site/assets/js/native-pdf-range.mjs','assets/site/assets/vendor/pdfjs/pdf.mjs','assets/site/assets/vendor/pdfjs/pdf.worker.mjs','assets/site/search/search-index.json']
     required += ['lib/arm64-v8a/'+name for name in ('liblastlight_zim.so','libzim.so','libc++_shared.so','liblastlight_llama.so')]
     required += ['assets/site/KIWIX-NOTICE.md','assets/site/LLAMA-LICENSE.txt','assets/site/search/pdf-chunks.json']
     assert all(name in z.namelist() for name in required), 'APK is missing required assets'

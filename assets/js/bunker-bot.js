@@ -203,6 +203,17 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     }
     $('aria-messages')?.appendChild(box);
   }
+  async function searchLinkedPdfIndex(q){
+    try{const mod=await import('/assets/js/personal-pdf-index.mjs');return await mod.searchPersonalPdfs(q);}
+    catch{return {hits:[],error:'Personal PDF index unavailable'};}
+  }
+  function addPersonalPdfSources(search,hits){
+    if(!search.indexed&&!search.error)return;
+    const box=document.createElement('div');box.className='aria-pdf-sources';box.style.cssText='padding:.4rem;font-size:.8rem;max-width:100%;overflow-wrap:anywhere';
+    box.textContent=search.error||('Personal PDFs: '+(search.searched||0)+' of '+search.indexed+' indexed books searched'+(search.partial?' · limited search':'')+(hits.length?'':' · no selected excerpt'));
+    for(const h of hits){const a=document.createElement('a');a.href='/pdfs/reader.html?native='+encodeURIComponent(h.id)+'&page='+h.page;a.textContent=h.book+' — page '+h.page;a.style.display='block';box.append(a);}
+    $('aria-messages')?.appendChild(box);
+  }
   async function sendAndroidMessage(){
     const input=$('aria-input'),btn=$('aria-send'),text=input?.value.trim();
     if(!text||androidBusy)return;
@@ -215,22 +226,27 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       const outage=householdOutageQuery(text);
       // Preserve the curated household/water routes, and search linked books on other questions.
       const waterIntent=/\b(?:water|potable|drinking)\b/i.test(text)&&/\b(?:purif\w*|disinfect\w*|treat\w*|boil\w*|filter\w*|safe|drink\w*|potable|sterili\w*)\b/i.test(text);
-      const [indexed,personal]=await Promise.all([outage?false:loadAndroidIndex(),outage||waterIntent?{hits:[],disabled:true}:searchPersonalZims(text)]);if(androidStopped)return;
+      const [indexed,personal,pdfSearch]=await Promise.all([outage?false:loadAndroidIndex(),outage||waterIntent?{hits:[],disabled:true}:searchPersonalZims(text),outage||waterIntent?{hits:[]}:searchLinkedPdfIndex(text)]);if(androidStopped)return;
       if(outage)addOutageSource();
       const potable=indexed?Librarian.drinkingWaterQuery(text):/\b(?:water|potable)\b/i.test(text)&&/\b(?:purif\w*|boil\w*|drink\w*|disinfect\w*|filter\w*)\b/i.test(text);
       const guidance=potable?'US guide: Prefer safe bottled/stored water. For microbial contamination, clarify cloudy water and bring it to a rolling boil for one minute (three minutes above 6,500 feet). Boiling does not remove fuel, toxic chemicals, metals or salt. Follow official advisories; use the updated Emergency water treatment section for bleach and filter guidance. Do not use potassium permanganate for drinking-water disinfection.':'';
       const state=nativeStatus(),useAI=state.available&&state.model&&!$('ll-ai-search-only')?.checked;
-      const zimHits=personal.hits.slice(0,useAI?1:2);
-      const originalLimit=useAI?(zimHits.length&&!potable?0:1):4;
+      const pdfCandidate=pdfSearch.hits[0],zimCandidate=personal.hits[0];
+      const choosePdf=pdfCandidate&&(!zimCandidate||pdfCandidate.titleMatches>=2);
+      const pdfHits=pdfSearch.hits.slice(0,useAI?(choosePdf?1:0):2);
+      const zimHits=personal.hits.slice(0,useAI?(choosePdf?0:1):2);
+      const originalLimit=useAI?((zimHits.length||pdfHits.length)&&!potable?0:1):4;
       const hits=indexed&&originalLimit?Librarian.searchChunks(text,originalLimit):[];
       if(indexed&&originalLimit)showLibraryBadge(text,originalLimit);
       addKiwixSources(personal,zimHits);
+      addPersonalPdfSources(pdfSearch,pdfHits);
+      const pdfExcerpts=pdfHits.map(h=>'['+h.book+', p.'+h.page+']\n'+h.text.slice(0,500));
       const zimExcerpts=zimHits.map(h=>'['+h.book+' — '+h.title+']\n'+h.text.slice(0,useAI?500:700));
-      const compactContext=outage?OUTAGE_GUIDE:[...zimExcerpts,...hits.map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,400))].join('\n---\n');
-      const fallback=()=> outage?'Reference guide — not an AI-generated answer.\n\n'+OUTAGE_GUIDE:(guidance?guidance+'\n\n':'')+(hits.length||zimExcerpts.length?'Reference excerpts — not an AI-generated answer. Older references may be outdated.\n\n'+[...zimExcerpts,...hits.map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,420))].join('\n\n'):'No matching indexed reference found.');
+      const compactContext=outage?OUTAGE_GUIDE:[...pdfExcerpts,...zimExcerpts,...hits.map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,400))].join('\n---\n');
+      const fallback=()=> outage?'Reference guide — not an AI-generated answer.\n\n'+OUTAGE_GUIDE:(guidance?guidance+'\n\n':'')+(hits.length||zimExcerpts.length||pdfExcerpts.length?'Reference excerpts — not an AI-generated answer. Older references may be outdated.\n\n'+[...pdfExcerpts,...zimExcerpts,...hits.map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,420))].join('\n\n'):'No matching indexed reference found.');
       if(!useAI){
         const excerpts=indexed?Librarian.searchChunks(text).map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,420)+(c.t.trim().length>420?'…':'')): [];
-        response=outage||zimExcerpts.length?fallback():(guidance?guidance+'\n\n':'')+(excerpts.length?'Reference excerpts — not an AI-generated answer. Older manuals may be outdated. Open the source for the full passage.\n\n'+excerpts.join('\n\n'):'No matching indexed reference found. Choose an offline model in Settings for AI answers.');
+        response=outage||zimExcerpts.length||pdfExcerpts.length?fallback():(guidance?guidance+'\n\n':'')+(excerpts.length?'Reference excerpts — not an AI-generated answer. Older manuals may be outdated. Open the source for the full passage.\n\n'+excerpts.join('\n\n'):'No matching indexed reference found. Choose an offline model in Settings for AI answers.');
       }else{
         // Compact mobile version of the creator's survival instructions.
         const detailed=/\b(?:detail(?:ed|s)?|in depth|in-depth|comprehensive|elaborate|expand|explain fully)\b/i.test(text);

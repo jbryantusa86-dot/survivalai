@@ -1,8 +1,14 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
-function sample(padding=0){
+function sample(padding=0,withText=false){
  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>','<< /Length 15 >>\nstream\n0 0 50 50 re f\nendstream'];
+ if(withText){
+  const stream='BT /F1 12 Tf 10 100 Td (Unique field handbook: marmot beacon calibration procedure) Tj ET';
+  for(const i of [2,3])objects[i]=objects[i].replace('/Contents 5 0 R','/Resources << /Font << /F1 6 0 R >> >> /Contents 5 0 R');
+  objects[4]='<< /Length '+Buffer.byteLength(stream)+' >>\nstream\n'+stream+'\nendstream';
+  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+ }
  let s='%PDF-1.4\n',offsets=[0];
  objects.forEach((v,i)=>{offsets.push(Buffer.byteLength(s));s+=(i+1)+' 0 obj\n'+v+'\nendobj\n';});
  if(padding)s+=('% padding\n').repeat(Math.ceil(padding/10));
@@ -70,7 +76,7 @@ function sample(padding=0){
  // Exercise the actual native-reader JS path, using a mocked Android bridge.
  // Reject all /native network requests so a regression to fetch cannot pass.
  const nativeContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
- const fixture=sample(2*1024*1024),id='11111111-1111-1111-1111-111111111111';
+ const fixture=sample(2*1024*1024,true),id='11111111-1111-1111-1111-111111111111';
  await nativeContext.addInitScript(({encoded,id})=>{
   const raw=atob(encoded);window.__nativeReads=0;
   window.LastLightPdf={describe:key=>JSON.stringify(key===id?{name:'Linked book.pdf',size:raw.length}:{error:'Missing'}),
@@ -86,7 +92,7 @@ function sample(padding=0){
   return route.fulfill({status:200,contentType:type,body:fs.readFileSync(p)});
  });
  const vm=require('node:vm');
- function libraryFixtures(){const sandbox={window:{}};vm.runInNewContext(fs.readFileSync('assets/js/library-data.js','utf8'),sandbox);const original=sandbox.window.LIBRARY_PDFS[0];return [{id,name:original.file,size:1000,available:true},...Array.from({length:20},(_,i)=>({id:'personal-'+i,name:'Personal reference '+i+'.pdf',size:1000,available:true}))];}
+ function libraryFixtures(){const sandbox={window:{}};vm.runInNewContext(fs.readFileSync('assets/js/library-data.js','utf8'),sandbox);const original=sandbox.window.LIBRARY_PDFS[0];return [{id,name:original.file,size:fixture.length,available:true},...Array.from({length:20},(_,i)=>({id:'personal-'+i,name:'Personal reference '+i+'.pdf',size:1000,available:true}))];}
  const library=await nativeContext.newPage();
  await library.goto('https://last-light.reference.local/literature.html');
  await library.waitForFunction(()=>document.querySelector('#personal-library-count').textContent.includes('20 personal PDFs'));
@@ -98,6 +104,15 @@ function sample(padding=0){
  await library.locator('#personal-pdf-search').fill('Personal reference 19');assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),1);
  await library.locator('#personal-pdf-search').fill('');await library.locator('#personal-show-originals').check();
  assert.equal(await library.locator('#native-resources-grid .pdf-card[data-original="1"]:visible').count(),1);
+ const outcome=await library.evaluate(async id=>{
+  const mod=await import('/assets/js/personal-pdf-index.mjs');
+  const item=(await mod.linkedPdfs()).find(x=>x.id===id);
+  const result=await mod.indexLinked([item]);const again=await mod.indexLinked([item]);return {result,again};
+ },id);
+ assert.equal(outcome.result.added,1,JSON.stringify(outcome));assert.equal(outcome.again.skipped,1);
+ await library.reload();
+ const pdfSearch=await library.evaluate(async()=>{const mod=await import('/assets/js/personal-pdf-index.mjs');return mod.searchPersonalPdfs('marmot beacon calibration');});
+ assert(pdfSearch.hits.some(h=>h.id===id&&h.page===1&&h.text.includes('marmot beacon calibration')),JSON.stringify(pdfSearch));
  await library.close();
  const linked=await nativeContext.newPage();
  await linked.goto('https://last-light.reference.local/pdfs/reader.html?native='+id);
@@ -105,6 +120,8 @@ function sample(padding=0){
  assert(await linked.locator('.pdf-page[data-page="1"] canvas').isVisible());
  assert(await linked.evaluate(()=>window.__nativeReads>1));
  await linked.locator('#next').click();await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 2 of 2'));
+ await linked.goto('https://last-light.reference.local/pdfs/reader.html?native='+id+'&page=1');
+ await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 1 of 2'));
  await nativeContext.close();
  console.log('PDF reader smoke test passed: local rendering, paging, offline zoom, mobile width, resume, bookmarks, scanned-page search, personal library offline reopen and removal');
  }finally{await browser.close();fs.rmSync(dir,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exit(1);});
