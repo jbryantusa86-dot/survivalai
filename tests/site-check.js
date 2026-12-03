@@ -646,12 +646,19 @@ async function browserChecks() {
   if (await pHome.evaluate(() => document.documentElement.scrollWidth) > 392) fail('personal-home','horizontal overflow');
   await pHome.goto('http://last-light.reference.local/index.html');
   await pHome.locator('#aria-toggle').click();
+  await pHome.waitForFunction(()=>document.querySelector('.aria-status-label')?.textContent.includes('Offline reference search'));
   const modelOptions=pHome.locator('#ll-ai-model-options');
-  if(await modelOptions.count()!==1)fail('offline-bunker','Model options missing');
+  await modelOptions.waitFor({state:'attached',timeout:30000});
+  await pHome.locator('#aria-settings-toggle').click();
+  if(!(await modelOptions.isVisible()))fail('offline-bunker','Model options not visible in settings');
   if(await pHome.locator('#ll-ai-download-4b').getAttribute('href')!=="https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/892322e1c0d25bf63f43c26df479b666d74e7a1b/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"||await pHome.locator('#ll-ai-download-3b').getAttribute('href')!=="https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf")fail('offline-bunker','Model download links differ from benchmark models');
   if(await modelOptions.getAttribute('open')!==null)fail('offline-bunker','Model options should remain collapsed');
   if(await pHome.locator('.aria-toolbar a[href="/native/select-ai-model"]').count()!==1)fail('offline-bunker','Existing model picker missing');
-  await pHome.waitForFunction(()=>document.querySelector('.aria-status-label')?.textContent.includes('Offline reference search'));
+  await modelOptions.locator('summary').click();
+  if(!(await pHome.locator('#ll-ai-download-4b').isVisible())||!(await pHome.locator('#ll-ai-download-3b').isVisible()))fail('offline-bunker','Model links not visible when expanded');
+  await modelOptions.locator('summary').click();
+  await pHome.locator('#aria-settings-toggle').click();
+
   await pHome.locator('#aria-input').fill('purify drinking water');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Reference excerpts'),{},{timeout:60000});
