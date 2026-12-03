@@ -720,6 +720,8 @@ async function browserChecks() {
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Water safety test answer.')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
   if(await pHome.evaluate(()=>!window.waterSafetyPrompt.includes('Roof runoff can contain germs and chemicals')||!window.waterSafetyPrompt.includes('do not assume boiling or filtering makes it safe')||window.waterSafetyPrompt.split('Reference material:')[1]?.trim()!==''))fail('offline-bunker','Updated drinking-water guidance mixed with unrelated evidence');
   if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/field-water.html#rain"]').count()!==1)fail('offline-bunker','Rainwater guide link missing');
+  const waterNote=pHome.locator('#aria-messages .aria-displayed-reference').last();
+  if(await waterNote.getAttribute('open')===null||!(await waterNote.textContent()).includes('Boiling does not remove fuel, toxic chemicals'))fail('offline-bunker','Water safety reference was not independently visible');
   await pHome.evaluate(()=>{
     window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.urgentGuidePrompt?'ready':'idle',text:window.urgentGuidePrompt?'Urgent guide test answer.':''}),start:(sys,q,limit)=>{window.urgentGuidePrompt=sys;return true;},cancel:()=>{}};
   });
@@ -728,10 +730,21 @@ async function browserChecks() {
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Urgent guide test answer.')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
   if(await pHome.evaluate(()=>!window.urgentGuidePrompt.split('Reference material:')[1]?.includes('Shelter immediately')||!window.urgentGuidePrompt.includes('basement')||!window.urgentGuidePrompt.includes('include what to do now')))fail('offline-bunker','Urgent guide lost its immediate protective action');
   if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/prep-24h.html#tornado"]').count()!==1)fail('offline-bunker','Tornado guide link missing');
+  const urgentNote=pHome.locator('#aria-messages .aria-displayed-reference').last();
+  if(await urgentNote.getAttribute('open')===null||!(await urgentNote.textContent()).includes('Shelter immediately'))fail('offline-bunker','Urgent shelter reference was not independently visible');
   await pHome.locator('#aria-input').fill('What is the weight of 2.5 US gallons of water?');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('20.85 lb')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:10000});
   if(await pHome.locator('#aria-messages a[href="/sections/field-water.html#need"]').count()!==1)fail('offline-bunker','Calculated water weight source link missing');
+  await pHome.evaluate(()=>{
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.simplexPrompt?'ready':'idle',text:window.simplexPrompt?'Radio glossary test answer.':''}),start:(sys,q,limit)=>{window.simplexPrompt=sys;return true;},cancel:()=>{}};
+  });
+  await pHome.locator('#aria-input').fill('What is the difference between simplex radio communication and a radio repeater?');
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Radio glossary test answer.')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
+  if(await pHome.evaluate(()=>!window.simplexPrompt.includes('Simplex is direct radio-to-radio communication')||!window.simplexPrompt.includes('receives and retransmits')))fail('offline-bunker','Specific simplex reference was not supplied');
+  if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/communications.html#simplex-repeater"]').count()!==1)fail('offline-bunker','Specific radio glossary link missing');
+  if(await pHome.locator('#aria-messages .aria-displayed-reference').last().getAttribute('open')!==null)fail('offline-bunker','General reference should remain collapsed by default');
 
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));

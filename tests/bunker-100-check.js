@@ -81,6 +81,12 @@ function run(h) {
  add('bundled source specificity','Reject blood-collection labels as seed evidence',()=>!h.relevantGeneralBundled('Why should seeds be labeled with variety and collection date?',{s:'Emergency War Surgery',t:'Label with variety and collection date'}));
  add('bundled source specificity','Reject reverse print copies as emergency phone evidence',()=>!h.relevantGeneralBundled('Why keep paper copies of emergency phone numbers?',{s:"Henley's Formulas, Recipes & Processes",t:'Paper copies of phone numbers'}));
  add('bundled source specificity','Accept relevant manual and passage',()=>h.relevantGeneralBundled('How do I use a compass bearing?',{s:'Compass navigation manual',t:'Use a compass to follow a bearing.'}));
+ for(const q of ['How much does twenty five gallons of water weigh?','How much does one hundred five gallons of water weigh?','How much does 5 to 10 gallons of water weigh?','How much does negative five gallons of water weigh?','Weight of two point five gallons of water','Weight of 5 or 10 gallons of water'])add('water weight quantity ambiguity',q,()=>h.waterWeightAnswer(q)===null);
+ add('water weight quantity ambiguity','Unambiguous standalone quantity retained',()=>h.waterWeightAnswer('What is the weight of five US gallons of water?')?.includes('41.7 lb'));
+ const contactEntry={file:'sections/communications.html',anchor:'#family-comms',title:'Family communications plan',content:'family emergency contacts phone numbers paper copies battery failure device backup meeting points'};
+ add('guide query normalization','Retain phone and paper concepts despite generic modifiers',()=>h.guideCandidates('Why should I keep paper copies of important emergency phone numbers?',[contactEntry]).length===1);
+ const mapEntry={file:'sections/navigation-no-gps.html',anchor:'#collapse',title:'Paper map backup and navigation during extended outages',content:'prepare printed paper maps mark backup offline navigation device alternate routes flood hazards official road closures meeting points location landmarks'};
+ add('guide query normalization','Paper map backup query finds relevant topic',()=>h.guideCandidates('What should I mark on a paper map before a prolonged outage?',[mapEntry]).length===1);
  const summary={},failures=[];
  for(const c of checks){const group=summary[c.category]||={passed:0,total:0};group.total++;let ok=false;try{ok=!!c.fn();}catch(e){}if(ok)group.passed++;else failures.push({category:c.category,q:c.q});}
  return {total:checks.length,passed:checks.length-failures.length,summary,failures};
@@ -94,5 +100,5 @@ if(typeof require!=='undefined'&&require.main===module){
  if(start<0||end<=start)throw Error('Evidence helpers unavailable');
  const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence,isAndroidFollowUp,guideCandidates,guideSnippet,curatedWaterOnly,waterWeightAnswer,relevantGeneralBundled})');
  const result=run(h);console.log(JSON.stringify(result,null,2));
- if(result.total!==142||result.failures.length)process.exitCode=1;
+ if(result.total!==151||result.failures.length)process.exitCode=1;
 }

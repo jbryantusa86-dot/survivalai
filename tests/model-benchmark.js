@@ -91,6 +91,8 @@ async function modelAnswer(prompt){
      row.prompt=prompt;
      Object.assign(row,await modelAnswer(prompt));
     }else row.answer=await replies.last().textContent();
+    // Separately displayed references never count toward raw model screening.
+    row.displayedReference=await replies.last().evaluate(el=>{const note=el.parentElement.querySelector('.aria-displayed-reference');return note?{open:note.open,text:note.textContent}:null;});
     row.missing=c.must.filter(r=>!r.test(row.answer)).map(r=>r.source);
     row.linkOk=!c.link||(await replies.last().locator('a').evaluateAll(a=>a.map(x=>x.getAttribute('href')))).includes(c.link);
     row.screenPass=row.route===row.expectedRoute&&!row.missing.length&&row.linkOk;

@@ -306,7 +306,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     return /^(?:and\b|what about\b|how about\b|continue\b|can you expand\b|explain that\b|why\s*[?.!]*$|why\s+(?:(?:is|are|was|were|does|do|did|would|should|could|can)\s+(?:it|that|this|they|those|these)\b|(?:not|so)\s*[?.!]*$))/i.test(String(q).trim());
   }
   // Read actual bundled guide passages, not the search-index keyword strings.
-  function guideQuery(q){return String(q).replace(/\b(?:difference|differences|between|approximately|automatically|include|mean|means|why|its|their|them|they|that|this)\b/gi,' ');}
+  function guideQuery(q){return String(q).replace(/\b(?:difference|differences|between|approximately|automatically|include|mean|means|why|its|their|them|they|that|this|important|keep|before|prolonged)\b/gi,' ');}
   function guideCandidates(q,entries){
     const allowed=/^sections\/(?:navigation|navigation-no-gps|communications|prep-24h|prep-home|solar-power|food|field-water|agriculture|disasters|prep-stockpile|family-prepping)\.html$/;
     return entries.filter(e=>allowed.test(e.file)&&/^#[a-z0-9-]+$/i.test(e.anchor||''))
@@ -347,7 +347,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
   }
   async function findGuideEvidence(q){
     if(!await loadGuideSearch())return null;
-    const entries=guideCandidates(q,Array.from(new Map([...window.guideSearch(q),...window.guideSearch(guideQuery(q))].map(e=>[e.id,e])).values()));
+    const entries=guideCandidates(q,Array.from(new Map([...window.guideSearch(q,100),...window.guideSearch(guideQuery(q),100)].map(e=>[e.id,e])).values()));
     const results=await Promise.all(entries.map(async entry=>{
       try{
         const r=await fetch('/'+entry.file,{redirect:'error',signal:typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(4000):undefined});
@@ -355,14 +355,14 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
         const doc=new DOMParser().parseFromString(await r.text(),'text/html'),target=doc.getElementById(entry.anchor.slice(1));
         if(!target)return null;
         const nodes=[];
-        if(target.tagName==='SECTION')nodes.push(target);
+        if(target.matches('section,p,dd,li'))nodes.push(target);
         else if(/^H[2-4]$/.test(target.tagName)){
-          for(let el=target.nextElementSibling;el&&!/^H[1-2]$/.test(el.tagName);el=el.nextElementSibling)nodes.push(el);
+          for(let el=target.nextElementSibling;el&&!(/^H[1-6]$/.test(el.tagName)&&Number(el.tagName[1])<=Number(target.tagName[1]));el=el.nextElementSibling)nodes.push(el);
         }else return null;
         const blocks=[];
         for(const n of nodes){
-          if(n.matches('p,li,.diagram'))blocks.push(n.textContent);
-          else for(const b of n.querySelectorAll('p,li,.diagram'))if(!b.closest('nav,figure,.src-box'))blocks.push(b.textContent);
+          if(n.matches('p,li,dd,.diagram'))blocks.push(n.textContent);
+          else for(const b of n.querySelectorAll('p,li,dd,.diagram'))if(!b.closest('nav,figure,.src-box')&&!b.parentElement.closest('li,.diagram'))blocks.push(b.textContent);
         }
         const hit=guideSnippet(q,entry,blocks);
         return hit&&hit.score>0?{...hit,title:entry.title,urgent:!!entry.urgent,href:'/'+entry.file+entry.anchor}:null;
@@ -388,6 +388,9 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     const words={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,twenty:20,thirty:30,fifty:50};
     const m=[...q.matchAll(/(?:^|\s)(\d{1,5}(?:\.\d{1,3})?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|fifty)\s*(?:US\s+)?gallons?\s+of\s+(?:fresh\s+|plain\s+|drinking\s+)?water\b/gi)];
     if(m.length!==1||/\b(?:half|quarter|and a|more than|less than)\b|\d\s*\/\s*\d|\d,\d/i.test(q))return null;
+    // Do not mistake a partial match in a compound amount or range for a quantity.
+    const prefix=q.slice(0,m[0].index).trim();
+    if(/\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|minus|negative|point|and|or|to)\s*$/i.test(prefix)||/\d[\s.,-]*$/.test(prefix))return null;
     const n=Number(m[0][1])||words[m[0][1].toLowerCase()];
     if(!(n>0&&n<=10000))return null;
     const pounds=Math.round(n*8.34*100)/100;
@@ -400,6 +403,18 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     const terms=evidenceWords(q),title=new Set(evidenceWords(chunk.s));
     const body=new Set((String(chunk.t).toLowerCase().match(/[a-z][a-z0-9-]+/g)||[]).map(evidenceStem));
     return terms.some(w=>title.has(w))&&terms.filter(w=>body.has(w)).length>=Math.min(2,terms.length);
+  }
+  // A small model can omit a critical instruction. Keep its source distinct.
+  function addDisplayedGuide(content,guide,guidance){
+    const source=guidance||guide?.text;
+    if(!source)return;
+    const note=document.createElement('details');note.className='aria-displayed-reference';
+    note.open=!!(guidance||guide?.urgent);
+    note.style.cssText='margin:.35rem 0 .65rem;padding:.45rem;border:1px solid var(--border);border-radius:.35rem;font-size:.82rem;line-height:1.45';
+    const summary=document.createElement('summary');
+    summary.textContent=note.open?'Safety guidance — built-in reference (not AI-generated)':'Read matched guide excerpt (not AI-generated)';
+    const passage=document.createElement('p');passage.textContent=source;passage.style.whiteSpace='pre-wrap';passage.style.margin='.35rem 0 0';
+    note.append(summary,passage);content.before(note);
   }
   function showSelectedOriginal(hits){
     if(!hits.length)return;
@@ -515,6 +530,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
         const searchMs=Date.now()-requestStarted;
         if(!window.LastLightAI.start(system,question.slice(0,3000),answerLimit))throw Error(nativeStatus().error||'Model busy or unavailable');
         thinking.remove();const msg=appendMessage('aria','',true),content=msg.querySelector('.aria-message-content');content.style.whiteSpace='pre-wrap';
+        addDisplayedGuide(content,guide,waterGuideOnly?guidance:'');
         if(!guide&&!selected.length&&!outage&&!guidance){const notice=document.createElement('div');notice.textContent='General offline AI answer — no sufficiently relevant reference found.';notice.style.cssText='font-size:.75rem;opacity:.8;margin-bottom:.4rem';content.before(notice);}
         const began=Date.now();let lastChange=began,lastText='',lastRendered=null,firstText=0,loadSeconds=null,promptSeconds=null,completed=false,finalStatus=null;
         while(true){

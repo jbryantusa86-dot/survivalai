@@ -89,6 +89,7 @@
     { id:'shelter-tools', title:'Construction Tools', section:'shelter', sectionLabel:'Shelter', file:'sections/shelter.html', anchor:'#tools', content:'tools hand tools saw axe chisel mallet level square plane drawknife froe improvised tools', tags:['tools','hand tools','construction'] },
 
     /* COMMUNICATIONS */
+    { id:'comms-simplex-repeater', title:'Simplex and repeater communication', section:'communications', sectionLabel:'Communications', file:'sections/communications.html', anchor:'#simplex-repeater', content:'simplex direct radio to radio communication repeater relay retransmission range compatible frequencies channel access requirements', tags:['simplex','repeater','direct','relay'] },
     { id:'comms-radio-reference', title:'Radio reference desk — UV-5R, UV-9G, KG-935G', anchor:'#radio-reference', content:'Baofeng UV-5R UV-9G Wouxun KG-935G manuals CHIRP PocketCHIRP radio reference settings VFO memory CTCSS DCS squelch backups', tags:["radio manuals","UV-5R","GMRS"], section:'communications', sectionLabel:'Communications', file:'sections/communications.html' },
     { id:'comms-us-services', title:'US radio services and licensing', anchor:'#us-radio-services', content:'FCC GMRS FRS MURS CB amateur radio license certified equipment NOAA receive only Part 95 Part 97', tags:["radio law","GMRS","FRS","MURS"], section:'communications', sectionLabel:'Communications', file:'sections/communications.html' },
     { id:'comms-mesh-reference', title:'Meshtastic and MeshCore reference', anchor:'#mesh-reference', content:'Meshtastic MeshCore LoRa offline family messaging companion repeater room server US region firmware configuration backup', tags:["Meshtastic","MeshCore","LoRa"], section:'communications', sectionLabel:'Communications', file:'sections/communications.html' },
@@ -527,7 +528,7 @@
     { id:'navigation-no-gps-6', title:'Finding direction without a compass', section:'navigation-no-gps', sectionLabel:'Map & Compass', file:'sections/navigation-no-gps.html', anchor:'#finding-direction', content:'sun solar noon shadow stick Big Dipper Polaris approximate direction', tags:[] },
     { id:'navigation-no-gps-7', title:'Navigating at Night & in Fog', section:'navigation-no-gps', sectionLabel:'Map & Compass', file:'sections/navigation-no-gps.html', anchor:'#navigating-night', content:'plan daylight write route card legs bearings distances timings escape routes head torch low red keep night vision use compass luminous markings shorter careful pacing catching features behind every target white-out rope-length between people bearing leg', tags:[] },
     { id:'navigation-no-gps-8', title:'Navigation readiness checklists', section:'navigation-no-gps', sectionLabel:'Map & Compass', file:'sections/navigation-no-gps.html', anchor:'#tiers', content:'printed USGS maps compass offline GPS map case spare power practice', tags:[] },
-    { id:'navigation-no-gps-9', title:'Navigation during extended outages', section:'navigation-no-gps', sectionLabel:'Map & Compass', file:'sections/navigation-no-gps.html', anchor:'#collapse', content:'printed paper maps backup offline navigation device alternate routes flood hazards official road closures meeting points location landmarks', tags:[] },
+    { id:'navigation-no-gps-9', title:'Paper map backup and navigation during extended outages', section:'navigation-no-gps', sectionLabel:'Map & Compass', file:'sections/navigation-no-gps.html', anchor:'#collapse', content:'prepare printed paper maps mark backup offline navigation device alternate routes flood hazards official road closures meeting points location landmarks', tags:[] },
     { id:'signals-radio-0', title:'Signals & Radio — US', section:'signals-radio', sectionLabel:'Signals & Radio', file:'sections/signals-radio.html', anchor:'', content:'US off-grid communications FRS GMRS MURS CB amateur NOAA weather radio mesh Morse visual rescue', tags:[] },
     { id:'signals-radio-1', title:'Communications priorities', section:'signals-radio', sectionLabel:'Signals & Radio', file:'sections/signals-radio.html', anchor:'#priorities', content:'911 emergency satellite SOS registered PLB NOAA alerts family radio backup', tags:[] },
     { id:'signals-radio-2', title:'US radio rules at a glance', section:'signals-radio', sectionLabel:'Signals & Radio', file:'sections/signals-radio.html', anchor:'#law', content:'FCC Part 95 Part 97 FRS GMRS license certified MURS CB amateur LoRa Part 15 NOAA receive only', tags:[] },
@@ -786,7 +787,7 @@
     return extra;
   }
 
-  function search(query) {
+  function search(query,limit=10) {
     if (!query || query.trim().length < 2) return [];
     const tokens = tokenize(query).map(correct);
     if (tokens.length === 0) return [];
@@ -801,7 +802,7 @@
       })
       .filter(r => r.score > 0)
       .sort((a, b) => b.score - a.score)
-      .slice(0, 10)
+      .slice(0, Number.isInteger(limit)?Math.min(100,Math.max(1,limit)):10)
       .map(r => r.entry);
 
     return results;
