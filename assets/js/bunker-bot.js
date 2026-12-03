@@ -268,6 +268,17 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     const second=ranked.slice(1).find(x=>x.score>=first.score*0.65&&(x.type!==first.type||key(x)!==key(first)));
     return second?[first,second]:[first];
   }
+  // Safety-critical first aid: prefer reviewed built-in guidance over model synthesis.
+  function heatEmergencyAnswer(q){
+    if(!/\b(?:heat[\s-]*(?:stroke|exhaustion|illness)|heatstroke)\b/i.test(q))return null;
+    if(/\b(?:quote|verbatim|exact passage|page number|history of|epidemiology|research paper|statistics)\b/i.test(q))return null;
+    if(!/\b(?:what|how|difference|differences|compare|symptoms?|signs?|respond|response|treat\w*|first aid|help|emergency|cool\w*|recogniz\w*|care)\b/i.test(q))return null;
+    return 'Medical — Cold and heat emergencies (reviewed built-in US reference; not AI-generated)\n\n'+
+      'HEAT STROKE: Confusion, abnormal behavior, slurred speech, seizures or collapse after heat exposure are emergency warning signs. Skin may be wet or dry; sweating does not rule out heat stroke.\n'+
+      'Call 911 immediately and begin active cooling while waiting for help. Move to a cool place and remove excess clothing. Use supervised neck-down cool-to-cold water immersion if safe, or wet the skin with cool water and fan it. Protect the airway. Do not give drinks to anyone who is confused, unconscious or unable to swallow safely.\n\n'+
+      'HEAT EXHAUSTION: Heavy sweating, weakness, dizziness, headache, nausea and thirst are common. Stop exertion, move to a cool place, loosen clothing and cool the person. Offer small sips of cool water if fully alert and able to swallow. Seek medical help if symptoms worsen or do not improve. If confusion, seizure or collapse develops, treat as suspected heat stroke.\n\n'+
+      'Source: Last Light Medical, section 4; reviewed against CDC/NIOSH heat-related illness guidance. This is not a diagnosis or a quotation from a personal PDF.';
+  }
   function showSelectedOriginal(hits){
     if(!hits.length)return;
     const box=document.createElement('div');box.className='aria-citation-badge';box.style.cssText='padding:.4rem;color:var(--text-2);font-size:.8rem';
@@ -283,6 +294,14 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     const requestStarted=Date.now();
     const thinking=appendThinking();thinking.textContent='Searching offline references…';let response='';
     try{
+      const heat=heatEmergencyAnswer(text);
+      if(heat){
+        thinking.remove();
+        const result=appendMessage('aria','',true).querySelector('.aria-message-content');
+        result.style.whiteSpace='pre-wrap';result.textContent=heat;
+        const a=document.createElement('a');a.href='/sections/medical.html#temperature';a.textContent='Open Medical — Cold and heat emergencies';a.style.display='block';a.style.marginTop='.7rem';result.appendChild(a);
+        conversationHistory.push({role:'assistant',content:heat});return;
+      }
       const storage=waterStorageAnswer(text);
       if(storage){
         thinking.remove();
