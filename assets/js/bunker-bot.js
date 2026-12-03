@@ -236,6 +236,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
   // Compare all three reference collections on the same topical terms.
   const EVIDENCE_STOP=new Set('what how where why when which does do did is are was were a an the of to for in and or on with from by can could should would my me i it explain tell please use using about detail detailed according reference references library literature source sources document documents pdf book books manual quote passage relevant identify page number numbers calculate calculating total answer emergency preparedness recommend recommended recommendation need want show find exact give verbatim directly above previous choose work works'.split(' '));
   function evidenceStem(w){
+    if(/^(?:rotat(?:e|es|ed|ing|ion|ions))$/.test(w))return 'rotat';
     if(w.length>4&&w.endsWith('ies'))return w.slice(0,-3)+'y';
     if(w.length>3&&w.endsWith('s')&&!w.endsWith('ss'))w=w.slice(0,-1);
     if(w.length>5&&w.endsWith('ing'))return w.slice(0,-3);
@@ -307,7 +308,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
   // Read actual bundled guide passages, not the search-index keyword strings.
   function guideQuery(q){return String(q).replace(/\b(?:difference|differences|between|approximately|automatically|include|mean|means|why|its|their|them|they|that|this)\b/gi,' ');}
   function guideCandidates(q,entries){
-    const allowed=/^sections\/(?:navigation|navigation-no-gps|communications|prep-24h|prep-home|solar-power|food|field-water|agriculture|disasters)\.html$/;
+    const allowed=/^sections\/(?:navigation|navigation-no-gps|communications|prep-24h|prep-home|solar-power|food|field-water|agriculture|disasters|prep-stockpile|family-prepping)\.html$/;
     return entries.filter(e=>allowed.test(e.file)&&/^#[a-z0-9-]+$/i.test(e.anchor||''))
       .map(e=>({e,score:evidenceScore(guideQuery(q),e.title,e.content+' '+(e.tags||[]).join(' '))}))
       .filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.e);
@@ -346,7 +347,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
   }
   async function findGuideEvidence(q){
     if(!await loadGuideSearch())return null;
-    const entries=guideCandidates(q,window.guideSearch(q));
+    const entries=guideCandidates(q,Array.from(new Map([...window.guideSearch(q),...window.guideSearch(guideQuery(q))].map(e=>[e.id,e])).values()));
     const results=await Promise.all(entries.map(async entry=>{
       try{
         const r=await fetch('/'+entry.file,{redirect:'error',signal:typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(4000):undefined});
@@ -376,6 +377,30 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
   // General drinking-water safety uses the updated local guide rather than older
   // PDF excerpts which may discuss irrigation or industrial water instead.
   function curatedWaterOnly(useAI,potable,libraryRequest){return !!(useAI&&potable&&!libraryRequest);}
+  // Calculate plain-water weight without an instruction model. Reject ambiguous
+  // units, load limits, other liquids and questions about full container weight.
+  function waterWeightAnswer(q){
+    q=String(q).trim();
+    if(!/\b(?:weigh\w*|weight|heavy)\b/i.test(q)||!/\bwater\b/i.test(q)||
+      /\b(?:imperial|UK|British|saltwater|sea water|seawater|brine|fuel|oil|density|temperature|frozen|ice|boil\w*|pressure|payload|capacity|load limit|maximum|support|floor|structural|convert|kilograms?|kg|litres?|liters?|quote|verbatim|page number|my (?:reference )?library)\b/i.test(q)||
+      /\b(?:including|with|plus|and)\s+(?:the\s+)?(?:container|jug|tank|bottle)\b/i.test(q))return null;
+    if(/\b(?:container|jug|tank|bottle)\b/i.test(q)&&!/\b(?:excluding|without)\s+(?:the\s+)?(?:container|jug|tank|bottle)\b/i.test(q))return null;
+    const words={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,twenty:20,thirty:30,fifty:50};
+    const m=[...q.matchAll(/(?:^|\s)(\d{1,5}(?:\.\d{1,3})?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|fifty)\s*(?:US\s+)?gallons?\s+of\s+(?:fresh\s+|plain\s+|drinking\s+)?water\b/gi)];
+    if(m.length!==1||/\b(?:half|quarter|and a|more than|less than)\b|\d\s*\/\s*\d|\d,\d/i.test(q))return null;
+    const n=Number(m[0][1])||words[m[0][1].toLowerCase()];
+    if(!(n>0&&n<=10000))return null;
+    const pounds=Math.round(n*8.34*100)/100;
+    return 'Water weight — deterministic calculation, not AI-generated\n\n'+n.toLocaleString('en-US')+' US gallons × 8.34 lb per US gallon = '+pounds.toLocaleString('en-US',{maximumFractionDigits:2})+' lb (approximately), excluding the container. Actual weight varies slightly with temperature and dissolved material.';
+  }
+  // General AI answers must not present a generic book as a source just
+  // because incidental body words happen to overlap. Explicit book searches
+  // retain the original ranking and selection behavior.
+  function relevantGeneralBundled(q,chunk){
+    const terms=evidenceWords(q),title=new Set(evidenceWords(chunk.s));
+    const body=new Set((String(chunk.t).toLowerCase().match(/[a-z][a-z0-9-]+/g)||[]).map(evidenceStem));
+    return terms.some(w=>title.has(w))&&terms.filter(w=>body.has(w)).length>=Math.min(2,terms.length);
+  }
   function showSelectedOriginal(hits){
     if(!hits.length)return;
     const box=document.createElement('div');box.className='aria-citation-badge';box.style.cssText='padding:.4rem;color:var(--text-2);font-size:.8rem';
@@ -424,6 +449,14 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
         const a=document.createElement('a');a.href='/sections/medical.html#temperature';a.textContent='Open Medical — Cold and heat emergencies';a.style.display='block';a.style.marginTop='.7rem';result.appendChild(a);
         conversationHistory.push({role:'assistant',content:heat});return;
       }
+      const weight=waterWeightAnswer(text);
+      if(weight){
+        thinking.remove();
+        const result=appendMessage('aria','',true).querySelector('.aria-message-content');
+        result.style.whiteSpace='pre-wrap';result.textContent=weight;
+        const a=document.createElement('a');a.href='/sections/field-water.html#need';a.textContent='Open Field Water — Water requirements';a.style.display='block';a.style.marginTop='.7rem';result.appendChild(a);
+        conversationHistory.push({role:'assistant',content:weight});return;
+      }
       const storage=waterStorageAnswer(text);
       if(storage){
         thinking.remove();
@@ -443,7 +476,8 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       const original=indexed?Librarian.searchChunks(text,4):[];
       const referenceOnly=/\b(?:quote|verbatim|exact passage|page number)\b/i.test(text);
       const libraryRequest=referenceOnly||/\b(?:my (?:reference )?library|according to (?:my|the) (?:reference|library|document|manual)|(?:from|in) my (?:books|pdfs|references))\b/i.test(text);
-      const ranked=rankAndroidEvidence(text,pdfSearch.hits,personal.hits,original);
+      const bundled=useAI&&!libraryRequest?original.filter(c=>relevantGeneralBundled(text,c)):original;
+      const ranked=rankAndroidEvidence(text,pdfSearch.hits,personal.hits,bundled);
       const detailed=/\b(?:detail(?:ed|s)?|in depth|in-depth|comprehensive|elaborate|expand|explain fully)\b/i.test(text);
       const guide=useAI&&!outage&&!waterIntent&&!potable&&!libraryRequest?await findGuideEvidence(text):null;
       if(androidStopped)return;

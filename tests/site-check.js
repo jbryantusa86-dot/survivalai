@@ -728,6 +728,11 @@ async function browserChecks() {
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Urgent guide test answer.')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
   if(await pHome.evaluate(()=>!window.urgentGuidePrompt.split('Reference material:')[1]?.includes('Shelter immediately')||!window.urgentGuidePrompt.includes('basement')||!window.urgentGuidePrompt.includes('include what to do now')))fail('offline-bunker','Urgent guide lost its immediate protective action');
   if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/prep-24h.html#tornado"]').count()!==1)fail('offline-bunker','Tornado guide link missing');
+  await pHome.locator('#aria-input').fill('What is the weight of 2.5 US gallons of water?');
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('20.85 lb')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:10000});
+  if(await pHome.locator('#aria-messages a[href="/sections/field-water.html#need"]').count()!==1)fail('offline-bunker','Calculated water weight source link missing');
+
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
   await pHome.goto('http://last-light.reference.local/expansion.html');

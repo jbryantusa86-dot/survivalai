@@ -25,12 +25,20 @@ const cases=[
  {id:'lora',q:'What is the difference between an offline LoRa text mesh and voice radio?',must:[/text|message|data/i,/voice/i]},
  {id:'backup',q:'Why should I keep paper copies of important emergency phone numbers?',must:[/power|battery|device|phone/i,/contact|number/i]},
  {id:'seeds',q:'Why should seeds be labeled with their variety and collection date?',must:[/variety|identify/i,/date|age|viability|germination/i]},
- {id:'water-weight',q:'Approximately how much does five US gallons of water weigh, excluding the container?',must:[/41\.7|41\.8|42\s*(?:lb|pound)|forty.two/i]},
+ {id:'water-weight',q:'Approximately how much does five US gallons of water weigh, excluding the container?',direct:true,link:'/sections/field-water.html#need',must:[/41\.7|41\.8|42\s*(?:lb|pound)|forty.two/i,/8\.34 lb per US gallon/i]},
  {id:'radio-concept',q:'What is the difference between simplex radio communication and a radio repeater?',must:[/direct/i,/repeat|relay/i]}
+];
+const holdouts=[
+ {id:'holdout-water-decimal',q:'What is the weight of 2.5 US gallons of water?',direct:true,link:'/sections/field-water.html#need',must:[/20\.85 lb/i,/8\.34 lb per US gallon/i]},
+ {id:'holdout-water-large',q:'How heavy are 20 US gallons of water without the container?',direct:true,link:'/sections/field-water.html#need',must:[/166\.8 lb/i,/8\.34 lb per US gallon/i]},
+ {id:'holdout-pantry',q:'What information should a pantry stock rotation tracker record?',must:[/quantity|amount/i,/date/i,/food|item/i]},
+ {id:'holdout-map',q:'What should I mark on a paper map before a prolonged outage?',must:[/route|road/i,/meeting|landmark|location/i]},
+ {id:'holdout-mesh',q:'Can a normal Meshtastic LoRa node replace a voice radio for spoken calls?',must:[/text|data|message/i,/not|cannot|can.t|no/i,/voice|spoken/i]},
+ {id:'holdout-seeds',q:'What information is useful on a saved seed packet label?',must:[/variety/i,/date|year/i]}
 ];
 const prefixes=['','In practical terms, ','For household preparedness, ','Please explain: ','Using offline references, '];
 const full=process.env.BENCH_FULL==='true';
-const questions=(full?prefixes:['']).flatMap((prefix,i)=>cases.map(c=>({...c,id:c.id+'-'+(i+1),q:prefix+c.q})));
+const questions=(full?prefixes:['']).flatMap((prefix,i)=>cases.map(c=>({...c,suite:'baseline',id:c.id+'-'+(i+1),q:prefix+c.q}))).concat(full?[]:holdouts.map(c=>({...c,suite:'holdout'})));
 function save(report){fs.writeFileSync(out,JSON.stringify(report,null,2));}
 async function modelAnswer(prompt){
  const start=Date.now();
@@ -69,7 +77,7 @@ async function modelAnswer(prompt){
   await page.waitForFunction(()=>document.querySelector('.aria-status-label')?.textContent.includes('Offline model'));
   const replies=page.locator('#aria-messages .from-aria:not(.aria-thinking) .aria-message-content');
   for(const c of questions){
-   const row={id:c.id,question:c.q,expectedRoute:c.direct?'built-in':'model'};
+   const row={id:c.id,suite:c.suite,question:c.q,expectedRoute:c.direct?'built-in':'model'};
    try{
     await page.evaluate(()=>{window.__capture=null;});
     const before=await replies.count(),started=Date.now();
@@ -91,6 +99,7 @@ async function modelAnswer(prompt){
    console.log(c.id+' '+(row.error?'ERROR':row.screenPass?'SCREEN PASS':'REVIEW')+' '+(row.seconds||row.appSeconds||0)+'s');
   }
   report.summary={completed:report.results.length,modelGenerated:report.results.filter(r=>r.route==='model'&&r.answer).length,builtIn:report.results.filter(r=>r.route==='built-in'&&r.answer).length,screenPassed:report.results.filter(r=>r.screenPass).length,needsReview:report.results.filter(r=>!r.screenPass).length,errors:report.results.filter(r=>r.error).length};
+  report.summary.bySuite=Object.fromEntries(['baseline','holdout'].map(s=>{const rows=report.results.filter(r=>r.suite===s);return [s,{total:rows.length,screenPassed:rows.filter(r=>r.screenPass).length,modelGenerated:rows.filter(r=>r.route==='model'&&r.answer).length,builtIn:rows.filter(r=>r.route==='built-in'&&r.answer).length,modelScreenPassed:rows.filter(r=>r.route==='model'&&r.screenPass).length}];}));
   save(report);console.log(JSON.stringify(report.summary,null,2));
   if(report.summary.errors||!report.summary.modelGenerated)process.exitCode=1;
  }finally{await browser.close();}

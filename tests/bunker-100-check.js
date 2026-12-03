@@ -75,6 +75,12 @@ function run(h) {
  add('urgent evidence preservation','Retain opening protective action',()=>h.guideSnippet(urgentQ,urgentEntry,urgentBlocks)?.text.startsWith('Shelter immediately'));
  add('urgent evidence preservation','Keep urgent excerpt bounded',()=>h.guideSnippet(urgentQ,urgentEntry,urgentBlocks)?.text.length<=520);
  add('urgent evidence preservation','No relevance bypass',()=>h.guideSnippet('What is a violin concerto?',urgentEntry,urgentBlocks)===null);
+ const weightCases=[['How much does 2.5 US gallons of water weigh?', '20.85 lb'],['Weight of twelve gallons of water', '100.08 lb'],['How heavy are 20 US gallons of water without the container?', '166.8 lb'],['How much does five US gallons of water weigh, excluding the container?', '41.7 lb']];
+ for(const [q,w] of weightCases)add('deterministic water weight',q,()=>h.waterWeightAnswer(q)?.includes(w));
+ for(const q of ['How much does five imperial gallons of water weigh?','Weight of five gallons of seawater','Weight of five gallons of water including the container','Can my floor support 50 gallons of water weight?','How much water should I store for five people?','What does my reference library say five gallons of water weigh?','Weight of half a gallon of water','Weight of 1/2 gallon of water','Weight of 1,000 gallons of water','How much does 2 gallons of water weigh in kilograms?'])add('water weight route isolation',q,()=>h.waterWeightAnswer(q)===null);
+ add('bundled source specificity','Reject blood-collection labels as seed evidence',()=>!h.relevantGeneralBundled('Why should seeds be labeled with variety and collection date?',{s:'Emergency War Surgery',t:'Label with variety and collection date'}));
+ add('bundled source specificity','Reject reverse print copies as emergency phone evidence',()=>!h.relevantGeneralBundled('Why keep paper copies of emergency phone numbers?',{s:"Henley's Formulas, Recipes & Processes",t:'Paper copies of phone numbers'}));
+ add('bundled source specificity','Accept relevant manual and passage',()=>h.relevantGeneralBundled('How do I use a compass bearing?',{s:'Compass navigation manual',t:'Use a compass to follow a bearing.'}));
  const summary={},failures=[];
  for(const c of checks){const group=summary[c.category]||={passed:0,total:0};group.total++;let ok=false;try{ok=!!c.fn();}catch(e){}if(ok)group.passed++;else failures.push({category:c.category,q:c.q});}
  return {total:checks.length,passed:checks.length-failures.length,summary,failures};
@@ -86,7 +92,7 @@ if(typeof require!=='undefined'&&require.main===module){
  const bot=fs.readFileSync(path.join(__dirname,'../assets/js/bunker-bot.js'),'utf8');
  const start=bot.indexOf('  function waterStorageAnswer(q)'),end=bot.indexOf('  function showSelectedOriginal(hits)');
  if(start<0||end<=start)throw Error('Evidence helpers unavailable');
- const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence,isAndroidFollowUp,guideCandidates,guideSnippet,curatedWaterOnly})');
+ const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence,isAndroidFollowUp,guideCandidates,guideSnippet,curatedWaterOnly,waterWeightAnswer,relevantGeneralBundled})');
  const result=run(h);console.log(JSON.stringify(result,null,2));
- if(result.total!==125||result.failures.length)process.exitCode=1;
+ if(result.total!==142||result.failures.length)process.exitCode=1;
 }
