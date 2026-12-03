@@ -396,7 +396,7 @@
     const tpl = document.getElementById('lk-cards'); if (!tpl) return;
     const all = [...tpl.content.querySelectorAll('svg')].map(svg => ({ svg, group: svg.dataset.group, name: svg.dataset.name, verdict: svg.dataset.verdict, safe: svg.dataset.safe === '1' }));
     box.innerHTML =
-      '<p class="calc-title">Plant or lookalike?</p><p class="calc-sub">Look at the plant, decide which one it is, then turn the card. Original UK educational illustrations only. No quiz result establishes safe consumption; seek qualified local identification.</p>' +
+      '<p class="calc-title">Plant or lookalike?</p><p class="calc-sub">Look at the plant, decide which one it is, then turn the card. Educational illustrations only. No quiz result establishes safe consumption; seek qualified local identification.</p>' +
       '<div class="lk-play"><div class="lk-stage"><div class="lk-card"><div class="lk-face lk-front"></div><div class="lk-face lk-back"></div></div></div>' +
       '<div class="lk-side"><p class="lk-q">Which is it?</p><div class="lk-choices"></div><div class="lk-res" aria-live="polite"></div>' +
       '<div class="calc-btns"><button type="button" class="dg-ctl-btn lk-next" hidden>Next card →</button></div>' +
@@ -823,7 +823,7 @@
                    summer: '<g class="sw-ic"><circle r="8"/><g class="sw-spin">' + [0, 45, 90, 135, 180, 225, 270, 315].map(a => '<path transform="rotate(' + a + ')" d="M0 -12 V-18"/>').join('') + '</g></g>',
                    autumn: '<g class="sw-ic sw-fall"><path d="M0 -16 C9 -10 12 0 0 14 C-12 0 -9 -10 0 -16Z M0 -12 V18"/></g>' };
     box.innerHTML =
-      '<p class="calc-title">The year at a glance</p><p class="calc-sub">Turn the dial: what to forage, sow, store and get ready for each month, from this guide’s calendars (UK timings).</p>' +
+      '<p class="calc-title">The year at a glance</p><p class="calc-sub">Historical temperate-climate calendar; timing varies by local climate. Not a food identification guide.</p>' +
       '<div class="sw-wrap"><svg class="sw-dial" viewBox="0 0 320 320" role="slider" tabindex="0" aria-label="Month" aria-valuemin="1" aria-valuemax="12"></svg>' +
       '<div class="sw-cards"><div class="sw-head"><button type="button" class="dg-ctl-btn" data-a="prev" aria-label="Previous month">◀</button><b class="sw-month"></b><button type="button" class="dg-ctl-btn" data-a="next" aria-label="Next month">▶</button><button type="button" class="dg-ctl-btn" data-a="now">This month</button></div>' +
       '<div class="sw-card sw-forage"><p class="sw-t">Forage</p><p class="sw-x" data-o="f"></p><p class="sw-chips" data-o="fp"></p></div>' +
@@ -1290,7 +1290,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
   const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const tierOf = d => d <= 3 ? 'Tier 1: the 72 hours the UK government asks for' : d <= 14 ? 'Tier 2: two weeks' : d <= 90 ? 'Tier 3: three months' : 'Tier 4: a year';
+  const tierOf = d => d <= 3 ? 'Tier 1: three days of emergency supplies' : d <= 14 ? 'Tier 2: two weeks' : d <= 90 ? 'Tier 3: three months' : 'Tier 4: a year';
 
   /* ── Stockpile planner. Water 3 L drinking per person per day (UK government advice),
      plus 2 L for cooking and washing; dog 1 L, cat 0.25 L. Food 2,200 kcal per adult,
@@ -1332,7 +1332,7 @@
         field(u + 'b', 'Leisure battery', '<input id="' + u + 'b" type="number" min="10" step="10" value="100" inputmode="numeric"><span class="calc-u">Ah</span>') +
         field(u + 't', 'Battery type', select(u + 't', [['0.5', 'Lead-acid or AGM (use 50%)'], ['0.9', 'Lithium LiFePO4 (use 90%)']], '0.5')) +
         field(u + 's', 'Solar', '<input id="' + u + 's" type="number" min="0" step="10" value="100" inputmode="numeric"><span class="calc-u">W</span>') +
-        field(u + 'm', 'Season (UK)', select(u + 'm', [['4.5', 'Summer'], ['2.5', 'Spring / autumn'], ['0.7', 'Winter']], '2.5')) +
+        field(u + 'm', 'Peak sun hours per day', select(u + 'm', [['0.7', '0.7 — very low'], ['2.5', '2.5 — low'], ['4.5', '4.5 — moderate'], ['6', '6 — high']], '2.5')) +
         field(u + 'r', 'Driving per day', '<input id="' + u + 'r" type="number" min="0" step="0.5" value="0" inputmode="decimal"><span class="calc-u">hours</span>') +
         field(u + 'x', 'Battery-to-battery charger', '<input id="' + u + 'x" type="number" min="0" step="5" value="20" inputmode="numeric"><span class="calc-u">A</span>', '0 if you have none') +
         field(u + 'f', 'Fresh water tank', '<input id="' + u + 'f" type="number" min="0" step="5" value="70" inputmode="numeric"><span class="calc-u">L</span>') +
@@ -1356,7 +1356,7 @@
       const dW = num(I('f')) / (p * w), dG = num(I('g')) / (p * w * 0.8);
       const days = x => isFinite(x) ? fmt(x, 1) + (fmt(x, 1) === '1' ? ' day' : ' days') : 'keeps up';
       const list = [['Battery', dBat], ['Fresh water', dW], ['Grey tank', dG]].sort((a, b) => a[1] - b[1]);
-      $(box, '[data-o=first]').textContent = isFinite(list[0][1]) ? list[0][0] + ' · ' + days(list[0][1]) : 'Nothing: you’re self-sufficient';
+      $(box, '[data-o=first]').textContent = isFinite(list[0][1]) ? list[0][0] + ' · ' + days(list[0][1]) : 'No modeled limit; verify other supplies';
       $(box, '[data-o=nosun]').textContent = days(dNo); $(box, '[data-o=bat]').textContent = days(dBat);
       $(box, '[data-o=h2o]').textContent = days(dW); $(box, '[data-o=grey]').textContent = days(dG);
       $(box, '[data-o=use]').textContent = fmt(use, 0) + ' Ah / ' + fmt(make, 0) + ' Ah';
@@ -1365,7 +1365,7 @@
         '<div class="vp-bar vp-' + c + '"><span>' + t + '</span><i style="--f:' + (isFinite(v) ? Math.min(1, v / max) : 1).toFixed(3) + '"></i></div>').join('');
       const warn = [];
       if (dNo < 2) warn.push('Under 2 days with no sun or driving: Victron and most installers size for 2–3. Add battery or cut loads.');
-      if (I('t').value === '0.5' && parseFloat(I('m').value) < 1) warn.push('Lead-acid batteries lose about a third of their capacity in the cold, and solar barely helps in a UK winter.');
+      if (I('t').value === '0.5' && parseFloat(I('m').value) < 1) warn.push('Cold can reduce battery capacity; low solar input may not cover demand.');
       $(box, '.vp-warn').textContent = warn.join(' ');
     }
     box.addEventListener('input', calc); box.addEventListener('change', calc); calc();
@@ -1375,34 +1375,12 @@
      over the floor and 2.0 kN (~200 kg) on one small spot (Eurocode 1, UK annex, category A).
      1 L of water = 1 kg ≈ 0.0098 kN. ───────────────────────────────────────────── */
   function floorload(box) {
-    const u = 'fl' + (++uid);
-    const C = { jc: ['25 L jerrycan', 25, 1.3, 0.065], bt: ['6 × 2 L bottle pack', 12, 0.3, 0.06], wb: ['20 L water box', 20, 1, 0.08], bar: ['200 L barrel', 200, 9, 0.264], ibc: ['1,000 L IBC tote', 1000, 60, 1.2] };
-    box.innerHTML =
-      '<p class="calc-title">Floor-load checker</p><p class="calc-sub">Is it safe to store this much water here? Compares the weight with what UK floors are designed to carry.</p>' +
-      '<div class="calc-in">' +
-        field(u + 'c', 'Container', select(u + 'c', Object.entries(C).map(([k, v]) => [k, v[0]]), 'jc')) +
-        field(u + 'n', 'How many, side by side', '<input id="' + u + 'n" type="number" min="1" step="1" value="8" inputmode="numeric">') +
-        field(u + 'w', 'Where', select(u + 'w', [['g', 'Ground floor on concrete'], ['t', 'Upstairs: timber joists'], ['f', 'Flat: concrete floor slab']], 't')) + '</div>' +
-      '<div class="fl-meter" aria-hidden="true"><i></i><b></b><span>design load</span></div>' +
-      '<div class="calc-outs">' + out('kg', 'Total weight', 'calc-big') + out('kn', 'Load on that patch', 'calc-big') + out('pct', 'Of the design load') + out('one', 'Each container') + '</div>' +
-      '<p class="calc-note fl-say" aria-live="polite"></p>';
-    const I = k => $(box, '#' + u + k);
-    function calc() {
-      const [, L, tare, A] = C[I('c').value], n = Math.max(1, num(I('n'))), where = I('w').value;
-      const kg = n * (L + tare), kn = kg * 0.00981 / (n * A), pct = kn / 1.5, one = (L + tare) * 0.00981;
-      $(box, '[data-o=kg]').textContent = fmt(kg, 0) + ' kg';
-      $(box, '[data-o=kn]').textContent = fmt(kn, 1) + ' kN/m²';
-      $(box, '[data-o=pct]').textContent = where === 'g' ? 'n/a on the ground' : fmt(pct * 100, 0) + '%';
-      $(box, '[data-o=one]').textContent = fmt(L + tare, 0) + ' kg' + (one > 2 ? ' · over the 200 kg point load' : '');
-      $(box, '.fl-meter i').style.setProperty('--f', Math.min(1, pct / 3).toFixed(3));
-      $(box, '.fl-meter').classList.toggle('over', where !== 'g' && pct > 1);
-      $(box, '.fl-say').textContent = where === 'g'
-        ? 'A ground-bearing concrete floor takes this easily. This is the best place for heavy water storage.'
-        : pct <= 1 && one <= 2 ? 'Within the design load. Keep it against a wall, where joists or the slab are best supported, and away from the middle of a room.'
-        : 'Over what the floor is designed for. Floors have safety margins, but they also carry furniture and people: don’t count on it. Spread the containers out across rooms, keep them by load-bearing walls, use smaller containers, or move them downstairs.'
-          + (where === 't' ? ' Timber floors also sag and creak first; cracks in the ceiling below are a warning.' : '');
-    }
-    box.addEventListener('input', calc); box.addEventListener('change', calc); calc();
+    const u='fl'+(++uid);
+    const input=(k,label,v,step,unit)=>field(u+k,label,'<input id="'+u+k+'" type="number" min="0" step="'+step+'" value="'+v+'" inputmode="decimal"><span class="calc-u">'+unit+'</span>');
+    box.innerHTML='<p class="calc-title">Water storage weight estimator</p><p class="calc-sub">Estimate weight and footprint pressure; this is not structural approval.</p><div class="calc-in">'+input('g','Water per container',5,0.5,'US gal')+input('t','Empty container weight',2,0.5,'lb')+input('n','Number of containers',8,1,'')+input('a','Total actual footprint',4,0.1,'sq ft')+'</div><div class="calc-outs">'+out('kg','Total weight','calc-big')+out('kn','Average footprint load')+out('one','Each container')+'</div><p class="calc-note">Do not compare this local load directly with a building code uniform floor load. Verify the floor, slab, supports and concentrated loads with a qualified structural professional before placing heavy storage.</p>';
+    const N=k=>Math.max(0,num($(box,'#'+u+k)));
+    function calc(){const one=N('g')*8.34+N('t'),total=one*Math.floor(N('n')),area=N('a');$(box,'[data-o=kg]').textContent=fmt(total,1)+' lb';$(box,'[data-o=one]').textContent=fmt(one,1)+' lb';$(box,'[data-o=kn]').textContent=area>0?fmt(total/area,1)+' lb/sq ft':'Enter footprint';}
+    box.addEventListener('input',calc);calc();
   }
 
   /* ── Shelter air. Fresh air per person from Kearny, Nuclear War Survival Skills:
@@ -1557,8 +1535,8 @@
   function ladder(box) {
     const K = 'prep-ladder', done = store.get(K, {});
     const T = [
-      ['72 hours', 'What the UK government asks every home to have', ['9 L of water per person (3 L a day)', 'Three days of food you normally eat, and a tin opener', 'Torch and spare batteries', 'Wind-up or battery radio', 'Power bank, charged', 'First aid kit and a week of your medicines', 'Cash in small notes', 'Copies of documents, spare keys', 'A grab bag by the door', 'Signed up to the Priority Services Register, if eligible']],
-      ['Two weeks', 'A long power cut, a snowed-in fortnight, a water outage', ['14 days of water, or a way to treat collected water', 'Two weeks of food that needs little cooking', 'A camping stove and fuel, used outdoors', 'A bucket toilet: bags and absorbent', 'A way to keep one room warm without mains power', 'Know where the stopcock, gas valve and fuse box are', 'A written household plan and meeting points', 'Get-home bag at work or in the car']],
+      ['72 hours', 'Start with three days of emergency supplies', ['At least 3 US gallons of water per person (1 gallon a day)', 'Three days of food you normally eat, and a can opener', 'Flashlight and spare batteries', 'Wind-up or battery radio', 'Power bank, charged', 'First aid kit and a week of your medicines', 'Cash in small notes', 'Copies of documents, spare keys', 'A grab bag by the door', 'Arrange backup support for medical or accessibility needs']],
+      ['Two weeks', 'An extended power outage, winter storm or water outage', ['14 days of water, or a way to treat collected water', 'Two weeks of food that needs little cooking', 'A camping stove and fuel, used outdoors', 'A bucket toilet: bags and absorbent', 'A way to keep one room warm without mains power', 'Know where the water shutoff, gas valve and breaker panel are', 'A written household plan and meeting points', 'Get-home bag at work or in the car']],
       ['Three months', 'Job loss, shortages, a long crisis', ['Three months of rotated food', 'Rainwater collection and a good filter', 'Repeat prescriptions kept a little ahead', 'Solar or other backup power for lights, phones, radio', 'Seeds and somewhere to grow some food', 'Hygiene stock: soap, bleach, sanitary products, nappies', 'An agreement with neighbours: who has what skills', 'Practised a weekend with the power off']],
       ['A year', 'The long road: rebuilding normal life', ['A year of staples (grains, beans, oil, salt, sugar)', 'Reliable water: well, spring or large storage', 'Growing a real share of your own food', 'Heating fuel for a winter', 'Hand tools and the skills to use them', 'Medical training beyond first aid', 'A group: family, neighbours, a mutual-aid plan', 'This whole guide downloaded, printed in parts']]
     ];
@@ -1603,10 +1581,10 @@
   function situation(box) {
     const K = 'prep-situation';
     const S = {
-      house: ['A house', 'prep-home.html', ['Find the stopcock, gas valve and fuse box today', 'Store water on the ground floor: 25 L cans under the stairs', 'Choose one room to keep warm in a winter power cut', 'Plan a bucket toilet for when the mains stop', 'Look at a refuge room before you think about a bunker']],
-      flat: ['A flat or city', 'prep-urban.html', ['Check your floor load before storing lots of water', 'Know both stair routes: lifts stop in a power cut', 'Keep a get-home bag at work', 'Agree a meeting point outside the city centre', 'Plan to stay put unless the building itself is unsafe']],
-      van: ['A campervan or caravan', 'prep-van.html', ['Fit a carbon monoxide alarm and keep gas vents clear', 'Work out how many days your battery and water last', 'Keep the van half-packed and the fuel tank at least half full', 'Learn quiet, legal places to stop', 'Carry a 72-hour bag you can walk with if the van stops']],
-      rural: ['Rural or a smallholding', 'prep-rural.html', ['Know your water: mains, spring, well or tank', 'Store fuel legally: up to 30 L of petrol without notifying', 'Season a winter of firewood ahead', 'Save seed and keep a few hardy animals', 'Get to know neighbours: you’re the help that arrives first']]
+      house: ['A house', 'prep-home.html', ['Locate the water shutoff, gas valve and breaker panel', 'Store water in food-grade containers on a verified suitable surface', 'Choose one room to keep warm in a winter power cut', 'Plan a bucket toilet for when the mains stop', 'Look at a refuge room before you think about a bunker']],
+      flat: ['An apartment or city home', 'prep-urban.html', ['Check your floor load before storing lots of water', 'Know both stair routes: lifts stop in a power cut', 'Keep a get-home bag at work', 'Agree a meeting point outside the city centre', 'Plan to stay put unless the building itself is unsafe']],
+      van: ['A camper van or RV', 'prep-van.html', ['Fit a carbon monoxide alarm and keep gas vents clear', 'Work out how many days your battery and water last', 'Keep the van half-packed and the fuel tank at least half full', 'Learn quiet, legal places to stop', 'Carry a 72-hour bag you can walk with if the van stops']],
+      rural: ['Rural home or homestead', 'prep-rural.html', ['Know your water: mains, spring, well or tank', 'Store fuel in approved containers; check local fire codes', 'Season a winter of firewood ahead', 'Save seed and keep a few hardy animals', 'Get to know neighbours: you’re the help that arrives first']]
     };
     let cur = store.get(K, 'house'); if (!S[cur]) cur = 'house';
     box.innerHTML = '<p class="calc-title">Where do you live?</p><p class="calc-sub">Pick one. The first five things to do change with your home.</p>' +
@@ -1731,21 +1709,21 @@
   }
 
   /* ── Van range: how far on what's in the tank and the cans, minus what the diesel
-     heater burns at night (~0.15 L/h). UK mpg: litres/100 km = 282.5 ÷ mpg. ────────── */
+     heater burns at night (~0.15 L/h). US mpg: liters/100 km = 235.214583 ÷ mpg. ────────── */
   function vanrange(box) {
     const u = 'vr' + (++uid);
     box.innerHTML = '<p class="calc-title">Range calculator</p><p class="calc-sub">How far you can get on the fuel you have, if the pumps are dry.</p>' +
       '<div class="calc-in">' +
         field(u + 't', 'Fuel in the tank', '<input id="' + u + 't" type="number" min="0" step="1" value="45" inputmode="numeric"><span class="calc-u">L</span>') +
         field(u + 'j', 'Fuel in cans', '<input id="' + u + 'j" type="number" min="0" step="5" value="20" inputmode="numeric"><span class="calc-u">L</span>') +
-        field(u + 'e', 'Economy', '<input id="' + u + 'e" type="number" min="5" step="1" value="28" inputmode="numeric">' + select(u + 'u', [['mpg', 'mpg (UK)'], ['l', 'L/100 km']], 'mpg')) +
+        field(u + 'e', 'Economy', '<input id="' + u + 'e" type="number" min="5" step="1" value="28" inputmode="numeric">' + select(u + 'u', [['mpg', 'mpg (US)'], ['l', 'L/100 km']], 'mpg')) +
         field(u + 'n', 'Nights using the diesel heater', '<input id="' + u + 'n" type="number" min="0" step="1" value="2" inputmode="numeric">') +
         field(u + 'h', 'Heater hours a night', '<input id="' + u + 'h" type="number" min="0" step="1" value="8" inputmode="numeric">') + '</div>' +
       '<div class="calc-outs">' + out('km', 'Range', 'calc-big') + out('mi', 'In miles') + out('heat', 'Heater uses') + out('per', 'Every 100 km uses') + '</div>' +
       '<p class="calc-note">Fully loaded, into a headwind or on hills, expect 10–20% less. Keep the tank at least half full: in a crisis, stations without power can’t pump.</p>';
     const I = k => $(box, '#' + u + k);
     function calc() {
-      const e = num(I('e')), lp = I('u').value === 'mpg' ? 282.5 / Math.max(1, e) : e;
+      const e = num(I('e')), lp = I('u').value === 'mpg' ? 235.214583 / Math.max(1, e) : e;
       const heat = num(I('n')) * num(I('h')) * 0.15, fuel = Math.max(0, num(I('t')) + num(I('j')) - heat), km = fuel / lp * 100;
       $(box, '[data-o=km]').textContent = fmt(km, 0) + ' km'; $(box, '[data-o=mi]').textContent = fmt(km / 1.609, 0) + ' miles';
       $(box, '[data-o=heat]').textContent = fmt(heat, 1) + ' L'; $(box, '[data-o=per]').textContent = fmt(lp, 1) + ' L';
