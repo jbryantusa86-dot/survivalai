@@ -31,13 +31,15 @@ public final class LocalBunker {
     private final ExecutorService serial=Executors.newSingleThreadExecutor();
     private final ByteArrayOutputStream output=new ByteArrayOutputStream();
     private long handle;
-    private String loaded="",phase="idle",error="";
+    private volatile String loaded="";
+    private String phase="idle",error="";
     private boolean closed=false,stopped=false,lengthLimited=false;
     private synchronized void reachedLengthLimit(){if(!closed&&!stopped)lengthLimited=true;}
     private int promptDone=0,promptTotal=0;
-    private long started=0;
+    private long started=0,processingStarted=0,generationStarted=0,finished=0;
+    private boolean warmStart=false;
     private synchronized void promptProgress(int done,int total){if(!closed&&!stopped){phase="processing";promptDone=done;promptTotal=total;}}
-    private synchronized void decoding(){if(!closed&&!stopped)phase="generating";}
+    private synchronized void decoding(){if(!closed&&!stopped){generationStarted=android.os.SystemClock.elapsedRealtime();phase="generating";}}
     LocalBunker(Context c){context=c.getApplicationContext();prefs=context.getSharedPreferences("bunker-model-v1",Context.MODE_PRIVATE);}
     synchronized boolean busy(){return phase.equals("loading")||phase.equals("processing")||phase.equals("generating");}
     synchronized void select(Uri u)throws IOException{
@@ -54,7 +56,7 @@ public final class LocalBunker {
         phase="idle";error="";output.reset();
     }
     @JavascriptInterface public synchronized String status(){
-        try{return new JSONObject().put("available",AVAILABLE).put("model",prefs.getString("name","")).put("state",phase).put("lengthLimited",lengthLimited).put("promptDone",promptDone).put("promptTotal",promptTotal).put("elapsed",started==0?0:(android.os.SystemClock.elapsedRealtime()-started)/1000).put("error",error).put("text",new String(output.toByteArray(),StandardCharsets.UTF_8)).toString();}
+        try{long now=finished>0?finished:android.os.SystemClock.elapsedRealtime();return new JSONObject().put("warmStart",warmStart).put("loadMs",processingStarted>0?processingStarted-started:-1).put("promptMs",generationStarted>0?generationStarted-processingStarted:-1).put("generationMs",generationStarted>0?Math.max(0,now-generationStarted):-1).put("available",AVAILABLE).put("model",prefs.getString("name","")).put("state",phase).put("lengthLimited",lengthLimited).put("promptDone",promptDone).put("promptTotal",promptTotal).put("elapsed",started==0?0:(android.os.SystemClock.elapsedRealtime()-started)/1000).put("error",error).put("text",new String(output.toByteArray(),StandardCharsets.UTF_8)).toString();}
         catch(Exception e){return "{}";}
     }
     @JavascriptInterface public synchronized boolean start(String system,String question,int maxTokens){
@@ -64,7 +66,7 @@ public final class LocalBunker {
         if(uri.isEmpty())return false;
         try{if(handle==0)handle=createEngine();if(handle==0)throw new IOException("Cannot initialize model runtime");prepare(handle);}
         catch(Exception e){phase="error";error="Cannot initialize model runtime";return false;}
-        final long h=handle;stopped=false;lengthLimited=false;output.reset();error="";phase="loading";promptDone=promptTotal=0;started=android.os.SystemClock.elapsedRealtime();
+        final long h=handle;stopped=false;lengthLimited=false;output.reset();error="";phase="loading";promptDone=promptTotal=0;started=android.os.SystemClock.elapsedRealtime();processingStarted=generationStarted=finished=0;warmStart=uri.equals(loaded);
         serial.execute(()->{
             try{
                 if(!uri.equals(loaded)){
@@ -78,10 +80,10 @@ public final class LocalBunker {
                         loaded=uri;
                     }
                 }
-                synchronized(this){if(stopped||closed){phase="stopped";return;}phase="processing";}
+                synchronized(this){if(stopped||closed){phase="stopped";finished=android.os.SystemClock.elapsedRealtime();return;}processingStarted=android.os.SystemClock.elapsedRealtime();phase="processing";}
                 answer(h,system.getBytes(StandardCharsets.UTF_8),question.getBytes(StandardCharsets.UTF_8),limit);
-                synchronized(this){phase=stopped?"stopped":"ready";}
-            }catch(Exception e){synchronized(this){phase=stopped?"stopped":"error";error=stopped?"":String.valueOf(e.getMessage());}}
+                synchronized(this){finished=android.os.SystemClock.elapsedRealtime();phase=stopped?"stopped":"ready";}
+            }catch(Exception e){synchronized(this){finished=android.os.SystemClock.elapsedRealtime();phase=stopped?"stopped":"error";error=stopped?"":String.valueOf(e.getMessage());}}
         });
         return true;
     }
