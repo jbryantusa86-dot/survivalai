@@ -692,7 +692,7 @@ async function browserChecks() {
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Answer reached its length limit'),{},{timeout:60000});
   if(await pHome.evaluate(()=>window.detailLimit!==384))fail('offline-bunker','detailed answer budget missing');
   await pHome.evaluate(()=>{
-    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.kiwixStarted?'ready':'idle',text:window.kiwixStarted?'Test Kiwix answer.':'',warmStart:true,loadMs:50,promptMs:1200,generationMs:3400}),start:(sys,q,limit)=>{window.kiwixStarted=true;window.kiwixPrompt=sys;return true;},cancel:()=>{}};
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.kiwixStarted?'ready':'idle',text:window.kiwixStarted?'Test Kiwix answer.':'',warmStart:true,loadMs:50,promptMs:1200,generationMs:3400,promptCached:128,promptTotal:512}),start:(sys,q,limit)=>{window.kiwixStarted=true;window.kiwixPrompt=sys;return true;},cancel:()=>{}};
   });
   await pHome.locator('#aria-input').fill('What are the differences between heat exhaustion and heat stroke, and how should I respond to each? Use my offline reference library.');
   await pHome.locator('#aria-send').click();
@@ -714,7 +714,7 @@ async function browserChecks() {
   if(await pHome.locator('.aria-kiwix-sources details summary').filter({hasText:'Book search details'}).count()!==1)fail('offline-bunker','per-book diagnostics missing');
   if(await pHome.evaluate(()=>window.kiwixPrompt.length>1700))fail('offline-bunker','linked-article prompt too long');
   const timings=await pHome.locator('.aria-answer-timing').last().textContent();
-  if(!timings.includes('Search ')||!timings.includes('Load 0.1s (warm)')||!timings.includes('Prompt 1.2s')||!timings.includes('Generate 3.4s'))fail('offline-bunker','native stage timings missing: '+timings);
+  if(!timings.includes('Search ')||!timings.includes('Load 0.1s (warm)')||!timings.includes('Prompt 1.2s')||!timings.includes('Generate 3.4s')||!timings.includes('Cache 128/512 prompt tokens'))fail('offline-bunker','native stage timings missing: '+timings);
   // Exercise actual bundled HTML retrieval, not a fabricated index excerpt.
   await pHome.evaluate(()=>{
     window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.guidePrompt?'ready':'idle',text:window.guidePrompt?'Guide test answer.':''}),start:(sys,q,limit)=>{window.guidePrompt=sys;return true;},cancel:()=>{}};

@@ -1,5 +1,6 @@
 #include <jni.h>
 #include "llama.h"
+#include "prompt_cache.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
@@ -8,6 +9,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include <utility>
 #include <unistd.h>
 namespace {
 constexpr int PROMPT_BATCH = 256;
@@ -16,8 +18,24 @@ struct Engine {
     llama_context *ctx=nullptr;
     FILE *file=nullptr;
     std::atomic<bool> cancelled{false};
-    void clear(){if(ctx)llama_free(ctx);ctx=nullptr;if(model)llama_model_free(model);model=nullptr;if(file)fclose(file);file=nullptr;}
+    std::vector<llama_token> cachedPrompt;
+    void clearPrompt(bool wipe=false){cachedPrompt.clear();if(ctx)llama_memory_clear(llama_get_memory(ctx),wipe);}
+    void clear(){cachedPrompt.clear();if(ctx)llama_free(ctx);ctx=nullptr;if(model)llama_model_free(model);model=nullptr;if(file)fclose(file);file=nullptr;}
     ~Engine(){clear();}
+};
+// Discard incomplete/failed/cancelled inference state. Commit a cache only
+// after a complete answer. Cache is in process memory, never a file.
+struct PromptAttempt {
+    Engine &s;
+    bool keep=false;
+    ~PromptAttempt(){if(!keep)s.clearPrompt();}
+};
+struct PromptMemory {
+    llama_memory_t memory;
+    int first() const {return llama_memory_seq_pos_min(memory,0);}
+    int last() const {return llama_memory_seq_pos_max(memory,0);}
+    bool trimFrom(int n){return llama_memory_seq_rm(memory,0,n,-1);}
+    void reset(){llama_memory_clear(memory,false);}
 };
 std::once_flag backend;
 void fail(JNIEnv *e,const char *msg){if(!e->ExceptionCheck())e->ThrowNew(e->FindClass("java/io/IOException"),msg);}
@@ -32,6 +50,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_com_lastlight_fieldreference_LocalBunker
 extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_freeEngine(JNIEnv *,jclass,jlong h){delete reinterpret_cast<Engine*>(h);}
 extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_prepare(JNIEnv *,jclass,jlong h){if(h)reinterpret_cast<Engine*>(h)->cancelled=false;}
 extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_stop(JNIEnv *,jclass,jlong h){if(h)reinterpret_cast<Engine*>(h)->cancelled=true;}
+extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_resetPromptCache(JNIEnv *,jclass,jlong h){if(h)reinterpret_cast<Engine*>(h)->clearPrompt(true);}
 extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_loadModel(JNIEnv *e,jclass,jlong h,jint fd,jint threads){
     try{
         auto &s=engine(h);s.clear();if(s.cancelled)throw std::runtime_error("Stopped");
@@ -48,6 +67,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_
     try{
         const int limit=std::max(64,std::min(384,static_cast<int>(maxTokens)));
         auto &s=engine(h);if(!s.model||!s.ctx)throw std::runtime_error("Model not loaded");
+        PromptAttempt attempt{s};
         auto sys=bytes(e,jsys),user=bytes(e,juser);
         const char *tmpl=llama_model_chat_template(s.model,nullptr);
         if(!tmpl)throw std::runtime_error("Choose an instruction model with a chat template");
@@ -63,12 +83,17 @@ extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_
         std::vector<llama_token> tokens(-count);
         count=llama_tokenize(vocab,formatted.data(),n,tokens.data(),tokens.size(),true,true);
         if(count<=0)throw std::runtime_error("Cannot tokenize prompt");
-        tokens.resize(count);llama_memory_clear(llama_get_memory(s.ctx),false);
+        tokens.resize(count);
+        // Restrict partial reuse to ordinary full-attention decoder models.
+        // Incompatible architectures and failed trims fall back to full prefill.
+        const bool cacheEligible=llama_model_n_swa(s.model)==0&&!llama_model_is_recurrent(s.model)&&!llama_model_is_hybrid(s.model)&&!llama_model_is_diffusion(s.model);
+        PromptMemory memory{llama_get_memory(s.ctx)};
+        const size_t reused=lastlight::prepare_prompt_cache(s.cachedPrompt,tokens,memory,cacheEligible);
         jclass cls=e->GetObjectClass(self);
         jmethodID report=e->GetMethodID(cls,"promptProgress","(II)V"),decode=e->GetMethodID(cls,"decoding","()V");
         if(!report||!decode)return;
-        e->CallVoidMethod(self,report,0,count);if(e->ExceptionCheck())return;
-        for(size_t pos=0;pos<tokens.size()&&!s.cancelled;pos+=PROMPT_BATCH){
+        e->CallVoidMethod(self,report,static_cast<jint>(reused),count);if(e->ExceptionCheck())return;
+        for(size_t pos=reused;pos<tokens.size()&&!s.cancelled;pos+=PROMPT_BATCH){
             int batch=static_cast<int>(std::min<size_t>(PROMPT_BATCH,tokens.size()-pos));
             if(llama_decode(s.ctx,llama_batch_get_one(tokens.data()+pos,batch))!=0){if(s.cancelled)return;throw std::runtime_error("Model could not process prompt");}
             e->CallVoidMethod(self,report,static_cast<jint>(pos+batch),count);if(e->ExceptionCheck())return;
@@ -88,5 +113,6 @@ extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_
             if(i==limit-1&&!s.cancelled){e->CallVoidMethod(self,capped);if(e->ExceptionCheck())return;}
             if(i<limit-1&&llama_decode(s.ctx,llama_batch_get_one(&t,1))!=0){if(s.cancelled)return;throw std::runtime_error("Model generation stopped unexpectedly");}
         }
+        if(cacheEligible&&!s.cancelled){s.cachedPrompt=std::move(tokens);attempt.keep=true;}
     }catch(const std::exception &x){fail(e,x.what());}
 }

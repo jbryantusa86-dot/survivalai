@@ -584,7 +584,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
           if(!s.available)throw Error('Model runtime disconnected');
           await new Promise(r=>setTimeout(r,200));
         }
-        if(completed&&firstText){const timing=document.createElement('div');timing.className='aria-answer-timing';timing.style.cssText='font-size:.72rem;opacity:.7;margin-top:.6rem';const seconds=ms=>(ms/1000).toFixed(1)+'s';const parts=['First text '+firstText+'s','Total '+Math.round((Date.now()-requestStarted)/1000)+'s','Search '+seconds(searchMs)];if(finalStatus&&[finalStatus.loadMs,finalStatus.promptMs,finalStatus.generationMs].every(v=>Number.isFinite(v)&&v>=0)){parts.push('Load '+seconds(finalStatus.loadMs)+(finalStatus.warmStart?' (warm)':''),'Prompt '+seconds(finalStatus.promptMs),'Generate '+seconds(finalStatus.generationMs));}else if(loadSeconds!==null&&promptSeconds!==null){parts.push('Load '+loadSeconds+'s','Prompt '+promptSeconds+'s');}timing.textContent=parts.join(' · ');content.appendChild(timing);}
+        if(completed&&firstText){const timing=document.createElement('div');timing.className='aria-answer-timing';timing.style.cssText='font-size:.72rem;opacity:.7;margin-top:.6rem';const seconds=ms=>(ms/1000).toFixed(1)+'s';const parts=['First text '+firstText+'s','Total '+Math.round((Date.now()-requestStarted)/1000)+'s','Search '+seconds(searchMs)];if(finalStatus&&[finalStatus.loadMs,finalStatus.promptMs,finalStatus.generationMs].every(v=>Number.isFinite(v)&&v>=0)){parts.push('Load '+seconds(finalStatus.loadMs)+(finalStatus.warmStart?' (warm)':''),'Prompt '+seconds(finalStatus.promptMs),'Generate '+seconds(finalStatus.generationMs));}else if(loadSeconds!==null&&promptSeconds!==null){parts.push('Load '+loadSeconds+'s','Prompt '+promptSeconds+'s');}if(finalStatus&&Number.isInteger(finalStatus.promptCached)&&Number.isInteger(finalStatus.promptTotal)&&finalStatus.promptTotal>0&&finalStatus.promptCached>=0&&finalStatus.promptCached<finalStatus.promptTotal){parts.push('Cache '+finalStatus.promptCached+'/'+finalStatus.promptTotal+' prompt tokens');}timing.textContent=parts.join(' · ');content.appendChild(timing);}
         conversationHistory.push({role:'assistant',content:response});return;
       }
       thinking.remove();const result=appendMessage('aria','',true).querySelector('.aria-message-content');result.style.whiteSpace='pre-wrap';result.textContent=response;if(potable){const a=document.createElement('a');a.href='/sections/food.html#water-purification';a.textContent='Open updated US water-treatment guide';a.style.display='block';a.style.marginTop='.7rem';result.appendChild(a);}conversationHistory.push({role:'assistant',content:response});
@@ -1566,6 +1566,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
      GLOBAL CLEAR
   ────────────────────────────────────────── */
   window.ariaClear = function () {
+    if(ANDROID_LOCAL){try{window.LastLightAI.clearPromptCache?.();}catch(e){}}
     conversationHistory = [];
     tokenCount = 0;
     renderTokenCount(0);

@@ -27,12 +27,16 @@ jobs:
           python-version: '3.11'
       # Cache only public native outputs and their corresponding source.
       # Any change to native code, dependency pins, toolchain or recipe invalidates it.
+      - name: Verify safe prompt-cache reuse and invalidation
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -I android/llama tests/prompt-cache-check.cpp -o "$RUNNER_TEMP/prompt-cache-check"
+          "$RUNNER_TEMP/prompt-cache-check"
       - name: Restore exact native build cache
         id: native_cache
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/last-light-native-cache
-          key: last-light-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/kiwix-native-check.yml', 'android/kiwix/CMakeLists.txt', 'android/kiwix/*.cpp', 'android/kiwix/patch-saf-descriptors.py', 'android/llama/CMakeLists.txt', 'android/llama/*.cpp') }}
+          key: last-light-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/kiwix-native-check.yml', 'android/kiwix/CMakeLists.txt', 'android/kiwix/*.cpp', 'android/kiwix/patch-saf-descriptors.py', 'android/llama/CMakeLists.txt', 'android/llama/*.cpp', 'android/llama/*.h') }}
       - name: Prepare Android SDK and pinned NDK
         shell: bash
         env:
