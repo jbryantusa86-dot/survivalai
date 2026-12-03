@@ -234,12 +234,12 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     return result;
   }
   // Compare all three reference collections on the same topical terms.
-  const EVIDENCE_STOP=new Set('what how where why when which does do did is are was were a an the of to for in and or on with from by can could should would my me i it explain tell please use using about detail detailed according reference references library literature source sources document documents pdf book books manual quote passage relevant identify page number numbers calculate calculating total answer emergency preparedness recommend recommended recommendation need want show find exact give verbatim directly above previous'.split(' '));
+  const EVIDENCE_STOP=new Set('what how where why when which does do did is are was were a an the of to for in and or on with from by can could should would my me i it explain tell please use using about detail detailed according reference references library literature source sources document documents pdf book books manual quote passage relevant identify page number numbers calculate calculating total answer emergency preparedness recommend recommended recommendation need want show find exact give verbatim directly above previous choose work works'.split(' '));
   function evidenceStem(w){
     if(w.length>4&&w.endsWith('ies'))return w.slice(0,-3)+'y';
+    if(w.length>3&&w.endsWith('s')&&!w.endsWith('ss'))w=w.slice(0,-1);
     if(w.length>5&&w.endsWith('ing'))return w.slice(0,-3);
     if(w.length>4&&w.endsWith('ed'))return w.slice(0,-2);
-    if(w.length>3&&w.endsWith('s')&&!w.endsWith('ss'))return w.slice(0,-1);
     return w;
   }
   function evidenceWords(q){
