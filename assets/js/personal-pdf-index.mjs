@@ -118,7 +118,7 @@ export async function indexLinked(items,{stop=()=>false,progress=()=>{},rebuild=
   return {added,skipped,failed,stopped:stop(),errors};
  }finally{indexing=false;}
 }
-const STOP=new Set('what how where why when which does do did is are a an the of to for in and or on with from can could should would my me i it explain tell please use using signs symptoms about detail detailed according pdf book manual'.split(' '));
+const STOP=new Set('what how where why when which does do did is are a an the of to for in and or on with from can could should would my me i it explain tell please use using signs symptoms about detail detailed according pdf pdfs book books manual reference references library literature quote verbatim passage relevant identify document documents page number source sources recommend recommended recommendation calculate calculating total answer emergency preparedness'.split(' '));
 function terms(q){return [...new Set((q.toLowerCase().match(/[a-z0-9][a-z0-9-]+/g)||[]).filter(w=>!STOP.has(w)))].slice(0,12);}
 function count(s,words){return words.reduce((n,w)=>n+(s.includes(w)?1:0),0);}
 function bestExcerpt(text,words){
