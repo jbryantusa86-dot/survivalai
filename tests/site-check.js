@@ -62,6 +62,20 @@ function checkTarget(check, from, href) {
 try { new vm.Script(read('assets/js/calc.js'), { filename: 'assets/js/calc.js' }); }
 catch (e) { fail('calc-syntax', e.message); }
 
+/* Offline evidence ranking and deterministic water storage regressions. */
+try {
+  const bot=read('assets/js/bunker-bot.js');
+  const start=bot.indexOf('  function waterStorageAnswer(q)');
+  const end=bot.indexOf('  function showSelectedOriginal(hits)');
+  if(start<0||end<=start)throw Error('Offline evidence helpers not found');
+  const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,evidenceScore,rankAndroidEvidence})');
+  if(!h.waterStorageAnswer('What does my reference library recommend for storing drinking water for a family of six for 30 days?')?.includes('180 US gallons'))throw Error('Incorrect family water total');
+  if(h.waterStorageAnswer('How do I disinfect stored water for an emergency?')!==null)throw Error('Storage route intercepted disinfection');
+  if(h.evidenceScore('According to my reference library, how much water should one person store per day for an emergency? Quote the relevant passage and identify the document and page number.','Water supply and sanitation in El Salvador','Water supply and sanitation in El Salvador')!==0)throw Error('Unrelated article accepted');
+  if(h.rankAndroidEvidence('What is heat exhaustion?',[],[{title:'Heat exhaustion',text:'Heat exhaustion is caused by heat.'}],[{s:'Food storage',t:'Food storage'}])[0]?.type!=='zim')throw Error('Relevant Kiwix article rejected');
+  if(h.rankAndroidEvidence('How do I use a compass to find north?',[{book:'Navigation manual',text:'Use a compass to find north.'}],[{title:'Food storage',text:'Food storage'}],[])[0]?.type!=='pdf')throw Error('Relevant PDF rejected');
+} catch(e) { fail('offline-evidence',e.message); }
+
 /* ── 1. Internal links and anchors ───────────────────────────────── */
 for (const page of htmlPages) {
   const html = read(page).replace(/<script[\s\S]*?<\/script>/g, '');      // static markup only
@@ -593,6 +607,11 @@ async function browserChecks() {
     let active=false,checks=0;
     window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:active?(++checks>3?'ready':'processing'):'idle',promptDone:128,promptTotal:512,text:checks>3?'Test offline answer. **Backup plan** <img src=x onerror=alert(1)>':''}),start:(sys,q,limit)=>{window.testPrompt={sys,q,limit};active=true;return true;},cancel:()=>{}};
   });
+  await pHome.locator('#aria-input').fill('How much water should a family of six store for 30 days?');
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('180 US gallons'),{},{timeout:10000});
+  if(await pHome.evaluate(()=>!!window.testPrompt))fail('offline-bunker','water calculation unnecessarily called model');
+  if(await pHome.locator('a[href="/sections/prep-home.html#water"]').count()!==1)fail('offline-bunker','water storage reference link missing');
   await pHome.locator('#aria-input').fill('prepare for a power outage');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Test offline answer.'),{},{timeout:60000});
