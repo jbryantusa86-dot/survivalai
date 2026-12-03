@@ -70,12 +70,18 @@ try {
   const start=bot.indexOf('  function waterStorageAnswer(q)');
   const end=bot.indexOf('  function showSelectedOriginal(hits)');
   if(start<0||end<=start)throw Error('Offline evidence helpers not found');
-  const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,evidenceScore,rankAndroidEvidence})');
+  const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,evidenceScore,rankAndroidEvidence,selectAndroidEvidence})');
   if(!h.waterStorageAnswer('What does my reference library recommend for storing drinking water for a family of six for 30 days?')?.includes('180 US gallons'))throw Error('Incorrect family water total');
   if(h.waterStorageAnswer('How do I disinfect stored water for an emergency?')!==null)throw Error('Storage route intercepted disinfection');
   if(h.evidenceScore('According to my reference library, how much water should one person store per day for an emergency? Quote the relevant passage and identify the document and page number.','Water supply and sanitation in El Salvador','Water supply and sanitation in El Salvador')!==0)throw Error('Unrelated article accepted');
   if(h.rankAndroidEvidence('What is heat exhaustion?',[],[{title:'Heat exhaustion',text:'Heat exhaustion is caused by heat.'}],[{s:'Food storage',t:'Food storage'}])[0]?.type!=='zim')throw Error('Relevant Kiwix article rejected');
   if(h.rankAndroidEvidence('How do I use a compass to find north?',[{book:'Navigation manual',text:'Use a compass to find north.'}],[{title:'Food storage',text:'Food storage'}],[])[0]?.type!=='pdf')throw Error('Relevant PDF rejected');
+  if(h.evidenceScore('battery storage', 'Batteries and storage', 'Battery storage guidance')<=0)throw Error('Plural battery match failed');
+  const candidates=[{type:'pdf',score:20,h:{id:'a',book:'One'}},{type:'pdf',score:19,h:{id:'a',book:'One'}},{type:'zim',score:15,h:{book:'Two'}},{type:'original',score:5,h:{s:'Three'}}];
+  if(h.selectAndroidEvidence(candidates,true,false,false).length!==1)throw Error('Concise evidence budget changed');
+  if(h.selectAndroidEvidence(candidates,true,false,true)[1]?.type!=='zim')throw Error('Detailed answer did not select a distinct relevant source');
+  if(h.selectAndroidEvidence([candidates[0],candidates[3]],true,false,true).length!==1)throw Error('Weak second source accepted');
+  if(h.selectAndroidEvidence(candidates,true,true,false).length!==4)throw Error('Reference-only coverage regressed');
 } catch(e) { fail('offline-evidence',e.message); }
 
 /* ── 1. Internal links and anchors ───────────────────────────────── */
