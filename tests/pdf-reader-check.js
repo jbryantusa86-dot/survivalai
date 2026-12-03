@@ -115,6 +115,15 @@ function sample(padding=0,withText=false){
  await library.reload();
  const pdfSearch=await library.evaluate(async()=>{const mod=await import('/assets/js/personal-pdf-index.mjs');return mod.searchPersonalPdfs('marmot beacon calibration');});
  assert(pdfSearch.hits.some(h=>h.id===id&&h.page===1&&h.text.includes('marmot beacon calibration')),JSON.stringify(pdfSearch));
+ const excerptChecks=await library.evaluate(async()=>{
+  const {bestPdfExcerpt}=await import('/assets/js/personal-pdf-index.mjs');
+  const original='Noise '.repeat(200)+'Marmot beacon calibration is required.';
+  const late=bestPdfExcerpt(original,['marmot','beacon','calibration']);
+  return {substring:bestPdfExcerpt('A cart and carpet',['car']).coverage,plural:bestPdfExcerpt('Batteries need safe storage',['battery','storage']).coverage,late:late.coverage,exact:original.includes(late.text),length:late.text.length};
+ });
+ assert.deepEqual(excerptChecks,{substring:0,plural:2,late:3,exact:true,length:excerptChecks.length});
+ assert(excerptChecks.length<=500,'PDF excerpt exceeded prompt budget');
+
  const embeddedResult=await library.evaluate(async()=>{
   const mod=await import('/assets/js/personal-pdf-index.mjs');const catalogue=await mod.discoverEmbeddedPdfs();
   return {catalogue,result:await mod.indexLinked(catalogue.items),saved:await mod.embeddedIndexStatus()};
