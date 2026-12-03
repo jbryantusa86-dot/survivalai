@@ -69,6 +69,12 @@ function run(h) {
  add('bundled guide retrieval','Reject title-only match',()=>h.guideSnippet(guideQ,guideEntry,['An unrelated appendix on pottery.'])===null);
  for(const [ai,potable,library,expected] of [[true,true,false,true],[true,true,true,false],[false,true,false,false],[true,false,false,false]])
   add('water evidence isolation',JSON.stringify({ai,potable,library}),()=>h.curatedWaterOnly(ai,potable,library)===expected);
+ const urgentEntry={title:'Tornado Warning — Shelter Immediately',content:'tornado warning shelter',urgent:true};
+ const urgentQ='What is a tornado warning?';
+ const urgentBlocks=['Shelter immediately in a basement or small interior room on the lowest floor.','Stay away from windows.','Additional details. '.repeat(50),'Tornado warning means a tornado warning has been issued.'];
+ add('urgent evidence preservation','Retain opening protective action',()=>h.guideSnippet(urgentQ,urgentEntry,urgentBlocks)?.text.startsWith('Shelter immediately'));
+ add('urgent evidence preservation','Keep urgent excerpt bounded',()=>h.guideSnippet(urgentQ,urgentEntry,urgentBlocks)?.text.length<=520);
+ add('urgent evidence preservation','No relevance bypass',()=>h.guideSnippet('What is a violin concerto?',urgentEntry,urgentBlocks)===null);
  const summary={},failures=[];
  for(const c of checks){const group=summary[c.category]||={passed:0,total:0};group.total++;let ok=false;try{ok=!!c.fn();}catch(e){}if(ok)group.passed++;else failures.push({category:c.category,q:c.q});}
  return {total:checks.length,passed:checks.length-failures.length,summary,failures};
@@ -82,5 +88,5 @@ if(typeof require!=='undefined'&&require.main===module){
  if(start<0||end<=start)throw Error('Evidence helpers unavailable');
  const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence,isAndroidFollowUp,guideCandidates,guideSnippet,curatedWaterOnly})');
  const result=run(h);console.log(JSON.stringify(result,null,2));
- if(result.total!==122||result.failures.length)process.exitCode=1;
+ if(result.total!==125||result.failures.length)process.exitCode=1;
 }
