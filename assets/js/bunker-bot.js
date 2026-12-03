@@ -176,7 +176,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     try{
       const r=await fetch('/native/ai-zim-search.json?q='+encodeURIComponent(words.join(' ').slice(0,160)),{signal:ctl.signal,cache:'no-store'});
       if(!r.ok)throw Error('Kiwix search unavailable');
-      const data=await r.json();const hits=Array.isArray(data.hits)?data.hits.filter(h=>h&&/^[a-f0-9-]{36}$/.test(h.id)&&typeof h.path==='string'&&typeof h.text==='string'&&typeof h.title==='string'&&typeof h.book==='string').slice(0,2):[];
+      const data=await r.json();const hits=Array.isArray(data.hits)?data.hits.filter(h=>h&&/^[a-f0-9-]{36}$/.test(h.id)&&typeof h.path==='string'&&typeof h.text==='string'&&typeof h.title==='string'&&typeof h.book==='string'&&h.path.length>0&&h.path.length<=4096).slice(0,4):[];
       return {...data,hits};
     }catch{return {hits:[],error:'Linked Kiwix search unavailable or timed out'};}
     finally{clearTimeout(timer);}
