@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      BENCH_FULL: ${{ github.event.inputs.full || 'false' }}
+      BENCH_FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full == true || github.event_name == 'push' && contains(github.event.head_commit.message, '[full-benchmark]')) && 'true' || 'false' }}
       BENCH_REPORT: benchmark-report.json
       LLAMA_REV: 171527522610996f5f0acf12334e185156ca8f44
       MODEL_SHA: 626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d
