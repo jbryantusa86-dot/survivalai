@@ -37,11 +37,16 @@ const holdouts=[
  {id:'holdout-map',q:'What should I mark on a paper map before a prolonged outage?',must:[/route|road/i,/meeting|landmark|location/i]},
  {id:'holdout-mesh',q:'Can a normal Meshtastic LoRa node replace a voice radio for spoken calls?',must:[/text|data|message/i,/not|cannot|can.t|no/i,/voice|spoken/i]},
  {id:'holdout-seeds',q:'What information is useful on a saved seed packet label?',must:[/variety/i,/date|year/i]},
- {id:'holdout-family-outage',q:'How should a household communications plan work during a blackout with no cellular service?',must:[/contact/i,/meeting|meet|reunif/i,/check.in|scheduled/i,/radio|batter/i]}
+ {id:'holdout-family-outage',q:'How should a household communications plan work during a blackout with no cellular service?',must:[/contact/i,/meeting|meet|reunif/i,/check.in|scheduled/i,/radio|batter/i]},
+ {id:'holdout-contour-spacing',q:'How do I read contour line spacing on a topo map?',must:[/close|closely|tight/i,/steep/i,/wide|apart|far/i,/gentle|flat/i],guideHref:'/sections/navigation.html#topo-maps'},
+ {id:'holdout-partial-shade',q:'How does partial shade affect solar panels?',must:[/light|sun/i,/current|output|power/i],guideHref:'/sections/solar-power.html#panel-shade'},
+ {id:'holdout-printed-maps',q:'How do I prepare printed maps for offline navigation?',must:[/map/i,/route/i,/meeting|landmark/i],guideHref:'/sections/navigation-no-gps.html#collapse'},
+ {id:'holdout-pantry-records',q:'What should a pantry rotation tracker record?',must:[/quantity|amount/i,/date/i,/food|item/i],guideHref:'/sections/prep-stockpile.html#rotation'},
+ {id:'holdout-tornado-comparison',q:'Compare a tornado watch with a warning.',must:[/watch/i,/warning/i,/shelter/i],guideHref:'/sections/prep-24h.html#tornado'}
 ];
 const prefixes=['','In practical terms, ','For household preparedness, ','Please explain: ','Using offline references, '];
 const full=process.env.BENCH_FULL==='true';
-const questions=(full?prefixes:['']).flatMap((prefix,i)=>cases.map(c=>({...c,suite:'baseline',id:c.id+'-'+(i+1),q:prefix+c.q}))).concat(full?[]:holdouts.map(c=>({...c,suite:'holdout'})));
+const questions=(full?prefixes:['']).flatMap((prefix,i)=>cases.map(c=>({...c,suite:'baseline',id:c.id+'-'+(i+1),q:prefix+c.q}))).concat(holdouts.map(c=>({...c,suite:'holdout'})));
 function save(report){fs.writeFileSync(out,JSON.stringify(report,null,2));}
 async function modelAnswer(prompt){
  const start=Date.now();
@@ -84,6 +89,7 @@ async function modelAnswer(prompt){
    try{
     await page.evaluate(()=>{window.__capture=null;});
     const before=await replies.count(),started=Date.now();
+    const guideBefore=await page.locator('#aria-messages .aria-guide-first-note').count();
     await page.locator('#aria-input').fill(c.q);
     await page.locator('#aria-send').click();
     await page.waitForFunction(n=>document.querySelectorAll('#aria-messages .from-aria:not(.aria-thinking) .aria-message-content').length>n&&document.querySelector('#aria-send')?.textContent.trim()==='Send',before,{timeout:60000});
@@ -98,7 +104,10 @@ async function modelAnswer(prompt){
     row.displayedReference=await replies.last().evaluate(el=>{const note=el.parentElement.querySelector('.aria-displayed-reference');return note?{open:note.open,text:note.textContent}:null;});
     row.missing=c.must.filter(r=>!r.test(row.answer)).map(r=>r.source);
     row.linkOk=!c.link||(await replies.last().locator('a').evaluateAll(a=>a.map(x=>x.getAttribute('href')))).includes(c.link);
-    row.screenPass=row.route===row.expectedRoute&&!row.missing.length&&row.linkOk;
+    row.guideFirst=await page.locator('#aria-messages .aria-guide-first-note').count()>guideBefore;
+    row.guideHref=row.guideFirst?await page.locator('#aria-messages .aria-citation-badge a').last().getAttribute('href'):null;
+    row.guideOk=!c.guideHref||(row.guideFirst&&row.guideHref===c.guideHref);
+    row.screenPass=row.route===row.expectedRoute&&!row.missing.length&&row.linkOk&&row.guideOk;
    }catch(e){row.error=String(e.message);row.screenPass=false;}
    report.results.push(row);save(report);
    console.log(c.id+' '+(row.error?'ERROR':row.screenPass?'SCREEN PASS':'REVIEW')+' '+(row.seconds||row.appSeconds||0)+'s');

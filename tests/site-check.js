@@ -725,7 +725,7 @@ async function browserChecks() {
   await pHome.locator('#aria-input').fill(familyQuestion);
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Family plan test answer.')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
-  if(await pHome.evaluate(q=>window.familyPlanPrompt.q!==q||!window.familyPlanPrompt.sys.includes('out-of-area contact')||!window.familyPlanPrompt.sys.includes('scheduled check-ins')||!window.familyPlanPrompt.sys.includes('landlines may fail'),familyQuestion))fail('offline-bunker','Family guide-first prompt incorrect');
+  if(await pHome.evaluate(q=>window.familyPlanPrompt.q!==q||!window.familyPlanPrompt.sys.includes('out-of-area contact')||!window.familyPlanPrompt.sys.includes('scheduled check-ins')||!window.familyPlanPrompt.sys.includes('landlines may fail')||!window.familyPlanPrompt.sys.includes('two-way radios')||!window.familyPlanPrompt.sys.includes('only receive alerts'),familyQuestion))fail('offline-bunker','Family guide-first prompt incorrect');
   if(await pHome.locator('#aria-messages a[href="/sections/communications.html#family-comms"]').count()!==1||await pHome.locator('#aria-messages .aria-guide-first-note').count()!==1)fail('offline-bunker','Family guide-first source or disclosure missing');
   if(await pHome.locator('#aria-messages .aria-pdf-sources, #aria-messages .aria-kiwix-sources').count()!==beforeLibraryNotes)fail('offline-bunker','Unexpected personal source search display on guide-first route');
   // Exercise actual bundled HTML retrieval, not a fabricated index excerpt.
@@ -757,6 +757,22 @@ async function browserChecks() {
   if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/prep-24h.html#tornado"]').count()!==1)fail('offline-bunker','Tornado guide link missing');
   const urgentNote=pHome.locator('#aria-messages .aria-displayed-reference').last();
   if(await urgentNote.getAttribute('open')===null||!(await urgentNote.textContent()).includes('Shelter immediately'))fail('offline-bunker','Urgent shelter reference was not independently visible');
+  // Additional guide-first routes must read actual HTML, preserve the question,
+  // provide the correct local citation, and avoid unnecessary library scans.
+  for(const [q,href,...terms] of [["How should I organize my shelf-stable food inventory?","/sections/prep-stockpile.html#rotation","oldest suitable food","quantity"],["How does partial shade affect solar panels?","/sections/solar-power.html#panel-shade","photovoltaic cells","bypass diodes"],["What should I mark on a paper map before a prolonged outage?","/sections/navigation-no-gps.html#collapse","alternate routes","known flood hazards"]]){
+    await pHome.evaluate(()=>{
+      window.expandedGuidePrompt=null;
+      window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.expandedGuidePrompt?'ready':'idle',text:window.expandedGuidePrompt?'Expanded guide test answer.':''}),start:(sys,q,limit)=>{window.expandedGuidePrompt={sys,q,limit};return true;},cancel:()=>{}};
+    });
+    const prior=await pHome.locator('#aria-messages .aria-guide-first-note').count();
+    const libraries=await pHome.locator('#aria-messages .aria-pdf-sources, #aria-messages .aria-kiwix-sources').count();
+    await pHome.locator('#aria-input').fill(q);
+    await pHome.locator('#aria-send').click();
+    await pHome.waitForFunction(()=>!!window.expandedGuidePrompt&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
+    if(await pHome.evaluate(({q,terms})=>window.expandedGuidePrompt.q!==q||!terms.every(t=>window.expandedGuidePrompt.sys.includes(t)),{q,terms}))fail('offline-bunker','Incorrect expanded guide context: '+q);
+    if(await pHome.locator('#aria-messages .aria-guide-first-note').count()!==prior+1||await pHome.locator('#aria-messages .aria-citation-badge a[href="'+href+'"]').count()!==1)fail('offline-bunker','Expanded guide link or disclosure missing: '+q);
+    if(await pHome.locator('#aria-messages .aria-pdf-sources, #aria-messages .aria-kiwix-sources').count()!==libraries)fail('offline-bunker','Expanded guide unexpectedly scanned personal library: '+q);
+  }
   await pHome.locator('#aria-input').fill('What is the weight of 2.5 US gallons of water?');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('20.85 lb')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:10000});
