@@ -703,6 +703,15 @@ async function browserChecks() {
   if(await pHome.evaluate(()=>window.kiwixPrompt.length>1700))fail('offline-bunker','linked-article prompt too long');
   const timings=await pHome.locator('.aria-answer-timing').last().textContent();
   if(!timings.includes('Search ')||!timings.includes('Load 0.1s (warm)')||!timings.includes('Prompt 1.2s')||!timings.includes('Generate 3.4s'))fail('offline-bunker','native stage timings missing: '+timings);
+  // Exercise actual bundled HTML retrieval, not a fabricated index excerpt.
+  await pHome.evaluate(()=>{
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.guidePrompt?'ready':'idle',text:window.guidePrompt?'Guide test answer.':''}),start:(sys,q,limit)=>{window.guidePrompt=sys;return true;},cancel:()=>{}};
+  });
+  await pHome.locator('#aria-input').fill('What do contour lines on a topographic map tell me?');
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Guide test answer.')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
+  if(await pHome.evaluate(()=>!window.guidePrompt.includes('Last Light built-in guide')||!/steep slope/i.test(window.guidePrompt)||window.guidePrompt.length>1800))fail('offline-bunker','Relevant compact bundled map passage missing');
+  if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/navigation.html#topo-maps"], #aria-messages .aria-citation-badge a[href="/sections/navigation-no-gps.html#os-map"]').count()!==1)fail('offline-bunker','Bundled guide anchor link missing');
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
   await pHome.goto('http://last-light.reference.local/expansion.html');

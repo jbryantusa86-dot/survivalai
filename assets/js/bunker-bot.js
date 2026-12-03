@@ -304,6 +304,72 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
   function isAndroidFollowUp(q){
     return /^(?:and\b|what about\b|how about\b|continue\b|can you expand\b|explain that\b|why\s*[?.!]*$|why\s+(?:(?:is|are|was|were|does|do|did|would|should|could|can)\s+(?:it|that|this|they|those|these)\b|(?:not|so)\s*[?.!]*$))/i.test(String(q).trim());
   }
+  // Read actual bundled guide passages, not the search-index keyword strings.
+  function guideQuery(q){return String(q).replace(/\b(?:difference|differences|between|approximately|automatically|include|mean|means|why|its|their|them|they|that|this)\b/gi,' ');}
+  function guideCandidates(q,entries){
+    const allowed=/^sections\/(?:navigation|navigation-no-gps|communications|prep-24h|prep-home|solar-power|food|field-water|agriculture|disasters)\.html$/;
+    return entries.filter(e=>allowed.test(e.file)&&/^#[a-z0-9-]+$/i.test(e.anchor||''))
+      .map(e=>({e,score:evidenceScore(guideQuery(q),e.title,e.content+' '+(e.tags||[]).join(' '))}))
+      .filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.e);
+  }
+  function guideSnippet(q,entry,blocks){
+    const cap=520,clean=blocks.map(t=>String(t).replace(/\s+/g,' ').trim()).filter(Boolean),terms=evidenceWords(guideQuery(q));
+    let best=null;
+    for(let i=0;i<clean.length;i++){
+      let part=clean[i].slice(0,cap);
+      for(let j=i+1;j<clean.length&&part.length<cap;j++){
+        const room=cap-part.length-1;if(room<40)break;
+        part+=' '+clean[j].slice(0,room);if(clean[j].length>room)break;
+      }
+      if(part.length>=cap-1){const end=Math.max(part.lastIndexOf('. '),part.lastIndexOf('; '));if(end>=cap*.65)part=part.slice(0,end+1);else part=part.replace(/\s+\S*$/,'')+'…';}
+      const body=new Set((part.toLowerCase().match(/[a-z][a-z0-9-]+/g)||[]).map(evidenceStem));
+      if(!terms.some(w=>body.has(w)))continue;
+      const score=evidenceScore(guideQuery(q),entry.title,part);
+      if(score>0&&(!best||score>best.score))best={text:part,score};
+    }
+    return best;
+  }
+  let guideSearchReady=null;
+  function loadGuideSearch(){
+    if(typeof window.guideSearch==='function')return Promise.resolve(true);
+    if(!guideSearchReady)guideSearchReady=new Promise(resolve=>{
+      let el=document.querySelector('script[src$="/search.js"],script[src="search.js"]');
+      const done=()=>resolve(typeof window.guideSearch==='function');
+      if(!el){el=document.createElement('script');el.src='/assets/js/search.js';el.addEventListener('load',done,{once:true});el.addEventListener('error',done,{once:true});document.head.appendChild(el);}
+      else{el.addEventListener('load',done,{once:true});el.addEventListener('error',done,{once:true});}
+      setTimeout(done,4000);
+    }).then(ok=>{if(!ok)guideSearchReady=null;return ok;});
+    return guideSearchReady;
+  }
+  async function findGuideEvidence(q){
+    if(!await loadGuideSearch())return null;
+    const entries=guideCandidates(q,window.guideSearch(q));
+    const results=await Promise.all(entries.map(async entry=>{
+      try{
+        const r=await fetch('/'+entry.file,{redirect:'error',signal:typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(4000):undefined});
+        if(!r.ok)return null;
+        const doc=new DOMParser().parseFromString(await r.text(),'text/html'),target=doc.getElementById(entry.anchor.slice(1));
+        if(!target)return null;
+        const nodes=[];
+        if(target.tagName==='SECTION')nodes.push(target);
+        else if(/^H[2-4]$/.test(target.tagName)){
+          for(let el=target.nextElementSibling;el&&!/^H[1-2]$/.test(el.tagName);el=el.nextElementSibling)nodes.push(el);
+        }else return null;
+        const blocks=[];
+        for(const n of nodes){
+          if(n.matches('p,li,.diagram'))blocks.push(n.textContent);
+          else for(const b of n.querySelectorAll('p,li,.diagram'))if(!b.closest('nav,figure,.src-box'))blocks.push(b.textContent);
+        }
+        const hit=guideSnippet(q,entry,blocks);
+        return hit&&hit.score>0?{...hit,title:entry.title,href:'/'+entry.file+entry.anchor}:null;
+      }catch(e){return null;}
+    }));
+    return results.filter(Boolean).sort((a,b)=>b.score-a.score)[0]||null;
+  }
+  function showGuideEvidence(hit){
+    const box=document.createElement('div');box.className='aria-citation-badge';box.style.cssText='padding:.4rem;color:var(--text-2);font-size:.8rem';
+    const link=document.createElement('a');link.href=hit.href;link.textContent='Built-in guide match: '+hit.title;box.appendChild(link);$('aria-messages')?.appendChild(box);
+  }
   function showSelectedOriginal(hits){
     if(!hits.length)return;
     const box=document.createElement('div');box.className='aria-citation-badge';box.style.cssText='padding:.4rem;color:var(--text-2);font-size:.8rem';
@@ -373,7 +439,10 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       const libraryRequest=referenceOnly||/\b(?:my (?:reference )?library|according to (?:my|the) (?:reference|library|document|manual)|(?:from|in) my (?:books|pdfs|references))\b/i.test(text);
       const ranked=rankAndroidEvidence(text,pdfSearch.hits,personal.hits,original);
       const detailed=/\b(?:detail(?:ed|s)?|in depth|in-depth|comprehensive|elaborate|expand|explain fully)\b/i.test(text);
-      const selected=selectAndroidEvidence(ranked,useAI,referenceOnly,detailed);
+      const guide=useAI&&!outage&&!waterIntent&&!potable&&!libraryRequest?await findGuideEvidence(text):null;
+      if(androidStopped)return;
+      const selected=guide?[]:selectAndroidEvidence(ranked,useAI,referenceOnly,detailed);
+      if(guide)showGuideEvidence(guide);
       const pdfHits=selected.filter(x=>x.type==='pdf').map(x=>x.h);
       const zimHits=selected.filter(x=>x.type==='zim').map(x=>x.h);
       const hits=selected.filter(x=>x.type==='original').map(x=>x.h);
@@ -382,8 +451,9 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       addPersonalPdfSources(pdfSearch,pdfHits);
       const pdfExcerpts=pdfHits.map(h=>'['+h.book+', PDF page '+h.page+']\n'+h.text.slice(0,selected.length===2&&useAI&&!referenceOnly?320:500));
       const zimExcerpts=zimHits.map(h=>'['+h.book+' — '+h.title+']\n'+h.text.slice(0,selected.length===2&&useAI&&!referenceOnly?320:useAI?500:700));
-      const compactContext=outage?OUTAGE_GUIDE:[...pdfExcerpts,...zimExcerpts,...hits.map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,400))].join('\n---\n');
-      const fallback=()=> outage?'Reference guide — not an AI-generated answer.\n\n'+OUTAGE_GUIDE:(guidance?guidance+'\n\n':'')+(hits.length||zimExcerpts.length||pdfExcerpts.length?'Reference excerpts — not an AI-generated answer. Older references may be outdated.\n\n'+[...pdfExcerpts,...zimExcerpts,...hits.map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,420))].join('\n\n'):'No matching indexed reference found.');
+      const guideContext=guide?'[Last Light built-in guide — '+guide.title+']\n'+guide.text:'';
+      const compactContext=outage?OUTAGE_GUIDE:guide?guideContext:[...pdfExcerpts,...zimExcerpts,...hits.map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,400))].join('\n---\n');
+      const fallback=()=> guide?'Built-in guide excerpt — not an AI-generated answer.\n\n'+guideContext:outage?'Reference guide — not an AI-generated answer.\n\n'+OUTAGE_GUIDE:(guidance?guidance+'\n\n':'')+(hits.length||zimExcerpts.length||pdfExcerpts.length?'Reference excerpts — not an AI-generated answer. Older references may be outdated.\n\n'+[...pdfExcerpts,...zimExcerpts,...hits.map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,420))].join('\n\n'):'No matching indexed reference found.');
       if(referenceOnly&&!outage){
         response=selected.length?'Matching reference excerpts (not an AI-generated answer; verify the full passage in the source).\n\n'+[...pdfExcerpts,...zimExcerpts,...hits.map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,420))].join('\n\n'):'No sufficiently relevant indexed passage found. I cannot provide a verified quotation or page number.';
       }else if(libraryRequest&&!selected.length&&!outage&&!guidance){
@@ -400,7 +470,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
         const searchMs=Date.now()-requestStarted;
         if(!window.LastLightAI.start(system,question.slice(0,3000),answerLimit))throw Error(nativeStatus().error||'Model busy or unavailable');
         thinking.remove();const msg=appendMessage('aria','',true),content=msg.querySelector('.aria-message-content');content.style.whiteSpace='pre-wrap';
-        if(!selected.length&&!outage&&!guidance){const notice=document.createElement('div');notice.textContent='General offline AI answer — no sufficiently relevant reference found.';notice.style.cssText='font-size:.75rem;opacity:.8;margin-bottom:.4rem';content.before(notice);}
+        if(!guide&&!selected.length&&!outage&&!guidance){const notice=document.createElement('div');notice.textContent='General offline AI answer — no sufficiently relevant reference found.';notice.style.cssText='font-size:.75rem;opacity:.8;margin-bottom:.4rem';content.before(notice);}
         const began=Date.now();let lastChange=began,lastText='',lastRendered=null,firstText=0,loadSeconds=null,promptSeconds=null,completed=false,finalStatus=null;
         while(true){
           const s=nativeStatus(),elapsed=Math.floor((Date.now()-began)/1000);

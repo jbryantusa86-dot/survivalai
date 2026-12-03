@@ -58,6 +58,15 @@ function run(h) {
  for(const q of unrelated)add('irrelevant reference rejection',q,()=>h.rankAndroidEvidence(q,pdfs,zims,original).length===0);
  // Keep the original 100 checks; add independent prompt-context regression cases.
  for(const [q,expected] of [["Why?",true],["Why does that happen?",true],["Why is it unsafe?",true],["Why not?",true],["What about winter?",true],["Continue",true],["Why does shading a solar panel reduce its output?",false],["Why is water collected from a roof not automatically safe to drink?",false],["Why should seeds be labeled with their variety and collection date?",false],["Why should I keep paper copies of important emergency phone numbers?",false],["What is magnetic declination?",false],["Why are batteries rated in amp-hours?",false]])add('follow-up context isolation',q,()=>h.isAndroidFollowUp(q)===expected);
+ const guideEntry={title:'Topographic Maps',file:'sections/navigation.html',anchor:'#topo-maps',content:'contour lines elevation map scale',tags:['topographic','contour']};
+ const guideQ='What do contour lines on a topographic map tell me?';
+ const candidates=[{...guideEntry,file:'https://example.org/sections/navigation.html'},{...guideEntry,anchor:''},{...guideEntry,file:'sections/security.html'},guideEntry];
+ add('bundled guide retrieval','Only local allowed anchored sections',()=>h.guideCandidates(guideQ,candidates).length===1&&h.guideCandidates(guideQ,candidates)[0]===guideEntry);
+ add('bundled guide retrieval','Reject unrelated topic',()=>h.guideCandidates('What is a violin concerto?',[guideEntry]).length===0);
+ add('bundled guide retrieval','Select relevant actual text',()=>h.guideSnippet(guideQ,guideEntry,['Contour lines connect points of equal elevation.','Lines close together = steep slope. Lines far apart = gentle slope.','Unrelated appendix']).text.includes('steep slope'));
+ add('bundled guide retrieval','Bound passage size',()=>h.guideSnippet(guideQ,guideEntry,['Contour lines connect points of equal elevation. '.repeat(30)]).text.length<=520);
+ add('bundled guide retrieval','No empty excerpt',()=>h.guideSnippet(guideQ,guideEntry,[])===null);
+ add('bundled guide retrieval','Reject title-only match',()=>h.guideSnippet(guideQ,guideEntry,['An unrelated appendix on pottery.'])===null);
  const summary={},failures=[];
  for(const c of checks){const group=summary[c.category]||={passed:0,total:0};group.total++;let ok=false;try{ok=!!c.fn();}catch(e){}if(ok)group.passed++;else failures.push({category:c.category,q:c.q});}
  return {total:checks.length,passed:checks.length-failures.length,summary,failures};
@@ -69,7 +78,7 @@ if(typeof require!=='undefined'&&require.main===module){
  const bot=fs.readFileSync(path.join(__dirname,'../assets/js/bunker-bot.js'),'utf8');
  const start=bot.indexOf('  function waterStorageAnswer(q)'),end=bot.indexOf('  function showSelectedOriginal(hits)');
  if(start<0||end<=start)throw Error('Evidence helpers unavailable');
- const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence,isAndroidFollowUp})');
+ const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence,isAndroidFollowUp,guideCandidates,guideSnippet})');
  const result=run(h);console.log(JSON.stringify(result,null,2));
- if(result.total!==112||result.failures.length)process.exitCode=1;
+ if(result.total!==118||result.failures.length)process.exitCode=1;
 }
