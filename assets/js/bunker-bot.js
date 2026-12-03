@@ -311,6 +311,16 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       .replace(/\b(?:difference|differences|between|approximately|automatically|include|mean|means|why|its|their|them|they|that|this|important|keep|before|prolonged)\b/gi,' ')
       .replace(/\b(shelf|stock)-(?=stable|rotation)/gi,'$1 ');
   }
+  // A narrow guide-first route for general family emergency contact planning.
+  // The original question still reaches the model unchanged. Never use this
+  // shortcut for explicit source searches, specific equipment or detailed plans.
+  function generalFamilyPlan(q){
+    return /\b(?:family|household)\b/i.test(q)&&
+      /\b(?:contact|communications?|communication)\s+plan\b/i.test(q)&&
+      /\b(?:what|how|include|create|make|prepare|establish|develop|plan)\b/i.test(q)&&
+      !/\b(?:quote|verbatim|page|citation|cite|sources?|books?|pdfs?|zim|kiwix|library|manual|according to|reference|references|search|specific|custom|tailor\w*|detail\w*|comprehensive|compare|comparison|budget|cost|price|buy|purchase|program\w*|frequency|frequencies|antenna|repeater|GMRS|FRS|amateur|ham|Meshtastic|MeshCore|Baofeng|Wouxun|satellite|school|workplace|business|medical|disability|legal|custody|court|marketing|insurance|UK|Canada|Australia|Europe)\b/i.test(guideQuery(q))&&
+      !/\b(?:\d+|two|three|four|five|six|seven|eight|nine|ten)\s+(?:people|persons?|children|adults?|members)\b/i.test(q);
+  }
   function guideCandidates(q,entries){
     const allowed=/^sections\/(?:navigation|navigation-no-gps|communications|prep-24h|prep-home|solar-power|food|field-water|agriculture|disasters|prep-stockpile|family-prepping)\.html$/;
     return entries.filter(e=>allowed.test(e.file)&&/^#[a-z0-9-]+$/i.test(e.anchor||''))
@@ -513,21 +523,26 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
         const a=document.createElement('a');a.href='/sections/prep-home.html#water';a.textContent='Open Home Preparedness — Emergency water at home';a.style.display='block';a.style.marginTop='.7rem';result.appendChild(a);
         conversationHistory.push({role:'assistant',content:storage});return;
       }
-      const outage=householdOutageQuery(text);
-      // Preserve the curated household/water routes, and search linked books on other questions.
+      const state=nativeStatus(),useAI=state.available&&state.model&&!$('ll-ai-search-only')?.checked;
+      const referenceOnly=/\b(?:quote|verbatim|exact passage|page number)\b/i.test(text);
+      const libraryRequest=referenceOnly||/\b(?:my (?:reference )?library|according to (?:my|the) (?:reference|library|document|manual)|(?:from|in) my (?:books|pdfs|references))\b/i.test(text);
+      const detailed=/\b(?:detail(?:ed|s)?|in depth|in-depth|comprehensive|elaborate|expand|explain fully)\b/i.test(text);
       const waterIntent=/\b(?:water|potable|drinking)\b/i.test(text)&&/\b(?:purif\w*|disinfect\w*|treat\w*|boil\w*|filter\w*|safe|drink\w*|potable|sterili\w*)\b/i.test(text);
-      const [indexed,personal,pdfSearch]=await Promise.all([outage?false:loadAndroidIndex(),outage||waterIntent?{hits:[],disabled:true}:searchPersonalZims(text),outage||waterIntent?{hits:[]}:searchLinkedPdfIndex(text)]);if(androidStopped)return;
+      // Resolve a tightly scoped built-in topic before spending time scanning
+      // large personal libraries. If no actual relevant passage loads, retain
+      // the ordinary search route. Reference-only mode always retains search.
+      const candidate=useAI&&!libraryRequest&&!detailed&&!waterIntent&&generalFamilyPlan(text)?await findGuideEvidence('family communications plan emergency contacts meeting points'):null;
+      const familyGuide=candidate?.href==='/sections/communications.html#family-comms'?candidate:null;
+      if(androidStopped)return;
+      const outage=!familyGuide&&householdOutageQuery(text);
+      const [indexed,personal,pdfSearch]=await Promise.all([outage||familyGuide?false:loadAndroidIndex(),outage||waterIntent||familyGuide?{hits:[],disabled:true}:searchPersonalZims(text),outage||waterIntent||familyGuide?{hits:[]}:searchLinkedPdfIndex(text)]);if(androidStopped)return;
       if(outage)addOutageSource();
       const potable=indexed?Librarian.drinkingWaterQuery(text):/\b(?:water|potable)\b/i.test(text)&&/\b(?:purif\w*|boil\w*|drink\w*|disinfect\w*|filter\w*)\b/i.test(text);
       const guidance=potable?'US guide: Prefer safe bottled/stored water. For microbial contamination, clarify cloudy water and bring it to a rolling boil for one minute (three minutes above 6,500 feet). Boiling does not remove fuel, toxic chemicals, metals or salt. Roof runoff can contain germs and chemicals; do not assume boiling or filtering makes it safe to drink. Use a safe alternative when contamination is uncertain. Follow official advisories; use the updated Emergency water treatment section for bleach and filter guidance. Do not use potassium permanganate for drinking-water disinfection.':'';
-      const state=nativeStatus(),useAI=state.available&&state.model&&!$('ll-ai-search-only')?.checked;
       const original=indexed?Librarian.searchChunks(text,4):[];
-      const referenceOnly=/\b(?:quote|verbatim|exact passage|page number)\b/i.test(text);
-      const libraryRequest=referenceOnly||/\b(?:my (?:reference )?library|according to (?:my|the) (?:reference|library|document|manual)|(?:from|in) my (?:books|pdfs|references))\b/i.test(text);
       const bundled=useAI&&!libraryRequest?original.filter(c=>relevantGeneralBundled(text,c)):original;
       const ranked=rankAndroidEvidence(text,pdfSearch.hits,personal.hits,bundled);
-      const detailed=/\b(?:detail(?:ed|s)?|in depth|in-depth|comprehensive|elaborate|expand|explain fully)\b/i.test(text);
-      const guide=useAI&&!outage&&!waterIntent&&!potable&&!libraryRequest?await findGuideEvidence(text):null;
+      const guide=familyGuide||(useAI&&!outage&&!waterIntent&&!potable&&!libraryRequest?await findGuideEvidence(text):null);
       if(androidStopped)return;
       const waterGuideOnly=curatedWaterOnly(useAI,potable,libraryRequest);
       const selected=guide||waterGuideOnly?[]:selectAndroidEvidence(ranked,useAI,referenceOnly,detailed);
@@ -536,6 +551,11 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
         if(/\b(?:roof|rainwater|runoff)\b/i.test(text))showGuideEvidence({title:'Rainwater collection',href:'/sections/field-water.html#rain'});
       }
       if(guide)showGuideEvidence(guide);
+      if(familyGuide){
+        const note=document.createElement('div');note.className='aria-guide-first-note';note.style.cssText='padding:.4rem;font-size:.8rem;opacity:.85';
+        note.textContent='Built-in family plan matched. Personal book search skipped for this answer. Ask to search my library for additional sources, or select Reference search only in Settings.';
+        $('aria-messages')?.appendChild(note);
+      }
       const pdfHits=selected.filter(x=>x.type==='pdf').map(x=>x.h);
       const zimHits=selected.filter(x=>x.type==='zim').map(x=>x.h);
       const hits=selected.filter(x=>x.type==='original').map(x=>x.h);

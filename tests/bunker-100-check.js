@@ -93,6 +93,8 @@ function run(h) {
   add('guide normalization',prefix+'What is the difference between a tornado watch and a tornado warning?',()=>h.guideQuery(prefix+'What is the difference between a tornado watch and a tornado warning?')===h.guideQuery('What is the difference between a tornado watch and a tornado warning?'));
  }
  for(const q of ['What should a vehicle emergency kit contain?','What should my home first aid kit contain?','What emergency supplies should I buy for my household for six months?','What does my reference library say a household emergency kit should contain?','What is the price of a household emergency kit?','How should I program a radio?'])add('household kit route isolation',q,()=>!h.householdKitQuery(q));
+ for(const q of ['What should a household emergency contact plan include if cellular service and electricity are unavailable?','How do I make a family communications plan for a blackout?','What should a household emergency contact plan include?','What should a family communication plan include?','Using offline references, What should a household emergency contact plan include?'])add('family guide-first routing',q,()=>h.generalFamilyPlan(q));
+ for(const q of ['What should a household emergency kit contain?','How do I program a GMRS radio for a family communications plan?','What does my library say about a household emergency contact plan?','Quote a family communications plan from a book','Search my PDFs for a family contact plan','Create a family communications plan for six people','Compare satellite devices for a family communications plan','Make a detailed family communications plan','What should a school family contact plan include?','What is magnetic north?','Why keep paper copies of emergency phone numbers?','How much should I budget for a family communications plan?'])add('family guide-first isolation',q,()=>!h.generalFamilyPlan(q));
  const summary={},failures=[];
  for(const c of checks){const group=summary[c.category]||={passed:0,total:0};group.total++;let ok=false;try{ok=!!c.fn();}catch(e){}if(ok)group.passed++;else failures.push({category:c.category,q:c.q});}
  return {total:checks.length,passed:checks.length-failures.length,summary,failures};
@@ -104,7 +106,7 @@ if(typeof require!=='undefined'&&require.main===module){
  const bot=fs.readFileSync(path.join(__dirname,'../assets/js/bunker-bot.js'),'utf8');
  const start=bot.indexOf('  function waterStorageAnswer(q)'),end=bot.indexOf('  function showSelectedOriginal(hits)');
  if(start<0||end<=start)throw Error('Evidence helpers unavailable');
- const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence,isAndroidFollowUp,guideCandidates,guideSnippet,curatedWaterOnly,waterWeightAnswer,relevantGeneralBundled,guideQuery,householdKitQuery})');
+ const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence,isAndroidFollowUp,guideCandidates,guideSnippet,curatedWaterOnly,waterWeightAnswer,relevantGeneralBundled,guideQuery,householdKitQuery,generalFamilyPlan})');
  const result=run(h);console.log(JSON.stringify(result,null,2));
- if(result.total!==167||result.failures.length)process.exitCode=1;
+ if(result.total!==184||result.failures.length)process.exitCode=1;
 }

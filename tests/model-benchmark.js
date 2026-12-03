@@ -36,7 +36,8 @@ const holdouts=[
  {id:'holdout-pantry',q:'What information should a pantry stock rotation tracker record?',must:[/quantity|amount/i,/date/i,/food|item/i]},
  {id:'holdout-map',q:'What should I mark on a paper map before a prolonged outage?',must:[/route|road/i,/meeting|landmark|location/i]},
  {id:'holdout-mesh',q:'Can a normal Meshtastic LoRa node replace a voice radio for spoken calls?',must:[/text|data|message/i,/not|cannot|can.t|no/i,/voice|spoken/i]},
- {id:'holdout-seeds',q:'What information is useful on a saved seed packet label?',must:[/variety/i,/date|year/i]}
+ {id:'holdout-seeds',q:'What information is useful on a saved seed packet label?',must:[/variety/i,/date|year/i]},
+ {id:'holdout-family-outage',q:'How should a household communications plan work during a blackout with no cellular service?',must:[/contact/i,/meeting|meet|reunif/i,/check.in|scheduled/i,/radio|batter/i]}
 ];
 const prefixes=['','In practical terms, ','For household preparedness, ','Please explain: ','Using offline references, '];
 const full=process.env.BENCH_FULL==='true';
