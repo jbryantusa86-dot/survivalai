@@ -65,6 +65,8 @@ catch (e) { fail('calc-syntax', e.message); }
 /* Offline evidence ranking and deterministic water storage regressions. */
 try {
   const bot=read('assets/js/bunker-bot.js');
+  const prompt=bot.slice(bot.indexOf('const SYSTEM_PROMPT'),bot.indexOf('Using the bundled library'));
+  if(!prompt.includes('US customary units') || !prompt.includes('911') || /written for UK households first|Use UK terms/.test(prompt)) throw Error('US default system prompt regressed');
   const start=bot.indexOf('  function waterStorageAnswer(q)');
   const end=bot.indexOf('  function showSelectedOriginal(hits)');
   if(start<0||end<=start)throw Error('Offline evidence helpers not found');
@@ -391,6 +393,30 @@ async function browserChecks() {
   await desk.waitForSelector('.calc[data-calc=buylist] [data-price]');
   const spend = await desk.$eval('.calc[data-calc=buylist] [data-o=spend]', e => e.textContent);
   if (!/^\$\d+\.\d{2}$/.test(spend)) fail('calc', 'US shopping total formatting: ' + spend);
+
+  // US vehicle payload and water storage weight estimators: known numerical cases.
+  const amount = async (selector) => Number((await desk.$eval(selector, e => e.textContent)).replace(/[^0-9.-]/g, ''));
+  const setCalc = async (selector, value) => desk.$eval(selector, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', {bubbles:true})); }, String(value));
+  const close = (a,b) => Number.isFinite(a) && Math.abs(a-b)<0.15;
+  await desk.goto(BASE_URL + 'sections/prep-urban.html');
+  const fl = '.calc[data-calc=floorload]';
+  await desk.waitForSelector(fl+' [data-o=kg]', {state:'attached'});
+  for(const [k,v] of [['g',5],['t',2],['n',8],['a',4]]) await setCalc(fl+' input[id$='+k+']',v);
+  if(!close(await amount(fl+' [data-o=kg]'),349.6) || !close(await amount(fl+' [data-o=kn]'),87.4)) fail('calc-us','water storage: expected 349.6 lb and 87.4 lb/sq ft');
+  await setCalc(fl+' input[id$=a]',0);
+  if(await desk.$eval(fl+' [data-o=kn]',e=>e.textContent)!=='Enter footprint') fail('calc-us','zero footprint not rejected');
+  await desk.goto(BASE_URL + 'sections/prep-van.html');
+  const vl = '.calc[data-calc=vanload]';
+  await desk.waitForSelector(vl+' [data-o=tot]', {state:'attached'});
+  for(const [k,v] of [['m',9000],['r',7000],['p',500],['w',20],['g',40],['a',100]]) await setCalc(vl+' input[id$='+k+']',v);
+  if(!close(await amount(vl+' [data-o=tot]'),7806.8) || !close(await amount(vl+' [data-o=left]'),1193.2)) fail('calc-us','vehicle payload estimate is incorrect');
+  await setCalc(vl+' input[id$=p]',2000);
+  if(!(await desk.$eval(vl+' .vl-bar',e=>e.classList.contains('over')))) fail('calc-us','vehicle overload warning not activated');
+  const vr = '.calc[data-calc=vanrange]';
+  await desk.waitForSelector(vr+' [data-o=mi]', {state:'attached'});
+  for(const [k,v] of [['t',37.85411784],['j',0],['e',20],['n',0],['h',0]]) await setCalc(vr+' input[id$='+k+']',v);
+  await setCalc(vr+' select[id$=u]','mpg');
+  if(await amount(vr+' [data-o=mi]')!==200) fail('calc-us','10 US gallons at 20 mpg should give 200 miles');
 
   // Sun clock: London midsummer noon sun stands about 62° high; the overhang shades the window then.
   await desk.goto(BASE_URL + 'sections/shelter.html'); await desk.waitForSelector('.calc[data-calc=sun] .calc-ov', { timeout: 5000 }).catch(() => fail('calc', 'shelter.html: sun clock did not render'));
