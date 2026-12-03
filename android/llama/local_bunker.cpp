@@ -10,6 +10,7 @@
 #include <vector>
 #include <unistd.h>
 namespace {
+constexpr int PROMPT_BATCH = 256;
 struct Engine {
     llama_model *model=nullptr;
     llama_context *ctx=nullptr;
@@ -39,7 +40,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_
         auto p=llama_model_default_params();p.n_gpu_layers=0;p.load_mode=LLAMA_LOAD_MODE_MMAP;p.progress_callback=progress;p.progress_callback_user_data=&s;
         s.model=llama_model_load_from_file_ptr(s.file,p);
         if(!s.model||s.cancelled||llama_model_has_encoder(s.model))throw std::runtime_error("Choose a compatible decoder-only GGUF instruction model");
-        auto cp=llama_context_default_params();cp.n_ctx=4096;cp.n_batch=128;cp.n_ubatch=128;cp.n_threads=threads;cp.n_threads_batch=threads;cp.abort_callback=abort_eval;cp.abort_callback_data=&s;
+        auto cp=llama_context_default_params();cp.n_ctx=4096;cp.n_batch=PROMPT_BATCH;cp.n_ubatch=128;cp.n_threads=threads;cp.n_threads_batch=threads;cp.abort_callback=abort_eval;cp.abort_callback_data=&s;
         s.ctx=llama_init_from_model(s.model,cp);if(!s.ctx||s.cancelled)throw std::runtime_error("Cannot create model context");
     }catch(const std::exception &x){if(h)reinterpret_cast<Engine*>(h)->clear();fail(e,x.what());}
 }
@@ -67,8 +68,8 @@ extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_
         jmethodID report=e->GetMethodID(cls,"promptProgress","(II)V"),decode=e->GetMethodID(cls,"decoding","()V");
         if(!report||!decode)return;
         e->CallVoidMethod(self,report,0,count);if(e->ExceptionCheck())return;
-        for(size_t pos=0;pos<tokens.size()&&!s.cancelled;pos+=128){
-            int batch=static_cast<int>(std::min<size_t>(128,tokens.size()-pos));
+        for(size_t pos=0;pos<tokens.size()&&!s.cancelled;pos+=PROMPT_BATCH){
+            int batch=static_cast<int>(std::min<size_t>(PROMPT_BATCH,tokens.size()-pos));
             if(llama_decode(s.ctx,llama_batch_get_one(tokens.data()+pos,batch))!=0){if(s.cancelled)return;throw std::runtime_error("Model could not process prompt");}
             e->CallVoidMethod(self,report,static_cast<jint>(pos+batch),count);if(e->ExceptionCheck())return;
         }
@@ -78,9 +79,10 @@ extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_
         if(!sampler)throw std::runtime_error("Cannot initialize sampler");
         jmethodID append=e->GetMethodID(e->GetObjectClass(self),"appendPiece","([B)V");if(!append)return;
         jmethodID capped=e->GetMethodID(cls,"reachedLengthLimit","()V");if(!capped)return;
+        std::vector<char> piece(256);
         for(int i=0;i<limit&&!s.cancelled;i++){
             llama_token t=llama_sampler_sample(sampler.get(),s.ctx,-1);if(llama_vocab_is_eog(vocab,t))break;
-            std::vector<char> piece(256);int len=llama_token_to_piece(vocab,t,piece.data(),piece.size(),0,false);
+            int len=llama_token_to_piece(vocab,t,piece.data(),piece.size(),0,false);
             if(len<0){piece.resize(-len);len=llama_token_to_piece(vocab,t,piece.data(),piece.size(),0,false);}
             if(len>0){jbyteArray a=e->NewByteArray(len);if(!a)return;e->SetByteArrayRegion(a,0,len,reinterpret_cast<const jbyte*>(piece.data()));e->CallVoidMethod(self,append,a);e->DeleteLocalRef(a);if(e->ExceptionCheck())return;}
             if(i==limit-1&&!s.cancelled){e->CallVoidMethod(self,capped);if(e->ExceptionCheck())return;}
