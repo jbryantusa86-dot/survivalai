@@ -247,13 +247,22 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
   }
   function evidenceScore(q,title,body){
     const terms=evidenceWords(q);if(!terms.length)return 0;
-    const tokens=s=>new Set((String(s).toLowerCase().match(/[a-z][a-z0-9-]+/g)||[]).map(evidenceStem));
-    const t=tokens(title),b=tokens(body);
+    const words=s=>(String(s).toLowerCase().match(/[a-z][a-z0-9-]+/g)||[]).filter(w=>!EVIDENCE_STOP.has(w)).map(evidenceStem);
+    const tw=words(title),bw=words(body),t=new Set(tw),b=new Set(bw);
     const tm=terms.filter(w=>t.has(w)).length,bm=terms.filter(w=>b.has(w)).length;
     const matched=terms.filter(w=>t.has(w)||b.has(w)).length;
-    if(matched<Math.min(2,terms.length)||matched/terms.length<0.34)return 0;
+    // Require stronger topical coverage for longer questions. Generic matches alone
+    // must not turn a tangential passage into an apparent authoritative reference.
+    if(matched<Math.min(2,terms.length)||matched/terms.length<0.5)return 0;
     if(!bm&&tm<Math.min(2,terms.length))return 0;
-    return (matched/terms.length)*10+3*bm+2*tm+(tm===terms.length&&terms.length>=2?8:0);
+    const queryPairs=terms.slice(1).map((w,i)=>terms[i]+' '+w);
+    const pairs=ws=>new Set(ws.slice(1).map((w,i)=>ws[i]+' '+w));
+    const tp=pairs(tw),bp=pairs(bw);
+    const phraseHits=queryPairs.filter(p=>tp.has(p)||bp.has(p)).length;
+    // Without a title match or a matching phrase, demand at least three distinct
+    // body terms (or every term for short queries). This is a relevance heuristic.
+    if(!tm&&!phraseHits&&bm<Math.min(3,terms.length))return 0;
+    return (matched/terms.length)*12+2*bm+4*tm+5*phraseHits+(tm===terms.length&&terms.length>=2?8:0);
   }
   function rankAndroidEvidence(q,pdfs,zims,original){
     return [...pdfs.map(h=>({type:'pdf',h,score:evidenceScore(q,h.book,h.text)})),...zims.map(h=>({type:'zim',h,score:evidenceScore(q,h.title,h.text)})),...original.map(h=>({type:'original',h,score:evidenceScore(q,h.s,h.t)}))].filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
