@@ -70,7 +70,7 @@ try {
   const start=bot.indexOf('  function waterStorageAnswer(q)');
   const end=bot.indexOf('  function showSelectedOriginal(hits)');
   if(start<0||end<=start)throw Error('Offline evidence helpers not found');
-  const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,evidenceScore,rankAndroidEvidence,selectAndroidEvidence})');
+  const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,evidenceScore,rankAndroidEvidence,selectAndroidEvidence,heatEmergencyAnswer})');
   if(!h.waterStorageAnswer('What does my reference library recommend for storing drinking water for a family of six for 30 days?')?.includes('180 US gallons'))throw Error('Incorrect family water total');
   if(h.waterStorageAnswer('How do I disinfect stored water for an emergency?')!==null)throw Error('Storage route intercepted disinfection');
   if(h.evidenceScore('According to my reference library, how much water should one person store per day for an emergency? Quote the relevant passage and identify the document and page number.','Water supply and sanitation in El Salvador','Water supply and sanitation in El Salvador')!==0)throw Error('Unrelated article accepted');
@@ -82,6 +82,9 @@ try {
   if(h.selectAndroidEvidence(candidates,true,false,true)[1]?.type!=='zim')throw Error('Detailed answer did not select a distinct relevant source');
   if(h.selectAndroidEvidence([candidates[0],candidates[3]],true,false,true).length!==1)throw Error('Weak second source accepted');
   if(h.selectAndroidEvidence(candidates,true,true,false).length!==4)throw Error('Reference-only coverage regressed');
+  const heat=h.heatEmergencyAnswer('What are the differences between heat exhaustion and heat stroke, and how should I respond to each? Use my offline reference library.');
+  if(!heat?.includes('Call 911 immediately')||!heat.includes('begin active cooling')||!heat.includes('sweating does not rule out')||!heat.includes('HEAT EXHAUSTION: Heavy sweating'))throw Error('Heat emergency safety guidance missing');
+  if(h.heatEmergencyAnswer('Quote the exact passage about heat stroke from my PDF')!==null||h.heatEmergencyAnswer('How do I use a compass?')!==null)throw Error('Heat route intercepted unrelated or quotation question');
 } catch(e) { fail('offline-evidence',e.message); }
 
 /* ── 1. Internal links and anchors ───────────────────────────────── */
@@ -663,7 +666,7 @@ async function browserChecks() {
   await pHome.evaluate(()=>{
     window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.kiwixStarted?'ready':'idle',text:window.kiwixStarted?'Test Kiwix answer.':'',warmStart:true,loadMs:50,promptMs:1200,generationMs:3400}),start:(sys,q,limit)=>{window.kiwixStarted=true;window.kiwixPrompt=sys;return true;},cancel:()=>{}};
   });
-  await pHome.locator('#aria-input').fill('What is heat exhaustion?');
+  await pHome.locator('#aria-input').fill('Explain heat exhaustion epidemiology.');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Test Kiwix answer.'),{},{timeout:60000});
   if(await pHome.evaluate(()=>!window.kiwixPrompt.includes('WikiMed — Heat exhaustion')||!window.kiwixPrompt.includes('This is a test excerpt.')))fail('offline-bunker','linked Kiwix excerpt missing from AI prompt');
