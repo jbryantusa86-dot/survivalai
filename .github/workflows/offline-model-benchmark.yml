@@ -1,0 +1,90 @@
+name: Offline model benchmark
+
+on:
+  push:
+    branches: [native-kiwix-development]
+    paths:
+      - '.github/workflows/offline-model-benchmark.yml'
+      - 'tests/model-benchmark.js'
+      - 'assets/js/bunker-bot.js'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Run all 100 question variations instead of 20 baseline questions
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-model-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      BENCH_FULL: ${{ github.event.inputs.full || 'false' }}
+      BENCH_REPORT: benchmark-report.json
+      LLAMA_REV: 171527522610996f5f0acf12334e185156ca8f44
+      MODEL_SHA: 626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser and compiler
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y cmake ninja-build build-essential
+      - name: Build pinned llama.cpp CPU server
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="$RUNNER_TEMP/llama.cpp"
+          git init "$SRC"
+          git -C "$SRC" remote add origin https://github.com/ggml-org/llama.cpp.git
+          git -C "$SRC" fetch --depth 1 origin "$LLAMA_REV"
+          git -C "$SRC" checkout --detach FETCH_HEAD
+          test "$(git -C "$SRC" rev-parse HEAD)" = "$LLAMA_REV"
+          cmake -S "$SRC" -B "$RUNNER_TEMP/llama-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF \
+            -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_SERVER=ON -DLLAMA_CURL=OFF -DGGML_NATIVE=OFF
+          cmake --build "$RUNNER_TEMP/llama-build" --target llama-server --parallel 2
+      - name: Obtain and verify official public Qwen test model
+        run: |
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/benchmark.gguf" \
+            https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf
+          echo "$MODEL_SHA  $RUNNER_TEMP/benchmark.gguf" | sha256sum --check
+      - name: Run actual model against application prompts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 > benchmark-site.log 2>&1 &
+          SITE_PID=$!
+          "$RUNNER_TEMP/llama-build/bin/llama-server" -m "$RUNNER_TEMP/benchmark.gguf" \
+            --host 127.0.0.1 --port 8081 -c 4096 -t 4 -b 256 -ub 128 -ngl 0 --parallel 1 \
+            > benchmark-model.log 2>&1 &
+          MODEL_PID=$!
+          trap 'kill "$SITE_PID" "$MODEL_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 120); do
+            kill -0 "$MODEL_PID" || { tail -n 80 benchmark-model.log; exit 1; }
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null && curl -fsS http://127.0.0.1:8081/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8081/health
+          node tests/model-benchmark.js
+      - name: Publish answer report and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Last-Light-model-benchmark
+          path: |
+            benchmark-report.json
+            benchmark-model.log
+            benchmark-site.log
+          if-no-files-found: warn
+          retention-days: 14
