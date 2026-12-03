@@ -247,7 +247,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     const matched=terms.filter(w=>t.has(w)||b.has(w)).length;
     if(matched<Math.min(2,terms.length)||matched/terms.length<0.34)return 0;
     if(!bm&&tm<Math.min(2,terms.length))return 0;
-    return (matched/terms.length)*10+3*bm+2*tm;
+    return (matched/terms.length)*10+3*bm+2*tm+(tm===terms.length&&terms.length>=2?8:0);
   }
   function rankAndroidEvidence(q,pdfs,zims,original){
     return [...pdfs.map(h=>({type:'pdf',h,score:evidenceScore(q,h.book,h.text)})),...zims.map(h=>({type:'zim',h,score:evidenceScore(q,h.title,h.text)})),...original.map(h=>({type:'original',h,score:evidenceScore(q,h.s,h.t)}))].filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
