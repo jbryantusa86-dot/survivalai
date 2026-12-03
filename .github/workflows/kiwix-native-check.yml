@@ -25,8 +25,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      # Cache only public native outputs and their corresponding source.
+      # Any change to native code, dependency pins, toolchain or recipe invalidates it.
+      - name: Restore exact native build cache
+        id: native_cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/last-light-native-cache
+          key: last-light-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/kiwix-native-check.yml', 'android/kiwix/CMakeLists.txt', 'android/kiwix/*.cpp', 'android/kiwix/patch-saf-descriptors.py', 'android/llama/CMakeLists.txt', 'android/llama/*.cpp') }}
       - name: Prepare Android SDK and pinned NDK
         shell: bash
+        env:
+          NATIVE_CACHE_HIT: ${{ steps.native_cache.outputs.cache-hit }}
         run: |
           set -euo pipefail
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
@@ -47,17 +57,21 @@ jobs:
             rm -rf "$TMP"
           fi
           echo "$(dirname "$MANAGER")" >> "$GITHUB_PATH"
-          if [[ ! -f "$SDK/ndk/$NDK_VERSION/build/cmake/android.toolchain.cmake" ]]; then
+          if [[ "$NATIVE_CACHE_HIT" != "true" && ! -f "$SDK/ndk/$NDK_VERSION/build/cmake/android.toolchain.cmake" ]]; then
             set +o pipefail
             yes | "$MANAGER" --sdk_root="$SDK" --licenses
             set -o pipefail
             "$MANAGER" --sdk_root="$SDK" --install "ndk;$NDK_VERSION"
           fi
-          test -f "$SDK/ndk/$NDK_VERSION/build/cmake/android.toolchain.cmake"
-          set +o pipefail
-          yes | "$MANAGER" --sdk_root="$SDK" --licenses
-          set -o pipefail
-          "$MANAGER" --sdk_root="$SDK" --install "ndk;$RUNTIME_NDK" "build-tools;34.0.0"
+          if [[ "$NATIVE_CACHE_HIT" != "true" ]]; then
+            test -f "$SDK/ndk/$NDK_VERSION/build/cmake/android.toolchain.cmake"
+          fi
+          if [[ ! -f "$SDK/ndk/$RUNTIME_NDK/build/cmake/android.toolchain.cmake" || ! -x "$SDK/build-tools/34.0.0/apksigner" ]]; then
+            set +o pipefail
+            yes | "$MANAGER" --sdk_root="$SDK" --licenses
+            set -o pipefail
+            "$MANAGER" --sdk_root="$SDK" --install "ndk;$RUNTIME_NDK" "build-tools;34.0.0"
+          fi
           if [[ ! -f "$SDK/platforms/android-34/android.jar" ]]; then
             set +o pipefail
             yes | "$MANAGER" --sdk_root="$SDK" --licenses
@@ -65,23 +79,34 @@ jobs:
             "$MANAGER" --sdk_root="$SDK" --install "platforms;android-34"
           fi
       - name: Set up pinned native toolchain
+        if: steps.native_cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config ninja-build cmake autoconf automake libtool gettext bison flex gperf curl unzip xz-utils
+          # Hosted runners usually have most prerequisites already.
+          PACKAGES=(build-essential pkg-config ninja-build cmake autoconf automake libtool gettext bison flex gperf curl unzip xz-utils)
+          MISSING=()
+          for pkg in "${PACKAGES[@]}"; do
+            if ! dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -qx 'install ok installed'; then MISSING+=("$pkg"); fi
+          done
+          if (( ${#MISSING[@]} )); then
+            sudo timeout 300 apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
+            sudo timeout 300 apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y "${MISSING[@]}"
+          fi
           python -m pip install 'meson==1.11.2' distro paramiko
           git clone https://github.com/kiwix/kiwix-build.git "$RUNNER_TEMP/kiwix-build"
           git -C "$RUNNER_TEMP/kiwix-build" checkout --detach "$KIWIX_REV"
           test "$(git -C "$RUNNER_TEMP/kiwix-build" rev-parse HEAD)" = "$KIWIX_REV"
           python -m pip install --no-deps "$RUNNER_TEMP/kiwix-build"
       - name: Compile libzim and its dependencies for Android ARM64 with matching sources
+        if: steps.native_cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/last-light-kiwix"
           kiwix-build --working-dir "$RUNNER_TEMP/last-light-kiwix" --config android_arm64 --make-release --fast-clone --hide-progress --dont-install-packages --assume-packages-installed -v libzim
       - name: Apply Android SAF descriptor patch and rebuild libzim
+        if: steps.native_cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -93,6 +118,7 @@ jobs:
           git -C "$SRC" diff --check
           git -C "$SRC" diff --stat
       - name: Check native archive API and Android linkage
+        if: steps.native_cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -116,6 +142,7 @@ jobs:
           javac -source 8 -target 8 -classpath "$ANDROID_HOME/platforms/android-34/android.jar" -d "$RUNNER_TEMP/last-light-java" $(find android/src -name '*.java')
           echo "Java and JNI compilation passed."
       - name: Compile embedded llama.cpp for ARM64
+        if: steps.native_cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -131,34 +158,25 @@ jobs:
             -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_shared \
             -DCMAKE_BUILD_TYPE=Release -DLLAMA_SOURCE="$SRC"
           cmake --build "$RUNNER_TEMP/last-light-llama" --target lastlight_llama --parallel 2
-          echo "LL_LLAMA_LICENSE=$SRC/LICENSE" >> "$GITHUB_ENV"
-      - name: Stage native libraries and validate 16 KiB ELF alignment
+      - name: Populate exact native cache
+        if: steps.native_cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          NDK="$ANDROID_HOME/ndk/$RUNTIME_NDK"
-          TOOL="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
-          LIBS="$RUNNER_TEMP/last-light-native-libs"
-          mkdir -p "$LIBS"
-          cp "$RUNNER_TEMP/last-light-kiwix-probe/liblastlight_zim.so" "$LIBS/"
-          cp "$RUNNER_TEMP/last-light-llama/liblastlight_llama.so" "$LIBS/"
+          CACHE="$RUNNER_TEMP/last-light-native-cache"
+          mkdir -p "$CACHE/libs"
+          cp "$RUNNER_TEMP/last-light-kiwix-probe/liblastlight_zim.so" "$CACHE/libs/"
+          cp "$RUNNER_TEMP/last-light-llama/liblastlight_llama.so" "$CACHE/libs/"
           LIB="$(find "$RUNNER_TEMP/last-light-kiwix/BUILD_android_arm64/INSTALL" -name libzim.so -print -quit)"
           test -f "$LIB"
-          cp -L "$LIB" "$LIBS/libzim.so"
-          cp "$TOOL/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" "$LIBS/"
-          "$TOOL/bin/llvm-strip" --strip-unneeded "$LIBS/liblastlight_zim.so" "$LIBS/libzim.so" "$LIBS/liblastlight_llama.so"
-          python3 android/kiwix/check-elf.py "$TOOL/bin/llvm-readelf" "$LIBS"
-          echo "LL_NATIVE_LIBS=$LIBS" >> "$GITHUB_ENV"
-      - name: Prepare exact matching source archive
-        shell: bash
-        run: |
-          set -euo pipefail
+          cp -L "$LIB" "$CACHE/libs/libzim.so"
+          cp "$RUNNER_TEMP/llama.cpp/LICENSE" "$CACHE/llama-LICENSE"
+          TOOL="$ANDROID_HOME/ndk/$RUNTIME_NDK/toolchains/llvm/prebuilt/linux-x86_64"
+          "$TOOL/bin/llvm-strip" --strip-unneeded "$CACHE/libs/liblastlight_zim.so" "$CACHE/libs/libzim.so" "$CACHE/libs/liblastlight_llama.so"
           SRC="$RUNNER_TEMP/last-light-kiwix/SOURCE"
-          OUT="$RUNNER_TEMP/last-light-corresponding-source"
-          mkdir -p "$OUT/project" "$OUT/dependencies" "$OUT/toolchain"
-          git archive HEAD | tar -x -C "$OUT/project"
+          OUT="$RUNNER_TEMP/last-light-native-source"
+          mkdir -p "$OUT/dependencies/llama.cpp" "$OUT/toolchain"
           git -C "$RUNNER_TEMP/kiwix-build" archive HEAD | tar -x -C "$OUT/toolchain"
-          mkdir -p "$OUT/dependencies/llama.cpp"
           git -C "$RUNNER_TEMP/llama.cpp" archive HEAD | tar -x -C "$OUT/dependencies/llama.cpp"
           git -C "$RUNNER_TEMP/llama.cpp" rev-parse HEAD > "$OUT/llama-commit.txt"
           for d in lzma-5.2.6 zstd-1.5.7 icu4c-73.2 zlib-1.3.1 uuid-1.47.3 xapian-core-1.4.26 libzim_release; do
@@ -169,6 +187,39 @@ jobs:
           test -f "$OUT/dependencies/libzim_release/COPYING"
           test -f "$OUT/dependencies/xapian-core-1.4.26/COPYING"
           git -C "$SRC/libzim_release" rev-parse HEAD > "$OUT/libzim-commit.txt"
+          tar -czf "$CACHE/native-source.tar.gz" -C "$OUT" .
+          (cd "$CACHE" && sha256sum libs/*.so llama-LICENSE native-source.tar.gz > SHA256SUMS)
+      - name: Stage native libraries and validate 16 KiB ELF alignment
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_HOME/ndk/$RUNTIME_NDK"
+          TOOL="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
+          LIBS="$RUNNER_TEMP/last-light-native-libs"
+          CACHE="$RUNNER_TEMP/last-light-native-cache"
+          (cd "$CACHE" && sha256sum --check SHA256SUMS)
+          mkdir -p "$LIBS"
+          for lib in liblastlight_zim.so libzim.so liblastlight_llama.so; do
+            test -s "$CACHE/libs/$lib"
+            cp "$CACHE/libs/$lib" "$LIBS/"
+          done
+          cp "$TOOL/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" "$LIBS/"
+          python3 android/kiwix/check-elf.py "$TOOL/bin/llvm-readelf" "$LIBS"
+          echo "LL_NATIVE_LIBS=$LIBS" >> "$GITHUB_ENV"
+          echo "LL_LLAMA_LICENSE=$CACHE/llama-LICENSE" >> "$GITHUB_ENV"
+      - name: Prepare exact matching source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          CACHE="$RUNNER_TEMP/last-light-native-cache"
+          OUT="$RUNNER_TEMP/last-light-corresponding-source"
+          mkdir -p "$OUT/project"
+          tar -xzf "$CACHE/native-source.tar.gz" -C "$OUT"
+          git archive HEAD | tar -x -C "$OUT/project"
+          test -f "$OUT/dependencies/libzim_release/COPYING"
+          test -f "$OUT/dependencies/xapian-core-1.4.26/COPYING"
+          test "$(cat "$OUT/llama-commit.txt")" = "171527522610996f5f0acf12334e185156ca8f44"
+          test -s "$OUT/libzim-commit.txt"
           cp "$ANDROID_HOME/ndk/$RUNTIME_NDK/NOTICE" "$OUT/toolchain/NDK-runtime-NOTICE"
           cp android/kiwix/NOTICE.md "$OUT/"
           mkdir -p dist
