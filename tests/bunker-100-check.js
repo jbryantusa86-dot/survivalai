@@ -56,6 +56,8 @@ function run(h) {
  for(const [title,...questions] of topics)for(const q of questions)add('fixture retrieval',q,()=>titleOf(h.rankAndroidEvidence(q,pdfs,zims,original)[0])===title);
  const unrelated=['What is a violin concerto?','Explain Renaissance painting.','What is a lunar eclipse?','How does a sewing machine work?','What is a ballet recital?','Explain algebraic topology.','What is a coral reef?','How do penguins migrate?','Explain ceramic glazing.','What is a jazz chord?','How does a telescope work?','What is a parliamentary coalition?','Explain poetry meter.','What is a prime number?','What is a chess opening?','Explain ocean tides.','What is a dental crown?','What is a butterfly chrysalis?','Explain classical sculpture.','What is a violin bow?'];
  for(const q of unrelated)add('irrelevant reference rejection',q,()=>h.rankAndroidEvidence(q,pdfs,zims,original).length===0);
+ // Keep the original 100 checks; add independent prompt-context regression cases.
+ for(const [q,expected] of [["Why?",true],["Why does that happen?",true],["Why is it unsafe?",true],["Why not?",true],["What about winter?",true],["Continue",true],["Why does shading a solar panel reduce its output?",false],["Why is water collected from a roof not automatically safe to drink?",false],["Why should seeds be labeled with their variety and collection date?",false],["Why should I keep paper copies of important emergency phone numbers?",false],["What is magnetic declination?",false],["Why are batteries rated in amp-hours?",false]])add('follow-up context isolation',q,()=>h.isAndroidFollowUp(q)===expected);
  const summary={},failures=[];
  for(const c of checks){const group=summary[c.category]||={passed:0,total:0};group.total++;let ok=false;try{ok=!!c.fn();}catch(e){}if(ok)group.passed++;else failures.push({category:c.category,q:c.q});}
  return {total:checks.length,passed:checks.length-failures.length,summary,failures};
@@ -67,7 +69,7 @@ if(typeof require!=='undefined'&&require.main===module){
  const bot=fs.readFileSync(path.join(__dirname,'../assets/js/bunker-bot.js'),'utf8');
  const start=bot.indexOf('  function waterStorageAnswer(q)'),end=bot.indexOf('  function showSelectedOriginal(hits)');
  if(start<0||end<=start)throw Error('Evidence helpers unavailable');
- const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence})');
+ const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence,isAndroidFollowUp})');
  const result=run(h);console.log(JSON.stringify(result,null,2));
- if(result.total!==100||result.failures.length)process.exitCode=1;
+ if(result.total!==112||result.failures.length)process.exitCode=1;
 }
