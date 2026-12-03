@@ -1674,38 +1674,18 @@
     draw();
   }
 
-  /* ── Van payload. UK category B licences cover up to 3,500 kg maximum authorised mass;
-     the van's "mass in running order" usually includes a 75 kg driver and 90% fuel.
-     A full propane bottle is about 13 kg (6 kg gas). Water 1 kg per litre. ────────── */
+  /* US vehicle payload estimate; actual scale weights and placard ratings govern. */
   function vanload(box) {
-    const u = 'vl' + (++uid);
-    box.innerHTML = '<p class="calc-title">Van payload checker</p><p class="calc-sub">How much you can put in the van before it’s overloaded. The two weights are on the plate by the door or in the handbook.</p>' +
-      '<div class="calc-in">' +
-        field(u + 'm', 'Maximum authorised mass (MAM)', '<input id="' + u + 'm" type="number" min="1000" step="50" value="3500" inputmode="numeric"><span class="calc-u">kg</span>') +
-        field(u + 'r', 'Mass in running order', '<input id="' + u + 'r" type="number" min="500" step="10" value="2950" inputmode="numeric"><span class="calc-u">kg</span>', 'usually includes a 75 kg driver and 90% fuel') +
-        field(u + 'p', 'Passengers (besides the driver)', '<input id="' + u + 'p" type="number" min="0" step="1" value="1" inputmode="numeric">') +
-        field(u + 'w', 'Fresh water carried', '<input id="' + u + 'w" type="number" min="0" step="5" value="70" inputmode="numeric"><span class="calc-u">L</span>') +
-        field(u + 'g', 'Gas bottles', '<input id="' + u + 'g" type="number" min="0" step="1" value="2" inputmode="numeric">') +
-        field(u + 'a', 'Added kit (rack, bikes, extra battery)', '<input id="' + u + 'a" type="number" min="0" step="5" value="60" inputmode="numeric"><span class="calc-u">kg</span>') +
-        field(u + 'k', 'Food, clothes, bedding, tools', '<input id="' + u + 'k" type="number" min="0" step="5" value="150" inputmode="numeric"><span class="calc-u">kg</span>') + '</div>' +
-      '<div class="vl-bar" aria-hidden="true"><i class="vl-base"></i><i class="vl-load"></i><b></b></div>' +
-      '<div class="calc-outs">' + out('tot', 'Loaded weight', 'calc-big') + out('left', 'Payload left', 'calc-big') + out('use', 'Payload used') + '</div>' +
-      '<p class="calc-note vl-say" aria-live="polite"></p>';
-    const I = k => num($(box, '#' + u + k));
-    function calc() {
-      const mam = Math.max(1, I('m')), miro = I('r'), load = I('p') * 75 + I('w') + I('g') * 13 + I('a') + I('k'), tot = miro + load, pay = mam - miro;
-      $(box, '[data-o=tot]').textContent = fmt(tot, 0) + ' kg'; $(box, '[data-o=left]').textContent = fmt(mam - tot, 0) + ' kg';
-      $(box, '[data-o=use]').textContent = pay > 0 ? fmt(load / pay * 100, 0) + '% of ' + fmt(pay, 0) + ' kg' : '—';
-      const sc = Math.max(mam, tot) * 1.05;
-      $(box, '.vl-base').style.width = (miro / sc * 100).toFixed(1) + '%';
-      $(box, '.vl-load').style.cssText = 'left:' + (miro / sc * 100).toFixed(1) + '%;width:' + (load / sc * 100).toFixed(1) + '%';
-      $(box, '.vl-bar b').style.left = (mam / sc * 100).toFixed(1) + '%';
-      $(box, '.vl-bar').classList.toggle('over', tot > mam);
-      $(box, '.vl-say').textContent = (tot > mam ? 'Overloaded by ' + fmt(tot - mam, 0) + ' kg. That is an offence, it can void your insurance, and it makes braking and tyres unsafe. Carry less water while driving and fill up where you stop. '
-        : mam - tot < 100 ? 'Under 100 kg spare: weigh the loaded van at a public weighbridge before a long trip. ' : 'Within the limit. Check the axle limits too: a heavy back end can overload the rear axle on its own. ')
-        + (mam > 3500 ? 'Over 3,500 kg MAM needs a C1 licence (most people who passed before 1997 have it).' : '');
+    const u='vl'+(++uid);
+    const input=(k,label,v,step,unit)=>field(u+k,label,'<input id="'+u+k+'" type="number" min="0" step="'+step+'" value="'+v+'" inputmode="decimal"><span class="calc-u">'+unit+'</span>');
+    box.innerHTML='<p class="calc-title">US vehicle payload estimator</p><p class="calc-sub">Use the GVWR on the vehicle placard and its actual scale weight. Add only weight not already included in the scale reading.</p><div class="calc-in">'+input('m','Gross vehicle weight rating (GVWR)',9000,50,'lb')+input('r','Actual base scale weight',7000,10,'lb')+input('p','Additional passengers and cargo',500,10,'lb')+input('w','Additional fresh water',20,1,'US gal')+input('g','Additional propane and containers',40,1,'lb')+input('a','Other added equipment',100,5,'lb')+'</div><div class="vl-bar" aria-hidden="true"><i class="vl-base"></i><i class="vl-load"></i><b></b></div><div class="calc-outs">'+out('tot','Estimated loaded weight','calc-big')+out('left','Remaining rated weight','calc-big')+out('use','Additional capacity used')+'</div><p class="calc-note vl-say" aria-live="polite"></p>';
+    const I=k=>Math.max(0,num($(box,'#'+u+k)));
+    function calc(){const rated=Math.max(1,I('m')),base=I('r'),added=I('p')+I('w')*8.34+I('g')+I('a'),total=base+added,capacity=rated-base,scale=Math.max(rated,total)*1.05;
+      $(box,'[data-o=tot]').textContent=fmt(total,1)+' lb';$(box,'[data-o=left]').textContent=fmt(rated-total,1)+' lb';$(box,'[data-o=use]').textContent=capacity>0?fmt(added/capacity*100,0)+'%':'No remaining capacity';
+      $(box,'.vl-base').style.width=(base/scale*100).toFixed(1)+'%';$(box,'.vl-load').style.cssText='left:'+(base/scale*100).toFixed(1)+'%;width:'+(added/scale*100).toFixed(1)+'%';$(box,'.vl-bar b').style.left=(rated/scale*100).toFixed(1)+'%';$(box,'.vl-bar').classList.toggle('over',total>rated);
+      $(box,'.vl-say').textContent=(total>rated?'Estimated weight exceeds GVWR. Reduce load before travel. ':'Estimate only; this does not establish safe loading. ')+'Weigh the fully loaded vehicle and each axle; verify GAWR, tire limits, payload placard, towing limits and applicable state licensing requirements.';
     }
-    box.addEventListener('input', calc); calc();
+    box.addEventListener('input',calc);calc();
   }
 
   /* ── Van range: how far on what's in the tank and the cans, minus what the diesel
