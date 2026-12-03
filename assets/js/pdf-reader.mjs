@@ -169,7 +169,7 @@ area.addEventListener('scroll',queueScroll,{passive:true});
 let resizeFrame=0;
 new ResizeObserver(()=>{if(resizeFrame)cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{if(!doc||busy)return;if(Math.abs(layoutWidth-Math.max(100,area.clientWidth-8))>1){run(draw);}else{updateTail();queueScroll();}});}).observe(area);
 async function run(fn){if(busy)return;busy=true;update();try{await fn();}catch(e){status('Unable to read PDF: '+(e?.message||String(e)));}finally{busy=false;update();queueScroll();}}
-async function open(source,name,storageKey,isLocal,allowSave=isLocal,nativeSize=null,nativeId=null){
+async function open(source,name,storageKey,isLocal,allowSave=isLocal,nativeSize=null,nativeId=null,embedded=null){
  await run(async()=>{
   resetPages();await renderChain.catch(()=>{});if(task){await task.destroy();task=null;} if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null;}
   doc=null;localFile=null;page=1;zoom=1;marks=[];refreshMarks();$('search-results').replaceChildren();$('find-status').textContent='Searchable text only; scanned pages may need OCR.';key=storageKey;$('doc-title').textContent=shortTitle(name);$('doc-title').title=name;status('Opening PDF…');menu(false);
@@ -191,7 +191,7 @@ async function open(source,name,storageKey,isLocal,allowSave=isLocal,nativeSize=
    const range=new AndroidPdfRange(nativeId,nativeSize,name,e=>{
     const error=Error('Android PDF read: '+e.message);rejectRead(error);status(error.message);
     if(task)task.destroy().catch(()=>{});
-   });
+   },embedded);
    task=pdfjs.getDocument({...opts,range,rangeChunkSize:CHUNK});
   }else if(nativeSize!==null){
    throw Error('Android file reader unavailable. Install the current APK.');
@@ -205,10 +205,16 @@ $('prev').onclick=()=>move(page-1);$('next').onclick=()=>move(page+1);
 $('page').onchange=()=>move(Number($('page').value));
 $('zoom-in').onclick=()=>resize(zoom*1.25);$('zoom-out').onclick=()=>resize(zoom/1.25);$('fit').onclick=()=>resize(1);
 $('pdf-file').onchange=()=>{const f=$('pdf-file').files[0];if(!f)return;if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){status('Choose a PDF file.');return;}open(f,f.name,'last-light:pdf:local:'+f.name+':'+f.size+':'+f.lastModified,true);};
-const params=new URLSearchParams(location.search),file=params.get('file'),native=params.get('native');
+const params=new URLSearchParams(location.search),file=params.get('file'),native=params.get('native'),zim=params.get('zim'),entry=params.get('entry');
 if(nativeHost){$('native-library-link').hidden=false;$('reader-back').href='../literature.html';}
-if(!native&&!file)menu(true);
-if(native&&location.hostname==='last-light.reference.local'){
+if(!native&&!file&&!zim)menu(true);
+if(zim&&nativeHost){
+ try{
+  if(!/^[a-f0-9-]{36}$/.test(zim)||!entry||entry.length>4096)throw Error('Invalid embedded PDF');
+  const item=JSON.parse(LastLightPdf.describeZimPdf(zim,entry));if(item.error)throw Error(item.error);
+  open(null,item.name,'last-light:pdf:zim:'+zim+':'+entry,false,false,item.size,zim,{zimId:zim,path:entry});
+ }catch(e){status('Unable to open embedded PDF: '+e.message);}
+}else if(native&&location.hostname==='last-light.reference.local'){
  if(!/^[a-f0-9-]{36}$/.test(native))status('Invalid linked resource.');
  else if(!globalThis.LastLightPdf)status('Android file reader unavailable. Install the current APK.');
  else {

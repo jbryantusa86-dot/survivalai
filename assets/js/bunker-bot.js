@@ -211,7 +211,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     if(!search.indexed&&!search.error)return;
     const box=document.createElement('div');box.className='aria-pdf-sources';box.style.cssText='padding:.4rem;font-size:.8rem;max-width:100%;overflow-wrap:anywhere';
     box.textContent=search.error||('Personal PDFs: '+(search.searched||0)+' of '+search.indexed+' indexed books searched'+(search.partial?' · limited search':'')+(hits.length?'':' · no selected excerpt'));
-    for(const h of hits){const a=document.createElement('a');a.href='/pdfs/reader.html?native='+encodeURIComponent(h.id)+'&page='+h.page;a.textContent=h.book+' — page '+h.page;a.style.display='block';box.append(a);}
+    for(const h of hits){const a=document.createElement('a');a.href='/pdfs/reader.html?'+(h.zimId?'zim='+encodeURIComponent(h.zimId)+'&entry='+encodeURIComponent(h.path):'native='+encodeURIComponent(h.id))+'&page='+h.page;a.textContent=(h.archive?h.archive+' — ':'')+h.book+' — page '+h.page;a.style.display='block';box.append(a);}
     $('aria-messages')?.appendChild(box);
   }
   async function sendAndroidMessage(){

@@ -279,6 +279,29 @@ public final class MainActivity extends Activity {
   try{result.put("hits",hits);result.put("diagnostics",diagnostics);result.put("searched",searched);result.put("total",total);result.put("failed",failed);result.put("partial",partial||searched+failed+result.optInt("skipped")<total);}catch(JSONException ignored){}
   return json(result);
  }
+ private long openLinkedZim(String id)throws Exception{
+  if(!ZimArchive.AVAILABLE||!validId(id))throw new IOException("Invalid archive");
+  JSONObject r=new JSONObject(getSharedPreferences("linked-zims",MODE_PRIVATE).getString(id,""));
+  try(android.content.res.AssetFileDescriptor fd=getContentResolver().openAssetFileDescriptor(Uri.parse(r.getString("uri")),"r")){
+   if(fd==null||fd.getLength()<=0)throw new IOException("Original archive unavailable");
+   long h=ZimArchive.open(fd.getParcelFileDescriptor().getFd(),fd.getStartOffset(),fd.getLength());
+   if(h==0)throw new IOException("Archive unavailable");return h;
+  }
+ }
+ private WebResourceResponse listZimPdfs(String id){
+  JSONObject result=new JSONObject();JSONArray files=new JSONArray();long h=0;
+  try{
+   h=openLinkedZim(id);byte[][] rows=ZimArchive.listPdfs(h);
+   if(rows==null||rows.length<1||(rows.length-1)%3!=0)throw new IOException("Invalid archive catalogue");
+   result.put("status",ZimArchive.decode(rows[0]));
+   for(int i=1;i<rows.length;i+=3){
+    JSONObject item=new JSONObject();item.put("path",ZimArchive.decode(rows[i]));item.put("name",ZimArchive.decode(rows[i+1]));item.put("size",Long.parseLong(ZimArchive.decode(rows[i+2])));files.put(item);
+   }
+  }catch(Exception e){try{result.put("error","Archive PDF catalogue unavailable");}catch(JSONException ignored){}}
+  finally{if(h!=0)ZimArchive.close(h);}
+  try{result.put("files",files);}catch(JSONException ignored){}
+  return json(result);
+ }
  private WebResourceResponse listZims(){
   JSONArray arr=new JSONArray();
   android.content.SharedPreferences prefs=getSharedPreferences("linked-zims",MODE_PRIVATE);
@@ -603,6 +626,22 @@ public final class MainActivity extends Activity {
  // Narrow, read-only bridge: only original PDFs explicitly selected by the user.
  // No arbitrary filesystem paths, network requests, writes or deletion.
  public final class NativePdf {
+  @JavascriptInterface public String describeZimPdf(String id,String entry){
+   JSONObject result=new JSONObject();long h=0;
+   try{
+    if(entry==null||entry.isEmpty()||entry.length()>4096)throw new IOException("Invalid archive entry");
+    h=openLinkedZim(id);result.put("name",entry.substring(entry.lastIndexOf('/')+1));result.put("size",ZimArchive.pdfSize(h,ZimArchive.encode(entry)));
+   }catch(Exception e){try{result.put("error","Embedded PDF unavailable or too large");}catch(JSONException ignored){}}
+   finally{if(h!=0)ZimArchive.close(h);}
+   return result.toString();
+  }
+  @JavascriptInterface public String readZimChunk(String id,String entry,double offset,int count){
+   if(entry==null||entry.isEmpty()||entry.length()>4096||offset<0||!Double.isFinite(offset)||offset!=Math.floor(offset)||offset>536870912||count<1||count>524288)return "!Invalid PDF range";
+   long h=0;
+   try{h=openLinkedZim(id);return android.util.Base64.encodeToString(ZimArchive.pdfRange(h,ZimArchive.encode(entry),(long)offset,count),android.util.Base64.NO_WRAP);}
+   catch(Exception e){return "!Cannot read embedded PDF";}
+   finally{if(h!=0)ZimArchive.close(h);}
+  }
   @JavascriptInterface public String describe(String id){
    JSONObject result=new JSONObject();
    try{
@@ -679,6 +718,7 @@ public final class MainActivity extends Activity {
   for(String part:p.split("/"))if(part.equals("..")||part.equals("."))return error(400,"Invalid path");
   if(p.equals("/native/resources.json"))return listResources();
   if(p.equals("/native/zims.json"))return listZims();
+  if(p.equals("/native/zim-pdfs.json"))return listZimPdfs(request.getUrl().getQueryParameter("id"));
   if(p.equals("/native/ai-zim-search.json"))return searchZims(u.getQueryParameter("q"));
   if(p.equals("/native/maps.json"))return listMaps();
   if(p.startsWith("/native/map-bytes/"))return mapBytes(request,p.substring("/native/map-bytes/".length()));

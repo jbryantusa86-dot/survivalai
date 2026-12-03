@@ -21,6 +21,9 @@ final class ZimArchive {
     static native byte[][] read(long handle,byte[] path) throws IOException;
     // First element is the search mode, then alternating path/title pairs.
     static native byte[][] search(long handle,byte[] query,int limit) throws IOException;
+    static native byte[][] listPdfs(long handle) throws IOException;
+    static native long pdfSize(long handle,byte[] path) throws IOException;
+    static native byte[] pdfRange(long handle,byte[] path,long offset,int count) throws IOException;
     static byte[] encode(String s){return s.getBytes(StandardCharsets.UTF_8);}
     static String decode(byte[] b){return new String(b,StandardCharsets.UTF_8);}
 }

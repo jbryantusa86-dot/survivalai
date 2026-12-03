@@ -2,6 +2,7 @@
 #include <jni.h>
 #include <zim/archive.h>
 #include <zim/item.h>
+#include <zim/entry.h>
 #include <zim/search.h>
 #include <zim/suggestion.h>
 #include <algorithm>
@@ -138,4 +139,46 @@ extern "C" JNIEXPORT jbyteArray JNICALL Java_com_lastlight_fieldreference_ZimArc
         if(title.size()>4096)return bytes(env,std::string());
         return bytes(env,title);
     }catch(const std::exception&){return bytes(env,std::string());}
+}
+
+
+// Enumerate small document archives, not encyclopedia-scale collections.
+extern "C" JNIEXPORT jobjectArray JNICALL Java_com_lastlight_fieldreference_ZimArchive_listPdfs(JNIEnv* env,jclass,jlong h){
+    try{
+        auto& a=archive(h);
+        std::vector<std::string> rows(1,"Complete");
+        if(a.getEntryCount()>20000){rows[0]="Large archive skipped";}else{
+            std::unordered_set<std::string> seen;
+            for(auto entry:a.iterByPath()){
+                if(entry.isRedirect())continue;
+                auto item=entry.getItem();
+                if(item.getMimetype()!="application/pdf")continue;
+                auto p=item.getPath();
+                if(p.empty()||p.size()>4096||!seen.insert(p).second)continue;
+                if(seen.size()>500){rows[0]="Document limit reached";break;}
+                rows.push_back(p);rows.push_back(entry.getTitle());rows.push_back(std::to_string(item.getSize()));
+            }
+        }
+        auto out=env->NewObjectArray(static_cast<jsize>(rows.size()),env->FindClass("[B"),nullptr);
+        if(!out)return nullptr;
+        for(size_t i=0;i<rows.size();i++){auto b=bytes(env,rows[i]);if(!b)return nullptr;env->SetObjectArrayElement(out,static_cast<jsize>(i),b);env->DeleteLocalRef(b);}
+        return out;
+    }catch(const std::exception& e){fail(env,e);return nullptr;}
+}
+extern "C" JNIEXPORT jlong JNICALL Java_com_lastlight_fieldreference_ZimArchive_pdfSize(JNIEnv* env,jclass,jlong h,jbyteArray p){
+    try{
+        auto item=archive(h).getEntryByPath(path(env,p)).getItem(true);
+        if(item.getMimetype()!="application/pdf")throw std::runtime_error("Not a PDF entry");
+        if(item.getSize()==0||item.getSize()>512ull*1024*1024)throw std::runtime_error("PDF exceeds supported size");
+        return static_cast<jlong>(item.getSize());
+    }catch(const std::exception& e){fail(env,e);return 0;}
+}
+extern "C" JNIEXPORT jbyteArray JNICALL Java_com_lastlight_fieldreference_ZimArchive_pdfRange(JNIEnv* env,jclass,jlong h,jbyteArray p,jlong offset,jint count){
+    try{
+        auto item=archive(h).getEntryByPath(path(env,p)).getItem(true);
+        if(item.getMimetype()!="application/pdf"||item.getSize()>512ull*1024*1024||offset<0||count<1||count>524288||static_cast<uint64_t>(offset)>item.getSize()||static_cast<uint64_t>(count)>item.getSize()-static_cast<uint64_t>(offset))throw std::runtime_error("Invalid PDF entry range");
+        auto data=item.getData(static_cast<zim::offset_type>(offset),static_cast<zim::size_type>(count));
+        if(data.size()!=static_cast<size_t>(count))throw std::runtime_error("Incomplete PDF entry");
+        return bytes(env,data.data(),data.size());
+    }catch(const std::exception& e){fail(env,e);return nullptr;}
 }

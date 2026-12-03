@@ -19,8 +19,9 @@ async function tx(stores,mode,fn){
 }
 const metadata=()=>tx(['meta'],'readonly',t=>t.objectStore('meta').getAll());
 const pages=id=>tx(['pages'],'readonly',t=>t.objectStore('pages').get(id));
-const valid=x=>x&&/^[a-f0-9-]{36}$/.test(x.id)&&typeof x.name==='string'&&Number.isSafeInteger(x.size)&&x.size>0;
-const same=(m,x)=>m&&x&&m.name===x.name&&m.size===x.size;
+const uuid=id=>/^[a-f0-9-]{36}$/.test(id);
+const valid=x=>x&&(uuid(x.id)||(uuid(x.zimId)&&typeof x.path==='string'&&x.path.length>0&&x.path.length<=4096&&x.id==='zim:'+x.zimId+':'+x.path))&&typeof x.name==='string'&&Number.isSafeInteger(x.size)&&x.size>0;
+const same=(m,x)=>m&&x&&m.name===x.name&&m.size===x.size&&m.archiveSize===x.archiveSize;
 const save=(m,p)=>tx(['meta','pages'],'readwrite',t=>{t.objectStore('meta').put(m);t.objectStore('pages').put(p,m.id);});
 const drop=id=>tx(['meta','pages'],'readwrite',t=>{t.objectStore('meta').delete(id);t.objectStore('pages').delete(id);});
 const pause=()=>new Promise(r=>setTimeout(r,0));
@@ -28,6 +29,35 @@ export async function linkedPdfs(){
  const r=await fetch('/native/resources.json',{cache:'no-store'});if(!r.ok)throw Error('Linked PDF list unavailable');
  const items=await r.json();if(!Array.isArray(items))throw Error('Invalid PDF library');
  return items.filter(valid);
+}
+async function linkedZims(){
+ const r=await fetch('/native/zims.json',{cache:'no-store'});if(!r.ok)throw Error('Linked Kiwix list unavailable');
+ const rows=await r.json();if(!Array.isArray(rows))throw Error('Invalid Kiwix list');return rows.filter(x=>x&&uuid(x.id));
+}
+export async function discoverEmbeddedPdfs(progress=()=>{},stop=()=>false){
+ const items=[],notes=[];
+ for(const book of await linkedZims()){
+  if(stop())break;if(book.available===false){notes.push((book.title||book.name)+': unavailable');continue;}
+  progress(book.title||book.name);
+  try{
+   const r=await fetch('/native/zim-pdfs.json?id='+encodeURIComponent(book.id),{cache:'no-store'});if(!r.ok)throw Error('Catalogue unavailable');
+   const data=await r.json();if(data.error)throw Error(data.error);
+   for(const file of Array.isArray(data.files)?data.files:[]){
+    const item={id:'zim:'+book.id+':'+file.path,zimId:book.id,path:file.path,archiveSize:book.size,archive:book.title||book.name,name:file.name||String(file.path).split('/').pop(),size:file.size,available:true};
+    if(valid(item))items.push(item);
+   }
+   if(data.status!=='Complete')notes.push((book.title||book.name)+': '+data.status);
+  }catch(e){notes.push((book.title||book.name)+': catalogue unavailable');}
+ }
+ return {items,notes};
+}
+async function liveZimRecords(saved){
+ if(!saved.some(m=>m.zimId))return [];
+ const archives=new Map((await linkedZims()).map(x=>[x.id,x]));
+ return saved.filter(m=>m.zimId&&archives.has(m.zimId)).map(m=>({...m,available:archives.get(m.zimId).available!==false&&archives.get(m.zimId).size===m.archiveSize}));
+}
+export async function embeddedIndexStatus(){
+ const saved=await metadata();return (await liveZimRecords(saved)).filter(x=>x.available!==false);
 }
 export async function indexStatus(items){
  const saved=new Map((await metadata()).map(m=>[m.id,m]));
@@ -39,10 +69,10 @@ async function extract(item,stop,progress,allowance){
  pdfjs.GlobalWorkerOptions.workerSrc=new URL('../vendor/pdfjs/pdf.worker.mjs',import.meta.url).href;
  if(!globalThis.pdfjsWorker?.WorkerMessageHandler){const w=await import('../vendor/pdfjs/pdf.worker.mjs');globalThis.pdfjsWorker={WorkerMessageHandler:w.WorkerMessageHandler};}
  if(!globalThis.LastLightPdf)throw Error('Android PDF reader unavailable');
- const actual=JSON.parse(LastLightPdf.describe(item.id));if(actual.error||actual.size!==item.size)throw Error('Original changed or unavailable; scan PDF folder again');
+ const actual=JSON.parse(item.zimId?LastLightPdf.describeZimPdf(item.zimId,item.path):LastLightPdf.describe(item.id));if(actual.error||actual.size!==item.size)throw Error('Original changed or unavailable; scan PDF folder again');
  let task,readError=null;
  try{
-  const range=new AndroidPdfRange(item.id,item.size,item.name,e=>{readError=e;task?.destroy().catch(()=>{});});
+  const range=new AndroidPdfRange(item.id,item.size,item.name,e=>{readError=e;task?.destroy().catch(()=>{});},item.zimId?item:null);
   task=pdfjs.getDocument({range,rangeChunkSize:CHUNK,isEvalSupported:false,disableAutoFetch:true,disableStream:true});
   const doc=await task.promise;const rows=[];let chars=0,read=0,failed=0,partial=false;
   for(let n=1;n<=doc.numPages;n++){
@@ -59,15 +89,16 @@ async function extract(item,stop,progress,allowance){
    read=n;progress(n,doc.numPages);if(n%4===0)await pause();
   }
   if(stop())return null;
-  return {meta:{id:item.id,name:item.name,size:item.size,pages:doc.numPages,read,textPages:rows.length,failed,chars,partial:partial||failed>0},rows};
+  return {meta:{id:item.id,name:item.name,size:item.size,...(item.zimId?{zimId:item.zimId,path:item.path,archiveSize:item.archiveSize,archive:item.archive}:{}),pages:doc.numPages,read,textPages:rows.length,failed,chars,partial:partial||failed>0},rows};
  }finally{if(task)await task.destroy().catch(()=>{});}
 }
 export async function indexLinked(items,{stop=()=>false,progress=()=>{},rebuild=false}={}){
  if(indexing)throw Error('Indexing already running');
  indexing=true;let added=0,skipped=0,failed=0;const errors=[];
  try{
-  const live=new Map((await linkedPdfs()).map(x=>[x.id,x]));
-  const old=await metadata();for(const m of old)if(!live.has(m.id))await drop(m.id);
+  const old=await metadata();
+  const live=new Map([...(await linkedPdfs()),...(await liveZimRecords(old)),...items.filter(x=>valid(x)&&x.zimId)].map(x=>[x.id,x]));
+  for(const m of old)if(!live.has(m.id))await drop(m.id);
   const byId=new Map(old.filter(m=>live.has(m.id)).map(m=>[m.id,m]));
   let used=[...byId.values()].reduce((n,m)=>n+m.chars,0);
   for(const item of items.filter(valid)){
@@ -98,7 +129,7 @@ function bestExcerpt(text,words){
 export async function searchPersonalPdfs(q){
  const words=terms(q);if(!words.length)return {hits:[],indexed:0};
  const saved=await metadata();if(!saved.length)return {hits:[],indexed:0};
- const live=new Map((await linkedPdfs()).map(x=>[x.id,x]));
+ const live=new Map([...(await linkedPdfs()),...(await liveZimRecords(saved))].map(x=>[x.id,x]));
  const ready=saved.filter(m=>m.textPages&&live.get(m.id)?.available!==false&&same(m,live.get(m.id)));
  const ranked=[];const deadline=Date.now()+3500;let searched=0;
  ready.sort((a,b)=>count(b.name.toLowerCase(),words)-count(a.name.toLowerCase(),words));
@@ -109,7 +140,7 @@ export async function searchPersonalPdfs(q){
    const coverage=count(row.text.toLowerCase(),words);
    if(!coverage||coverage<Math.min(words.length,2)&&!titleMatches)continue;
    const excerpt=bestExcerpt(row.text,words);if(excerpt.coverage<1)continue;
-   ranked.push({id:m.id,book:m.name.replace(/\.pdf$/i,'').replace(/_/g,' '),page:row.page,text:excerpt.text,score:4*excerpt.coverage+coverage+3*titleMatches,titleMatches});
+   ranked.push({id:m.id,...(m.zimId?{zimId:m.zimId,path:m.path,archive:m.archive}:{}),book:m.name.replace(/\.pdf$/i,'').replace(/_/g,' '),page:row.page,text:excerpt.text,score:4*excerpt.coverage+coverage+3*titleMatches,titleMatches});
    ranked.sort((a,b)=>b.score-a.score);if(ranked.length>2)ranked.pop();
   }
   searched++;await pause();

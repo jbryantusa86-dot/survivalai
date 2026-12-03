@@ -203,6 +203,7 @@
         <p id="personal-ai-index-status" role="status" style="font-size:.85em;color:var(--text-2);">Checking saved text index…</p>
         <div style="display:flex;flex-wrap:wrap;gap:.5rem;">
           <button type="button" id="personal-ai-build" class="btn btn-primary">Index New PDFs</button>
+          <button type="button" id="personal-ai-zim" class="btn btn-primary">Index Kiwix PDFs</button>
           <button type="button" id="personal-ai-rebuild" class="btn btn-outline">Rebuild PDF Index</button>
           <button type="button" id="personal-ai-stop" class="btn btn-outline" hidden>Stop</button>
         </div>
@@ -2052,24 +2053,28 @@
         const rows=await mod.indexStatus(items);
         const indexed=rows.filter(x=>x.index&&x.index.textPages>0);
         const done=rows.filter(x=>x.index).length;
-        status.textContent=indexed.length+' searchable / '+items.length+' personal PDFs · '+(items.length-done)+' need indexing';
+        let embedded=[];try{embedded=await mod.embeddedIndexStatus();}catch{}
+        status.textContent=indexed.length+' searchable / '+items.length+' personal PDFs · '+(items.length-done)+' need indexing · '+embedded.filter(x=>x.textPages).length+' searchable embedded PDFs';
         details.replaceChildren();
         const fold=document.createElement('details'),summary=document.createElement('summary');summary.textContent='PDF index details';fold.append(summary);
         for(const row of rows){const line=document.createElement('div'),m=row.index;line.textContent=row.item.name+' — '+(row.item.available===false?'Unavailable':!m?'Not indexed':m.textPages+' text pages / '+m.pages+(m.partial?' · partial index':'')+(!m.textPages?' · no searchable text':''));fold.append(line);}
+        for(const m of embedded){const line=document.createElement('div');line.textContent=m.archive+' — '+m.name+' · '+m.textPages+' text pages / '+m.pages+(m.partial?' · partial index':'')+(!m.textPages?' · no searchable text':'');fold.append(line);}
         details.append(fold);
       }catch(e){status.textContent='PDF index unavailable: '+e.message;}
     }
-    async function runPersonalAIIndex(rebuild){
+    async function runPersonalAIIndex(rebuild,embeddedOnly=false){
       if(pdfIndexRunning)return;
       const status=document.getElementById('personal-ai-index-status'),build=document.getElementById('personal-ai-build'),again=document.getElementById('personal-ai-rebuild'),stop=document.getElementById('personal-ai-stop');
-      pdfIndexRunning=true;pdfIndexStop=false;build.disabled=again.disabled=true;stop.hidden=false;
+      const zimButton=document.getElementById('personal-ai-zim');
+      pdfIndexRunning=true;pdfIndexStop=false;build.disabled=again.disabled=zimButton.disabled=true;stop.hidden=false;
       let report='';
       try{
         const mod=await import('/assets/js/personal-pdf-index.mjs');
-        const result=await mod.indexLinked(linkedResources.filter(x=>!isOriginalResource(x)),{rebuild,stop:()=>pdfIndexStop,progress:p=>{status.textContent=p.name+' · '+p.page+'/'+(p.total||'…')+' pages · '+p.added+' books saved';}});
-        report=(result.stopped?'Stopped. ':'')+result.added+' indexed · '+result.skipped+' already indexed · '+result.failed+' failed'+(result.errors.length?' · '+result.errors.slice(0,2).join('; '):'');
+        const catalogue=embeddedOnly?await mod.discoverEmbeddedPdfs(name=>{status.textContent='Finding PDFs in '+name+'…';},()=>pdfIndexStop):null;
+        const result=await mod.indexLinked(catalogue?catalogue.items:linkedResources.filter(x=>!isOriginalResource(x)),{rebuild,stop:()=>pdfIndexStop,progress:p=>{status.textContent=p.name+' · '+p.page+'/'+(p.total||'…')+' pages · '+p.added+' books saved';}});
+        report=(result.stopped?'Stopped. ':'')+result.added+' indexed · '+result.skipped+' already indexed · '+result.failed+' failed'+(result.errors.length?' · '+result.errors.slice(0,2).join('; '):'')+(catalogue?.notes.length?' · '+catalogue.notes.join('; '):'');
       }catch(e){report='Indexing failed: '+e.message;}
-      finally{pdfIndexRunning=false;build.disabled=again.disabled=false;stop.hidden=true;await refreshPersonalAIIndex();status.textContent+=' · '+report;}
+      finally{pdfIndexRunning=false;build.disabled=again.disabled=zimButton.disabled=false;stop.hidden=true;await refreshPersonalAIIndex();status.textContent+=' · '+report;}
     }
     function fillLinkedResource(item,meta={}){
       document.getElementById('modal-native-id').value=item.id;
@@ -2086,6 +2091,7 @@
       document.getElementById('native-resource-picker').hidden=false;
       document.getElementById('native-resources-panel').hidden=false;
       document.getElementById('personal-ai-build').onclick=()=>runPersonalAIIndex(false);
+      document.getElementById('personal-ai-zim').onclick=()=>runPersonalAIIndex(false,true);
       document.getElementById('personal-ai-rebuild').onclick=()=>runPersonalAIIndex(true);
       document.getElementById('personal-ai-stop').onclick=()=>{pdfIndexStop=true;};
       document.getElementById('native-original-panel').hidden=false;
