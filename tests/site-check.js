@@ -839,7 +839,12 @@ async function browserChecks() {
   await pHome.evaluate(()=>{window.reviewedStarts=0;window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:'idle'}),start:()=>{window.reviewedStarts++;return false;},cancel:()=>{}};});
   for(const [q,href,terms] of [
     ['How should I organize my shelf-stable food inventory?','/sections/prep-stockpile.html#rotation',['oldest suitable food','quantity','quality, not safety','Infant formula']],
-    ['Can ordinary filtering alone make roof runoff safe to drink?','/sections/field-water.html#rain',['harmful chemicals','known-safe','cannot establish potable']]
+    ['Can ordinary filtering alone make roof runoff safe to drink?','/sections/field-water.html#rain',['harmful chemicals','known-safe','cannot establish potable']],
+    ['When contour lines form a V across a stream, which way does the water flow?','/sections/navigation.html#topo-maps',['upstream','downhill','away from the V tip']],
+    ['What is the difference between watts and watt-hours when choosing a portable power station?','/sections/solar-power.html#portable',['ideal','continuous output','startup surge']],
+    ['What is the difference between simplex radio communication and a radio repeater?','/sections/communications.html#simplex-repeater',['direct radio-to-radio','receives and retransmits','not a universal requirement']],
+    ['How can Meshtastic and GMRS radios complement each other during a prolonged power outage?','/sections/communications.html#mesh-voice-backup',['text check-ins','licensed GMRS voice','battery power','Practice routinely','never assume emergency responders']],
+    ['How should a family in a mobile home prepare when a tornado watch is issued and a warning might follow?','/sections/prep-24h.html#tornado',['Shelter immediately','Mobile homes are unsafe','before severe weather']]
   ]){
     await pHome.locator('#aria-input').fill(q);
     await pHome.locator('#aria-send').click();
@@ -858,25 +863,6 @@ async function browserChecks() {
   const kitReply=pHome.locator('#aria-messages .from-aria .aria-message-content').last();
   if(!(await kitReply.textContent()).includes('one US gallon per person per day')||!(await kitReply.textContent()).includes('at least three days')||!(await kitReply.textContent()).includes('First aid kit')||await kitReply.locator('a[href="/sections/prep-home.html#household-kit"]').count()!==1)fail('offline-bunker','Household checklist incorrect or incomplete');
 
-  await pHome.evaluate(()=>{
-    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.simplexPrompt?'ready':'idle',text:window.simplexPrompt?'Radio glossary test answer.':''}),start:(sys,q,limit)=>{window.simplexPrompt=sys;return true;},cancel:()=>{}};
-  });
-  await pHome.locator('#aria-input').fill('What is the difference between simplex radio communication and a radio repeater?');
-  await pHome.locator('#aria-send').click();
-  await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Radio glossary test answer.')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
-  if(await pHome.evaluate(()=>!window.simplexPrompt.includes('Simplex is direct radio-to-radio communication')||!window.simplexPrompt.includes('receives and retransmits')))fail('offline-bunker','Specific simplex reference was not supplied');
-  if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/communications.html#simplex-repeater"]').count()!==1)fail('offline-bunker','Specific radio glossary link missing');
-  if(await pHome.locator('#aria-messages .aria-displayed-reference').last().getAttribute('open')!==null)fail('offline-bunker','General reference should remain collapsed by default');
-  await pHome.evaluate(()=>{
-    window.radioOutagePrompt=null;
-    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.radioOutagePrompt?'ready':'idle',text:window.radioOutagePrompt?'Combined radio test answer.':''}),start:(sys,q,limit)=>{window.radioOutagePrompt={sys,q,limit};return true;},cancel:()=>{}};
-  });
-  const radioOutageQuestion='How can Meshtastic and GMRS radios complement each other during a prolonged power outage?';
-  await pHome.locator('#aria-input').fill(radioOutageQuestion);
-  await pHome.locator('#aria-send').click();
-  await pHome.waitForFunction(()=>!!window.radioOutagePrompt&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
-  if(await pHome.evaluate(q=>window.radioOutagePrompt.q!==q||window.radioOutagePrompt.sys.includes('Home Preparedness (US)')||!['text check-ins','licensed GMRS voice','battery power','Practice routinely','never assume emergency responders'].every(t=>window.radioOutagePrompt.sys.includes(t)),radioOutageQuestion))fail('offline-bunker','Radio outage prompt used wrong or incomplete reference');
-  if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/communications.html#mesh-voice-backup"]').count()!==1)fail('offline-bunker','Combined radio source missing');
   // One-button benchmark uses fixed native inputs and does not alter the draft/chat or saved CPU choice.
   await pHome.evaluate(()=>{
     window.benchCalls=[];let mode='fast-prompt',done=false;
@@ -1082,13 +1068,26 @@ async function browserChecks() {
   await pHome.waitForFunction(()=>document.querySelector('#ll-recovery-status')?.textContent.includes('Inventory checked.'));
   const recovery=await pHome.evaluate(()=>{localStorage.setItem('aria-claude-key','private-test-only');localStorage.setItem('ll-ai-performance','fast-prompt');return window.llRecoveryBackup();});
   if(recovery?.format!=='last-light-recovery'||recovery.inventory.pdfs[0]?.name!=='Wouxun KG-935G User Manual.pdf'||recovery.settings['ll-ai-performance']!=='fast-prompt'||JSON.stringify(recovery).includes('private-test-only')||JSON.stringify(recovery).includes('"uri"'))fail('recovery','Backup inventory or privacy failure');
+  await pHome.evaluate(()=>localStorage.setItem('ll-library-notes','private recovery note'));
+  if(await pHome.evaluate(()=>Object.hasOwn(window.llRecoveryBackup(),'notes')))fail('recovery','Notes exported without opt-in');
+  await pHome.locator('#ll-recovery-notes').check();
+  if(await pHome.evaluate(()=>window.llRecoveryBackup().notes)!=='private recovery note')fail('recovery','Opt-in notes missing');
+  await pHome.locator('#ll-recovery-notes').uncheck();
   const payload={...recovery,settings:{'ll-ai-performance':'low-power'},inventory:{...recovery.inventory,pdfs:[...recovery.inventory.pdfs,{name:'Missing example.pdf',size:42,available:true}]}};
   pHome.once('dialog',d=>d.accept());
   await pHome.locator('#ll-recovery-file').setInputFiles({name:'recovery.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(payload))});
   await pHome.waitForFunction(()=>document.querySelector('#ll-recovery-inventory')?.textContent.includes('Missing example.pdf')&&localStorage.getItem('ll-ai-performance')==='low-power');
+  await pHome.locator('#ll-recovery-refresh').click();
+  await pHome.waitForFunction(()=>document.querySelector('#ll-recovery-inventory')?.textContent.includes('Missing example.pdf')&&document.querySelector('#ll-recovery-status')?.textContent.includes('Inventory checked.'));
+  pHome.once('dialog',d=>d.accept());
+  await pHome.locator('#ll-recovery-file').setInputFiles({name:'notes.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...payload,settings:{},notes:'restored test note'}))});
+  await pHome.waitForFunction(()=>localStorage.getItem('ll-library-notes')==='restored test note'&&document.querySelector('#kb-notes').value==='restored test note'&&document.querySelector('#ll-recovery-status')?.textContent.includes('Inventory checked.'));
   await pHome.locator('#ll-recovery-file').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...payload,settings:{'aria-claude-key':'forbidden'}}))});
   await pHome.waitForFunction(()=>document.querySelector('#ll-recovery-result')?.textContent.includes('Backup rejected'));
   if(await pHome.evaluate(()=>localStorage.getItem('aria-claude-key')!=='private-test-only'))fail('recovery','Invalid backup changed credentials');
+  await pHome.evaluate(()=>{localStorage.setItem('display-mode','invalid mode with spaces');localStorage.setItem('font-size','invalid font');});
+  await pHome.goto('http://last-light.reference.local/index.html');
+  await pHome.waitForFunction(()=>document.querySelector('#personal-home')?.hidden===false);
   await personal.close();
   await browser.close();
 }

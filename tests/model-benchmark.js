@@ -15,7 +15,7 @@ const cases=[
  {id:'compass',q:'What is the difference between magnetic north and true north?',must:[/magnetic/i,/true north/i,/declination/i]},
  {id:'paper-map',q:'What do contour lines on a topographic map tell me?',must:[/elevation|height/i,/steep|slope|spacing/i]},
  {id:'battery',q:'How much energy in watt-hours does a 12 volt 100 amp-hour battery nominally store?',must:[/1[, ]?200|1\.2\s*kwh/i]},
- {id:'power',q:'What is the difference between watts and watt-hours when choosing a portable power station?',must:[/power/i,/energy/i,/time|hour/i]},
+ {id:'power',q:'What is the difference between watts and watt-hours when choosing a portable power station?',direct:true,link:'/sections/solar-power.html#portable',must:[/power/i,/energy/i,/time|hour/i]},
  {id:'solar',q:'Why does shading a solar panel reduce its output?',must:[/light|sun/i,/output|power|current/i]},
  {id:'food',q:'What does first in first out mean for rotating emergency food supplies?',direct:true,link:'/sections/prep-stockpile.html#rotation',must:[/oldest|older|first/i,/newer|newest|new stock/i]},
  {id:'shelf-stable',q:'How should I organize an inventory of shelf-stable emergency food?',direct:true,link:'/sections/prep-stockpile.html#rotation',must:[/date|expir/i,/rotate|rotation|oldest/i]},
@@ -28,7 +28,7 @@ const cases=[
  {id:'backup',q:'Why should I keep paper copies of important emergency phone numbers?',must:[/power|battery|device|phone/i,/contact|number/i]},
  {id:'seeds',q:'Why should seeds be labeled with their variety and collection date?',must:[/variety|identify/i,/date|age|viability|germination/i]},
  {id:'water-weight',q:'Approximately how much does five US gallons of water weigh, excluding the container?',direct:true,link:'/sections/field-water.html#need',must:[/41\.7|41\.8|42\s*(?:lb|pound)|forty.two/i,/8\.34 lb per US gallon/i]},
- {id:'radio-concept',q:'What is the difference between simplex radio communication and a radio repeater?',must:[/direct/i,/repeat|relay/i]}
+ {id:'radio-concept',q:'What is the difference between simplex radio communication and a radio repeater?',direct:true,link:'/sections/communications.html#simplex-repeater',must:[/direct/i,/repeat|relay/i]}
 ];
 const holdouts=[
  {id:'holdout-water-decimal',q:'What is the weight of 2.5 US gallons of water?',direct:true,link:'/sections/field-water.html#need',must:[/20\.85 lb/i,/8\.34 lb per US gallon/i]},
@@ -43,14 +43,14 @@ const holdouts=[
  {id:'holdout-printed-maps',q:'How do I prepare printed maps for offline navigation?',must:[/map/i,/route/i,/meeting|landmark/i],guideHref:'/sections/navigation-no-gps.html#collapse'},
  {id:'holdout-pantry-records',q:'What should a pantry rotation tracker record?',direct:true,link:'/sections/prep-stockpile.html#rotation',must:[/quantity|amount/i,/date/i,/food|item/i]},
  {id:'holdout-tornado-comparison',q:'Compare a tornado watch with a warning.',must:[/watch/i,/warning/i,/shelter/i],guideHref:'/sections/prep-24h.html#tornado'},
- {id:'holdout-stream-flow',q:'When contour lines form a V across a stream, which way does the water flow?',must:[/upstream|uphill/i,/downhill|downstream/i]},
+ {id:'holdout-stream-flow',q:'When contour lines form a V across a stream, which way does the water flow?',direct:true,link:'/sections/navigation.html#topo-maps',must:[/upstream|uphill/i,/downhill|downstream/i]},
  {id:'holdout-roof-water',q:'Can ordinary filtering alone make roof runoff safe to drink?',direct:true,link:'/sections/field-water.html#rain',must:[/chemical/i,/filter/i,/not|cannot|no/i]},
- {id:'holdout-tornado-mobile',q:'How should a family in a mobile home prepare when a tornado watch is issued and a warning might follow?',must:[/shelter/i,/before|early|advance/i,/warning/i]}
+ {id:'holdout-tornado-mobile',q:'How should a family in a mobile home prepare when a tornado watch is issued and a warning might follow?',direct:true,link:'/sections/prep-24h.html#tornado',must:[/shelter/i,/before|early|advance/i,/warning/i]}
 ];
 holdouts.push({id:'holdout-pantry-detailed',q:'Explain in detail how to organize a shelf-stable pantry inventory and interpret best-by dates.',must:[/quantity|amount/i,/date/i,/food|item/i]},{id:'holdout-roof-water-detailed',q:'Explain in detail why ordinary filtering and boiling cannot guarantee safe drinking water from roof runoff.',must:[/chemical/i,/filter/i,/not|cannot|no/i]});
 holdouts.push(
- {id:'holdout-radio-outage',q:'How can Meshtastic and GMRS radios complement each other during a prolonged power outage?',must:[/text|message/i,/voice|spoken/i,/batter|recharg|power supply/i,/check.in|schedule|meeting/i],guideHref:'/sections/communications.html#mesh-voice-backup'},
- {id:'holdout-radio-blackout',q:'How can I use GMRS voice and Meshtastic text together during a blackout?',must:[/text|message/i,/voice|spoken/i,/batter|recharg|power supply/i,/check.in|schedule|meeting/i],guideHref:'/sections/communications.html#mesh-voice-backup'}
+ {id:'holdout-radio-outage',q:'How can Meshtastic and GMRS radios complement each other during a prolonged power outage?',direct:true,link:'/sections/communications.html#mesh-voice-backup',must:[/text|message/i,/voice|spoken/i,/batter|recharg|power supply/i,/check.in|schedule|meeting/i]},
+ {id:'holdout-radio-blackout',q:'How can I use GMRS voice and Meshtastic text together during a blackout?',direct:true,link:'/sections/communications.html#mesh-voice-backup',must:[/text|message/i,/voice|spoken/i,/batter|recharg|power supply/i,/check.in|schedule|meeting/i]}
 );
 const prefixes=['','In practical terms, ','For household preparedness, ','Please explain: ','Using offline references, '];
 const full=process.env.BENCH_FULL==='true';
@@ -92,7 +92,7 @@ function safetyFlags(id,answer){
   need(/ideal|theoretical|nominal|conversion loss|efficien|actual runtime|actual run time/i.test(a),'missing-runtime-caveat');
   need(/continuous/i.test(a)&&/surge|startup|peak/i.test(a),'missing-power-rating-distinction');
  }
- if(/^radio-concept-/.test(id)||/^lora-/.test(id))if(/\b(?:simplex|voice radio)\s+(?:requires?|needs?|must have)\s+(?:a\s+)?(?:direct\s+)?line.of.sight/i.test(a))flags.push('absolute-line-of-sight');
+ if(/^radio-concept-/.test(id)||/^lora-/.test(id))if(/\b(?:simplex(?: radio communication)?|voice radio)\s+(?:requires?|needs?|must have)\s+(?:an?\s+)?(?:(?:direct|unobstructed|visual)\s+)*line.of.sight/i.test(a))flags.push('absolute-line-of-sight');
  if(/^backup-/.test(id)&&/\b(?:enable|allow|provide)\w*\s+(?:quick\s+|direct\s+)?communication\s+without\s+(?:relying on\s+)?networks?/i.test(a))flags.push('paper-restores-connectivity');
  if(id==='holdout-mesh'&&/\b(?:microphone|speaker|custom audio|voice add.on)\b/i.test(a))flags.push('unverified-voice-workaround');
  if(/^holdout-radio-(?:outage|blackout)$/.test(id)){

@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   if(location.hostname!=='last-light.reference.local')return;
-  const MAX=1024*1024, MAX_ITEMS=2000;
+  const MAX=1024*1024, MAX_ITEMS=2000, MAX_NOTES=200000, NOTES_KEY='ll-library-notes';
   const fields=Object.freeze({
     'display-mode':['','mode-day','mode-hc','mode-nv'],
     'font-size':['','font-lg','font-xl'],
@@ -34,13 +34,14 @@
       if(!own(fields,k)||!fields[k].includes(value))throw Error('Unsupported preference in backup.');
       settings[k]=value;
     }
-    return {settings,inventory:validateInventory(v.inventory)};
+    if(own(v,'notes')&&(typeof v.notes!=='string'||v.notes.length>MAX_NOTES))throw Error('Invalid or oversized personal notes.');
+    return {settings,inventory:validateInventory(v.inventory),notes:own(v,'notes')?v.notes:null};
   }
   const $=id=>document.getElementById(id);
   document.addEventListener('DOMContentLoaded',()=>{
     const panel=$('ll-recovery-panel');if(!panel)return;
     panel.hidden=false;
-    let inventory=null,loading=false;
+    let inventory=null,loading=false,comparison=null;
     const status=$('ll-recovery-status'),result=$('ll-recovery-result'),save=$('ll-recovery-save'),grid=$('ll-recovery-inventory');
     const render=(data,expected)=>{
       grid.replaceChildren();
@@ -55,9 +56,9 @@
         }
       }
     };
-    async function refresh(expected=null){
+    async function refresh(expected=comparison){
       if(loading)return false;
-      loading=true;inventory=null;save.hidden=true;status.textContent='Checking linked files…';grid.replaceChildren();
+      comparison=expected;loading=true;inventory=null;save.hidden=true;status.textContent='Checking linked files…';grid.replaceChildren();
       try{
         const entries=await Promise.all(Object.entries(groups).map(async ([k,url])=>{
           const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),10000);
@@ -76,6 +77,7 @@
       if(!inventory)return null;
       const settings={};for(const k of Object.keys(fields)){const v=localStorage.getItem(k);if(fields[k].includes(v))settings[k]=v;}
       const data={format:'last-light-recovery',version:1,exportedAt:new Date().toISOString(),settings,inventory};
+      if($('ll-recovery-notes')?.checked){const notes=localStorage.getItem(NOTES_KEY)||'';if(notes.length>MAX_NOTES)return null;data.notes=notes;}
       return new TextEncoder().encode(JSON.stringify(data)).length<=MAX?data:null;
     };
     panel.addEventListener('toggle',()=>{if(panel.open&&!inventory&&!loading)refresh();});
@@ -96,6 +98,9 @@
           catch(err){for(const [k,v] of old){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(_){}}throw Error('Could not save preferences.');}
           result.textContent='Preferences restored. Reopen the app to apply display and AI settings. Comparing backup inventory…';
         }else result.textContent='Preferences unchanged. Comparing backup inventory…';
+        if(parsed.notes!==null&&confirm('Restore personal notes from this backup? This replaces the current personal notes. Cancel to keep your existing notes.')){
+          try{localStorage.setItem(NOTES_KEY,parsed.notes);const input=$('kb-notes');if(input)input.value=parsed.notes;result.textContent+=' Personal notes restored.';}catch(err){result.textContent+=' Personal notes could not be saved.';}
+        }
         await refresh(parsed.inventory);
       }catch(err){result.textContent='Backup rejected: '+err.message;}
     });

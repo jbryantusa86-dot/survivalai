@@ -164,7 +164,7 @@
 
     <details id="ll-recovery-panel" hidden class="no-print" style="border:1px solid var(--border);padding:.65rem;margin:.75rem 0;border-radius:8px;">
       <summary>Backup &amp; Library Recovery</summary>
-      <p>Save selected app preferences and a list of linked PDFs, Kiwix archives and maps. This does not copy books, maps, AI models, notes, indexes, reading positions or Android file permissions. Keep original files separately.</p>
+      <p>Save selected app preferences and a list of linked PDFs, Kiwix archives and maps. Optionally include personal notes. This does not copy books, maps, AI models, indexes, reading positions or Android file permissions. Keep original files separately.</p>
       <p id="ll-recovery-status" role="status">Open to check linked files.</p>
       <div id="ll-recovery-inventory"></div>
       <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0;">
@@ -173,9 +173,10 @@
         <button id="ll-recovery-restore" type="button" class="btn btn-sm btn-outline">Open Recovery Backup</button>
         <input id="ll-recovery-file" type="file" accept=".json,application/json" hidden>
       </div>
+      <label style="display:block;font-size:.85em;margin:.5rem 0;"><input type="checkbox" id="ll-recovery-notes"> Include personal notes (private text in backup)</label>
       <p id="ll-recovery-result" role="status"></p>
       <p><a href="expansion.html">Manage Kiwix</a> · <a href="maps.html">Manage maps and waypoint backups</a> · <a href="#native-original-panel">Manage PDFs</a></p>
-      <p style="font-size:.8em;color:var(--text-2);">Backups contain filenames and preferences; store them privately. Restore preferences only after confirmation. Use the inventory to relink original files.</p>
+      <p style="font-size:.8em;color:var(--text-2);">Backups contain filenames and preferences, and optionally personal notes; store them privately. Restore preferences only after confirmation. Use the inventory to relink original files.</p>
     </details>
     <script defer src="assets/js/recovery.js"></script>
 
@@ -262,7 +263,7 @@
         <span id="rag-status-text" style="font-size:0.85em;color:var(--text-2);">PDF index not loaded</span>
         <button class="btn btn-sm" id="rag-load-btn" onclick="loadPdfIndex()" style="font-size:0.75rem;padding:0.25rem 0.75rem;margin-left:auto;">Load Index</button>
       </div>
-      <p style="color:var(--text-3);font-size:0.78em;margin:0.75rem 0 0;">
+      <p data-personal-hide style="color:var(--text-3);font-size:0.78em;margin:0.75rem 0 0;">
         No index file yet? Run this once from your <code>pdfs/</code> folder:<br>
         <code style="color:var(--amber);font-size:0.95em;">pip3 install pypdf &amp;&amp; python3 extract.py</code>
       </p>
@@ -2202,7 +2203,7 @@
       const ok = await Librarian.loadPdfChunks(msg => { txt.textContent = msg; });
       if (ok) {
         dot.style.background = '#27ae60';
-        txt.textContent = `✓  ${Librarian.getPdfChunkCount()} chunks loaded — Bunker Bot will now cite the library the library`;
+        txt.textContent = `✓  ${Librarian.getPdfChunkCount()} chunks loaded — bundled reference search ready`;
         btn.textContent = 'Reload';
       } else {
         dot.style.background = '#e74c3c';
@@ -2230,7 +2231,7 @@
         if (txt) txt.textContent = msg;
         if (Librarian.isPdfIndexed()) {
           if (dot) dot.style.background = '#27ae60';
-          if (txt) txt.textContent = `✓  ${Librarian.getPdfChunkCount()} chunks loaded — Bunker Bot will now cite the library the library`;
+          if (txt) txt.textContent = `✓  ${Librarian.getPdfChunkCount()} chunks loaded — bundled reference search ready`;
           if (btn) { btn.textContent = 'Reload'; }
         }
       });

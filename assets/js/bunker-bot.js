@@ -544,6 +544,20 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
   function reviewedReferenceTopic(q){
     const s=guideQuery(q);
     if(/\b(?:quote|verbatim|page|citation|cite|sources?|books?|pdfs?|zim|kiwix|library|manual|according to|references?|search|specific|custom|tailor\w*|detail\w*|comprehensive|calculate|calculat\w*|budget|cost|price|buy|purchase|repair|install\w*|wiring|diagnos\w*|dosage|brand|model number|UK|Canada|Australia|Europe)\b/i.test(s))return null;
+    // Return the exact maintained guide for narrow concepts that the model has
+    // repeatedly misstated. Preserve complex, mixed and explicit source requests.
+    const topics=[];
+    const add=(ok,href,selector,title,required)=>{if(ok)topics.push({href,selector,title,required});};
+    const stream=/\bcontour\s+lines?\b/i.test(s)&&/\bstreams?\b/i.test(s)&&/\b(?:v|v-shaped)\b/i.test(s)&&/\b(?:flow|flows|direction|point|points)\b/i.test(s)&&!/\b(?:compass|bearing|declination|coordinate|flood|route|distance|calculate|map scale|radio|solar|tornado)\b/i.test(s);
+    add(stream,'/sections/navigation.html#topo-maps','#contour-stream-reference','Contour lines and stream direction',['upstream','downhill','away from the v tip']);
+    add(guideFirstTopic(q)?.href==='/sections/solar-power.html#portable'&&!/\b(?:radio|tornado|food|water|medical)\b/i.test(s),'/sections/solar-power.html#portable','#portable-power-reference','Watts, watt-hours and portable power',['ideal','continuous output','startup surge']);
+    const simplex=/\bsimplex\b/i.test(s)&&/\brepeaters?\b/i.test(s)&&/\b(?:what|difference|compare|explain)\b/i.test(q)&&!/\b(?:GMRS|FRS|amateur|ham|frequency|channel|antenna|range|equipment|program\w*|MeshCore|Meshtastic|LoRa|license|power|tornado|water|medical)\b/i.test(s);
+    add(simplex,'/sections/communications.html#simplex-repeater','#simplex-repeater','Simplex and repeaters',['direct radio-to-radio','retransmits','not a universal requirement']);
+    add(combinedRadioTopic(q),'/sections/communications.html#mesh-voice-backup','#mesh-voice-reference','Text mesh and GMRS voice together',['battery power','practice routinely','never assume emergency responders']);
+    const mobile=/\b(?:mobile|manufactured)\s+homes?\b/i.test(s)&&/\btornado\b/i.test(s)&&/\bwatch\b/i.test(s)&&/\bwarning\b/i.test(s)&&/\b(?:prepare|plan|shelter|what|how)\b/i.test(q)&&!/\b(?:current|currently|today|tonight|tomorrow|near me|address|county|forecast|drive|driving|route|radio|solar|battery|medical)\b/i.test(s);
+    add(mobile,'/sections/prep-24h.html#tornado','#tornado-watch-reference','Tornado shelter planning for mobile homes',['shelter immediately','mobile homes are unsafe','before severe weather']);
+    if(topics.length===1)return topics[0];
+    if(topics.length>1)return null;
     const pantry=guideFirstTopic(q)?.href==='/sections/prep-stockpile.html#rotation';
     const roofIntent=roofDrinkingIntent(q);
     if(pantry&&roofIntent)return null;

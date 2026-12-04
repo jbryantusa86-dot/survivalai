@@ -2109,8 +2109,12 @@
   }
 
   function setupModeBar() {
-    const savedMode = localStorage.getItem('display-mode') || '';
-    const savedFont = localStorage.getItem('font-size') || '';
+    // Invalid or inaccessible saved display values must not abort offline startup.
+    let savedMode='',savedFont='';
+    try{const m=localStorage.getItem('display-mode')||'',f=localStorage.getItem('font-size')||'';
+      if(['','mode-day','mode-hc','mode-nv'].includes(m))savedMode=m;
+      if(['','font-lg','font-xl'].includes(f))savedFont=f;
+    }catch(e){}
     if (savedMode) document.body.classList.add(savedMode);
     syncThemeColor();
     if (savedFont) document.body.classList.add(savedFont);
