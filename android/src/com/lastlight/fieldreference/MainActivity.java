@@ -34,7 +34,7 @@ public final class MainActivity extends Activity {
   if(inferenceResumed&&localBunker!=null&&localBunker.keepScreenAwake())getWindow().addFlags(flag);
   else getWindow().clearFlags(flag);
  });}
- private static final int PICK_BUNKER_MODEL=30;
+ private static final int PICK_BUNKER_MODEL=30, SAVE_RECOVERY=31;
  private void pickBunkerModel(){if(localBunker==null||localBunker.busy()){Toast.makeText(this,"Stop the current answer first",Toast.LENGTH_SHORT).show();return;}Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);try{startActivityForResult(i,PICK_BUNKER_MODEL);}catch(Exception e){Toast.makeText(this,"Model picker unavailable",Toast.LENGTH_SHORT).show();}}
  private boolean readerFullscreen=false;
  private static final int GPS_PERMISSION=27;
@@ -73,6 +73,47 @@ public final class MainActivity extends Activity {
    }catch(Exception e){message="Backup could not be written. Check your storage and export again.";}
    final String status=message;
    runOnUiThread(()->{waypointExportBusy=false;if(!pdfImportClosed)navStatus("ll-waypoint-export",status);});
+  });
+ }
+
+ private byte[] recoveryExport;
+ private boolean recoveryBusy=false;
+ private static final int MAX_RECOVERY_BACKUP=1024*1024;
+ private boolean onLibraryPage(){
+  if(web==null)return false;
+  Uri u=Uri.parse(web.getUrl()==null?"":web.getUrl());
+  return isLocal(u)&&"/literature.html".equals(u.getPath());
+ }
+ private void exportRecovery(){
+  if(!onLibraryPage()||recoveryBusy)return;
+  recoveryBusy=true;
+  web.evaluateJavascript("typeof window.llRecoveryBackup==='function'?window.llRecoveryBackup():null",value->{
+   try{
+    if(!onLibraryPage())throw new IOException("Library closed");
+    JSONObject obj=new JSONObject(value);
+    if(!"last-light-recovery".equals(obj.optString("format"))||obj.optInt("version")!=1||obj.optJSONObject("settings")==null||obj.optJSONObject("inventory")==null)throw new IOException("Invalid backup");
+    byte[] bytes=obj.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    if(bytes.length>MAX_RECOVERY_BACKUP)throw new IOException("Backup exceeds 1 MB");
+    recoveryExport=bytes;
+    Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+    i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");
+    i.putExtra(Intent.EXTRA_TITLE,"Last-Light-Recovery-"+new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date())+".json");
+    i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);startActivityForResult(i,SAVE_RECOVERY);
+   }catch(Exception e){recoveryBusy=false;recoveryExport=null;navStatus("ll-recovery-export","Export could not start. Refresh inventory and try again.");}
+  });
+ }
+ private void finishRecovery(int result,Intent data){
+  byte[] payload=recoveryExport;recoveryExport=null;
+  if(result!=RESULT_OK||data==null||data.getData()==null||payload==null){recoveryBusy=false;navStatus("ll-recovery-export",payload==null?"Export interrupted. Try again.":"Export cancelled.");return;}
+  Uri uri=data.getData();
+  pdfImports.execute(()->{
+   String message="Recovery backup saved.";
+   try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+    if(out==null)throw new IOException("Cannot write backup");
+    out.write(payload);out.flush();
+   }catch(Exception e){message="Backup write failed. Check storage and try again.";}
+   final String status=message;
+   runOnUiThread(()->{recoveryBusy=false;if(!pdfImportClosed)navStatus("ll-recovery-export",status);});
   });
  }
 
@@ -793,6 +834,7 @@ public final class MainActivity extends Activity {
       }return true;
      }
      if(req.isForMainFrame()&&"/native/scan-zim-folder".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("scan-folder",true));return true;}
+     if(req.isForMainFrame()&&"/native/export-recovery".equals(path)){if(req.hasGesture())exportRecovery();return true;}
      if(req.isForMainFrame()&&"/native/export-waypoints".equals(path)){if(req.hasGesture())exportWaypoints();return true;}
      if(req.isForMainFrame()&&"/native/gps-fix".equals(path)){startGps();return true;}
      if(req.isForMainFrame()&&"/native/gps-stop".equals(path)){stopGps();navStatus("ll-gps","GPS stopped.");return true;}
@@ -843,6 +885,7 @@ public final class MainActivity extends Activity {
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
   if(request==PICK_BUNKER_MODEL){if(result==RESULT_OK&&data!=null&&data.getData()!=null){try{localBunker.select(data.getData());Toast.makeText(this,"Model linked",Toast.LENGTH_SHORT).show();}catch(Exception e){Toast.makeText(this,String.valueOf(e.getMessage()),Toast.LENGTH_LONG).show();}}if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('ll-ai-model'))",null);return;}
+  if(request==SAVE_RECOVERY){finishRecovery(result,data);return;}
   if(request==SAVE_WAYPOINTS){finishWaypointExport(result,data);return;}
   if(request==PICK_MAP_FOLDER){if(result==RESULT_OK&&data!=null&&data.getData()!=null){try{LibraryFolders.remember(this,LibraryFolders.MAP,data.getData());importMaps(null,data.getData());}catch(Exception e){notifyMaps("Cannot save map folder access");}}return;}
   if(request==PICK_MAPS){if(result==RESULT_OK&&data!=null)importMaps(data);else notifyMaps("No maps selected");return;}

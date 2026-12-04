@@ -1077,6 +1077,18 @@ async function browserChecks() {
   if(await pHome.locator('a[href="/native/scan-reference-folder"],a[href="/native/change-reference-folder"]').count())fail('library-folders','combined reference scan still visible');
   await pHome.goto('http://last-light.reference.local/maps.html');
   await pHome.waitForFunction(()=>!!document.querySelector('#native-map-panel a[href="/native/scan-map-folder"]'));
+  await pHome.goto('http://last-light.reference.local/literature.html');
+  await pHome.locator('#ll-recovery-panel > summary').click();
+  await pHome.waitForFunction(()=>document.querySelector('#ll-recovery-status')?.textContent.includes('Inventory checked.'));
+  const recovery=await pHome.evaluate(()=>{localStorage.setItem('aria-claude-key','private-test-only');localStorage.setItem('ll-ai-performance','fast-prompt');return window.llRecoveryBackup();});
+  if(recovery?.format!=='last-light-recovery'||recovery.inventory.pdfs[0]?.name!=='Wouxun KG-935G User Manual.pdf'||recovery.settings['ll-ai-performance']!=='fast-prompt'||JSON.stringify(recovery).includes('private-test-only')||JSON.stringify(recovery).includes('"uri"'))fail('recovery','Backup inventory or privacy failure');
+  const payload={...recovery,settings:{'ll-ai-performance':'low-power'},inventory:{...recovery.inventory,pdfs:[...recovery.inventory.pdfs,{name:'Missing example.pdf',size:42,available:true}]}};
+  pHome.once('dialog',d=>d.accept());
+  await pHome.locator('#ll-recovery-file').setInputFiles({name:'recovery.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(payload))});
+  await pHome.waitForFunction(()=>document.querySelector('#ll-recovery-inventory')?.textContent.includes('Missing example.pdf')&&localStorage.getItem('ll-ai-performance')==='low-power');
+  await pHome.locator('#ll-recovery-file').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...payload,settings:{'aria-claude-key':'forbidden'}}))});
+  await pHome.waitForFunction(()=>document.querySelector('#ll-recovery-result')?.textContent.includes('Backup rejected'));
+  if(await pHome.evaluate(()=>localStorage.getItem('aria-claude-key')!=='private-test-only'))fail('recovery','Invalid backup changed credentials');
   await personal.close();
   await browser.close();
 }
