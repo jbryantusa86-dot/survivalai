@@ -177,7 +177,18 @@ async function browserChecks() {
   let chromium;
   try { ({ chromium } = require('playwright')); } catch (e) { fail('browser', 'playwright not installed — npm i playwright'); return; }
   const browser = await chromium.launch();
-  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  // Structural checks must not depend on live UK map providers. Simulate
+  // their documented offline failure, without substituting local assets or
+  // relaxing any page/diagram assertions. The separate native PMTiles tests
+  // below still render the real Memphis archive and test offline tile data.
+  // Disable SW interception in these contexts so the route cannot be bypassed
+  // by the service worker's cache-first handling of remote tile requests.
+  async function structuralContext(options){
+    const ctx=await browser.newContext({...options,serviceWorkers:'block'});
+    await ctx.route(url=>/^(?:[abc]\.tile\.opentopomap\.org|tile\.openstreetmap\.org|server\.arcgisonline\.com|api\.rainviewer\.com|environment\.data\.gov\.uk|(?:marine-)?api\.open-meteo\.com)$/.test(url.hostname),route=>route.abort('internetdisconnected'));
+    return ctx;
+  }
+  const phone = await structuralContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const page = await phone.newPage();
   let errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -185,7 +196,7 @@ async function browserChecks() {
   for (const p of htmlPages) {
     errors = [];
     const res = await page.goto(BASE_URL + p, { waitUntil: 'load' }).catch(e => ({ status: () => 0, err: e }));
-    if (!res || res.status() >= 400) { fail('browser', `${p}: HTTP ${res && res.status()}`); continue; }
+    if (!res || res.err || !res.ok?.()) { fail('browser', `${p}: ${res?.err?.message || 'HTTP '+res?.status()}`); continue; }
     await page.waitForTimeout(250);
     const w = await page.evaluate(() => document.documentElement.scrollWidth);
     if (w > 392) fail('phone-width', `${p}: ${w}px wide on a 390px phone (content sticks out sideways)`);
@@ -205,7 +216,8 @@ async function browserChecks() {
   }
 
   // Prev/Next walks the guide in menu order and never repeats a page.
-  const desk = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const deskContext = await structuralContext({ viewport: { width: 1280, height: 900 } });
+  const desk = await deskContext.newPage();
   await desk.goto(BASE_URL + 'sections/food.html');
   const seen = [];
   for (let i = 0; i < 60; i++) {
@@ -262,7 +274,8 @@ async function browserChecks() {
 
   // Diagram quality on every section: no label may stick out of its drawing area.
   for (const pg of sectionPages) {
-    await desk.goto(BASE_URL + pg);
+    const response=await desk.goto(BASE_URL + pg);
+    if(!response?.ok()||new URL(desk.url()).pathname!==new URL(BASE_URL+pg).pathname){fail('diagram-labels', `${pg}: intended document did not load`);continue;}
     await desk.waitForTimeout(120);
     const clipped = await desk.evaluate(() => {
       document.querySelectorAll('details').forEach(d => d.open = true);
