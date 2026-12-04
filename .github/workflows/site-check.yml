@@ -36,3 +36,5 @@ jobs:
           python3 -m http.server 8765 >/dev/null 2>&1 &
           for i in $(seq 1 20); do curl -fs http://localhost:8765/ >/dev/null && break; sleep 0.5; done
           node tests/site-check.js
+
+          node tests/pdf-reader-check.js

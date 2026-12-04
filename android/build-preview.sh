@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+test -n "$SDK"
+BT="$SDK/build-tools/34.0.0"
+PLATFORM="$SDK/platforms/android-34/android.jar"
+test -f "$PLATFORM"
+mkdir -p android-build/assets/site android-build/res/drawable android-build/classes android-build/dex dist
+# Only the site runtime; omit the optional AI index, PDFs and maps not present in git.
+cp ./*.html manifest.json LICENSE LICENSE-CODE android-build/assets/site/
+cp -R assets sections maps pdfs android-build/assets/site/
+mkdir -p android-build/assets/site/search
+cp search/search-index.json android-build/assets/site/search/
+find android-build/assets/site -name '*.py' -delete
+cp assets/icons/icon-192.png android-build/res/drawable/last_light_icon.png
+javac -source 8 -target 8 -classpath "$PLATFORM" -d android-build/classes android/src/com/lastlight/fieldreference/MainActivity.java
+"$BT/d8" --min-api 26 --lib "$PLATFORM" --output android-build/dex $(find android-build/classes -name '*.class')
+"$BT/aapt2" compile --dir android-build/res -o android-build/resources.zip
+"$BT/aapt2" link -I "$PLATFORM" --manifest android/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 34 -A android-build/assets -o android-build/unsigned.apk android-build/resources.zip
+python3 - <<'PY'
+import zipfile
+with zipfile.ZipFile('android-build/unsigned.apk','a') as z:
+    z.write('android-build/dex/classes.dex','classes.dex',compress_type=zipfile.ZIP_DEFLATED)
+PY
+"$BT/zipalign" -f 4 android-build/unsigned.apk android-build/aligned.apk
+# Never commit or upload a signing key. Only a public certificate fingerprint is pinned.
+umask 077
+KEY_FILE="$(mktemp)"
+trap 'rm -f "$KEY_FILE"' EXIT
+if [[ -n "${LL_ANDROID_SIGNING_BUNDLE:-}" ]]; then
+  APK_SIGN_PASS="$(python3 - "$KEY_FILE" <<'PYKEY'
+import os, sys, json, base64, pathlib
+bundle = json.loads(os.environ['LL_ANDROID_SIGNING_BUNDLE'])
+password = bundle['password']
+if not isinstance(password, str) or len(password) < 16 or any(c in password for c in '\r\n'):
+    raise ValueError('Invalid signing password')
+pathlib.Path(sys.argv[1]).write_bytes(base64.b64decode(bundle['keystore_b64'], validate=True))
+print(password)
+PYKEY
+)"
+  export APK_SIGN_PASS
+  unset LL_ANDROID_SIGNING_BUNDLE
+  ALIAS=lastlight
+  SIGNING_MODE=personal
+else
+  echo "Personal signing secret missing; refusing to produce an incompatible APK." >&2
+  exit 1
+
+fi
+"$BT/apksigner" sign --ks "$KEY_FILE" --ks-type PKCS12 --ks-key-alias "$ALIAS" --ks-pass env:APK_SIGN_PASS --key-pass env:APK_SIGN_PASS --out dist/Last-Light-Preview.apk android-build/aligned.apk
+unset APK_SIGN_PASS
+rm -f "$KEY_FILE"
+"$BT/apksigner" verify --verbose --print-certs dist/Last-Light-Preview.apk | tee android-build/signature.txt
+if [[ "$SIGNING_MODE" == personal ]]; then
+  grep -Fxq 'Signer #1 certificate SHA-256 digest: 928f0c6da03355c2651e0da9e9c9114b960a04e3e6ea9d6448092dd47d588247' android-build/signature.txt || { echo 'Personal signing certificate mismatch'; exit 1; }
+fi
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+  echo "signing_mode=$SIGNING_MODE" >> "$GITHUB_OUTPUT"
+fi
+echo "Signing mode: $SIGNING_MODE"
+"$BT/aapt" dump permissions dist/Last-Light-Preview.apk | tee android-build/permissions.txt
+if grep -q 'android.permission.INTERNET' android-build/permissions.txt; then echo 'Unexpected internet permission'; exit 1; fi
+python3 - <<'PY'
+from zipfile import ZipFile
+with ZipFile('dist/Last-Light-Preview.apk') as z:
+    required=['classes.dex','assets/site/index.html','assets/site/pdfs/reader.html','assets/site/assets/js/pdf-reader.mjs','assets/site/assets/js/pdf-library.mjs','assets/site/assets/vendor/pdfjs/pdf.mjs','assets/site/assets/vendor/pdfjs/pdf.worker.mjs','assets/site/search/search-index.json']
+    assert all(name in z.namelist() for name in required), 'APK is missing required assets'
+print('APK asset checks passed')
+PY

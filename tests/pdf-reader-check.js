@@ -1,0 +1,95 @@
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
+function sample(padding=0){
+ const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>','<< /Length 15 >>\nstream\n0 0 50 50 re f\nendstream'];
+ let s='%PDF-1.4\n',offsets=[0];
+ objects.forEach((v,i)=>{offsets.push(Buffer.byteLength(s));s+=(i+1)+' 0 obj\n'+v+'\nendobj\n';});
+ if(padding)s+=('% padding\n').repeat(Math.ceil(padding/10));
+ const x=Buffer.byteLength(s);s+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF\n';return Buffer.from(s);
+}
+(async()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'last-light-pdf-'));const file=path.join(dir,'reader-test.pdf');fs.writeFileSync(file,sample());const browser=await chromium.launch({headless:true});try{
+ const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ const page=await context.newPage();
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://localhost:8765/pdfs/reader.html');
+ await page.locator('#pdf-file').setInputFiles(file);
+ await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 1 of 2'));
+ assert(await page.locator('.pdf-page[data-page="1"] canvas').isVisible());
+ await page.evaluate(()=>{const a=document.querySelector('#page-area');a.scrollTop=document.querySelector('.pdf-page[data-page="2"]').offsetTop;});
+ await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 2 of 2'));
+ await page.locator('#prev').click();
+ await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 1 of 2'));
+ await page.locator('#full-screen').click();
+ assert(await page.locator('#exit-full').isVisible());assert(!(await page.locator('.reader-top').isVisible()));
+ await page.locator('#exit-full').click();assert(await page.locator('.reader-top').isVisible());
+ await page.locator('#next').click();
+ await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 2 of 2'));
+ assert(await page.locator('#next').isDisabled());
+ await context.setOffline(true);
+ await page.locator('#menu-toggle').click();await page.locator('#zoom-in').click();
+ await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.includes('125%'));
+ await page.locator('#prev').click();
+ await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 1 of 2'));
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'phone viewport overflow');
+ assert.deepEqual(errors,[]);
+ await page.locator('#menu-toggle').click();await page.locator('#reader-extras summary').click();
+ await page.locator('#mark').click();
+ assert.equal(await page.locator('#marks option').count(),2);
+ await page.locator('#find-query').fill('not found');
+ await page.locator('#find').click();
+ await page.waitForFunction(()=>document.querySelector('#find-status').textContent.includes('No searchable text found'));
+ await context.setOffline(false);
+ await page.locator('#next').click();
+ await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 2 of 2'));
+ await page.reload();
+ await page.locator('#pdf-file').setInputFiles(file);
+ await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 2 of 2'));
+ await page.locator('#menu-toggle').click();await page.locator('#reader-extras summary').click();
+ assert.equal(await page.locator('#marks option').count(),2);
+ await page.locator('#marks').selectOption('1');await page.locator('#go-mark').click();
+ await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 1 of 2'));
+ await page.locator('#menu-toggle').click();await page.locator('#mark').click();assert.equal(await page.locator('#marks option').count(),1);
+ await page.locator('#personal-library summary').click();
+ await page.locator('#save-copy').click();
+ await page.waitForFunction(()=>document.querySelector('#library-status').textContent.includes('1 saved copy'));
+ await page.reload();
+ await page.locator('#personal-library summary').click();
+ await page.waitForFunction(()=>document.querySelectorAll('.saved-read').length===1);
+ await context.setOffline(true);
+ await page.locator('.saved-read').click();
+ await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 1 of 2'));
+ await page.locator('#next').click();
+ await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 2 of 2'));
+ await page.locator('#menu-toggle').click();page.once('dialog',dialog=>dialog.accept());
+ await page.locator('.saved-remove').click();
+ await page.waitForFunction(()=>document.querySelector('#library-status').textContent.includes('0 saved copies'));
+ assert(fs.existsSync(file),'Original PDF must remain untouched');
+ await context.setOffline(false);
+ assert.deepEqual(errors,[]);
+ // Exercise the actual native-reader JS path, using a mocked Android bridge.
+ // Reject all /native network requests so a regression to fetch cannot pass.
+ const nativeContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ const fixture=sample(2*1024*1024),id='11111111-1111-1111-1111-111111111111';
+ await nativeContext.addInitScript(({encoded,id})=>{
+  const raw=atob(encoded);window.__nativeReads=0;
+  window.LastLightPdf={describe:key=>JSON.stringify(key===id?{name:'Linked book.pdf',size:raw.length}:{error:'Missing'}),
+   readChunk:(key,start,count)=>{window.__nativeReads++;return key===id?btoa(raw.slice(start,start+count)):'!Missing';}};
+ },{encoded:fixture.toString('base64'),id});
+ await nativeContext.route('https://last-light.reference.local/**',async route=>{
+  const url=new URL(route.request().url());
+  if(url.pathname.startsWith('/native/'))return route.abort();
+  const p=path.join(process.cwd(),url.pathname);
+  if(!fs.existsSync(p)||!fs.statSync(p).isFile())return route.fulfill({status:404,body:'Missing'});
+  const type=p.endsWith('.mjs')?'application/javascript':p.endsWith('.html')?'text/html':p.endsWith('.css')?'text/css':'application/octet-stream';
+  return route.fulfill({status:200,contentType:type,body:fs.readFileSync(p)});
+ });
+ const linked=await nativeContext.newPage();
+ await linked.goto('https://last-light.reference.local/pdfs/reader.html?native='+id);
+ await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 1 of 2'));
+ assert(await linked.locator('.pdf-page[data-page="1"] canvas').isVisible());
+ assert(await linked.evaluate(()=>window.__nativeReads>1));
+ await linked.locator('#next').click();await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 2 of 2'));
+ await nativeContext.close();
+ console.log('PDF reader smoke test passed: local rendering, paging, offline zoom, mobile width, resume, bookmarks, scanned-page search, personal library offline reopen and removal');
+ }finally{await browser.close();fs.rmSync(dir,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exit(1);});
