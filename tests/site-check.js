@@ -860,6 +860,13 @@ async function browserChecks() {
   if(await pHome.locator('#ll-ai-performance-options').getAttribute('open')===null)await pHome.locator('#ll-ai-performance-options summary').click();
   await pHome.locator('#ll-ai-run-benchmark').click();
   await pHome.waitForFunction(()=>document.querySelector('#ll-ai-benchmark-report')?.textContent.includes('Complete.'),{},{timeout:10000});
+  if(await pHome.evaluate(()=>{
+    const t=document.querySelector('.aria-toolbar'),r=document.querySelector('#ll-ai-benchmark-report'),b=document.querySelector('#ll-ai-benchmark-box');
+    const tr=t.getBoundingClientRect(),rr=r.getBoundingClientRect();
+    return getComputedStyle(t).overflowY!=='auto'||t.scrollHeight<=t.clientHeight||tr.bottom>innerHeight+1||rr.top<tr.top-1||rr.top>=tr.bottom||!b.textContent.includes('Four threads:')||!b.textContent.includes('Six threads:');
+  }))fail('offline-bunker','Benchmark results clipped or settings not scrollable');
+  await pHome.locator('#ll-ai-keep-awake').scrollIntoViewIfNeeded();
+  if(await pHome.evaluate(()=>{const t=document.querySelector('.aria-toolbar').getBoundingClientRect(),r=document.querySelector('#ll-ai-keep-awake').getBoundingClientRect();return r.top<t.top-1||r.bottom>t.bottom+1||r.bottom>innerHeight;}))fail('offline-bunker','Lower Android settings not reachable');
   if(await pHome.evaluate(()=>window.benchCalls.length!==3||window.benchCalls.map(x=>x.mode).join(',')!=='fast-prompt,fast-prompt,fast-answer'||window.benchCalls.some(x=>x.limit!==64||x.q!==window.benchCalls[0].q||x.sys!==window.benchCalls[0].sys)||localStorage.getItem('ll-ai-performance')!=='fast-answer'))fail('offline-bunker','Benchmark profile sequence or input changed');
   if(await pHome.locator('#aria-input').inputValue()!=='Keep this unsent draft'||await pHome.locator('#aria-messages').innerText()!==chatBefore)fail('offline-bunker','Benchmark modified chat or draft');
   await pHome.locator('#aria-settings-toggle').click();
