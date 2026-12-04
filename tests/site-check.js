@@ -657,6 +657,18 @@ async function browserChecks() {
   await pHome.locator('#personal-search').click();
   if (!(await pHome.locator('.palette').isVisible())) fail('personal-home','search shortcut did not open search');
   if (await pHome.evaluate(() => document.documentElement.scrollWidth) > 392) fail('personal-home','horizontal overflow');
+  await pHome.waitForFunction(()=>typeof window.guideSearch==='function');
+  const usSearch=await pHome.evaluate(()=>{
+    const check=(q,id)=>window.guideSearch(q,100).find(e=>e.id===id);
+    return {
+      bunker:check('FEMA safe room building permits','prep-bunkers-7')?.title,
+      livestock:check('livestock poultry state agriculture','prep-rural-4')?.title,
+      water:check('water systems rainwater harvesting head pressure','build-water-overview')?.file,
+      structures:check('rafter span timber framing','build-structures-overview')?.file,
+      legacy:window.guideSearch('Yorkshire Cumbria Wales Scottish Highlands',100).some(e=>/^region-/.test(e.section))
+    };
+  });
+  if(usSearch.bunker!=='US Safe Room Permits and Building Rules'||usSearch.livestock!=='US Livestock Care and Local Rules'||usSearch.water!=='sections/build-water.html'||usSearch.structures!=='sections/build-structures.html'||usSearch.legacy)fail('personal-us-search','US metadata or legacy filtering incorrect: '+JSON.stringify(usSearch));
   await pHome.goto('http://last-light.reference.local/index.html');
   await pHome.locator('#aria-toggle').click();
   await pHome.waitForFunction(()=>document.querySelector('.aria-status-label')?.textContent.includes('Offline reference search'));
