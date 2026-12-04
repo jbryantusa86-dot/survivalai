@@ -671,7 +671,7 @@ async function browserChecks() {
   await performanceOptions.locator('summary').click();
   const profileChoice=pHome.locator('#ll-ai-performance');
   if(await profileChoice.locator('select').count()||await profileChoice.locator('button[data-profile]').count()!==3)fail('offline-bunker','CPU controls must use direct buttons');
-  if(await profileChoice.getAttribute('data-value')!=='balanced')fail('offline-bunker','Default CPU profile changed');
+  if(await profileChoice.getAttribute('data-value')!=='fast-prompt')fail('offline-bunker','New settings must default to Faster prompt');
   for(const mode of ['fast-prompt','low-power','balanced','fast-prompt']){
     const choice=profileChoice.locator('button[data-profile="'+mode+'"]');
     await choice.click();
@@ -719,12 +719,13 @@ async function browserChecks() {
   if(await pHome.locator('.aria-answer-timing').count()!==1)fail('offline-bunker','answer timing missing');
   if(await pHome.evaluate(()=>window.testPrompt.limit!==192||!window.testPrompt.sys.includes('80–100 words')))fail('offline-bunker','concise answer budget missing');
   await pHome.evaluate(()=>{
-    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.detailStarted?'ready':'idle',lengthLimited:true,text:window.detailStarted?'Test detailed answer.':''}),start:(sys,q,limit)=>{window.detailStarted=true;window.detailLimit=limit;return true;},cancel:()=>{}};
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.detailStarted?'ready':'idle',lengthLimited:true,text:window.detailStarted?'Test detailed answer.':''}),start:(sys,q,limit)=>{window.detailStarted=true;window.detailLimit=limit;window.detailPrompt=sys;return true;},cancel:()=>{}};
   });
   await pHome.locator('#aria-input').fill('Explain in detail how to prepare for a power outage');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Answer reached its length limit'),{},{timeout:60000});
   if(await pHome.evaluate(()=>window.detailLimit!==384))fail('offline-bunker','detailed answer budget missing');
+  if(await pHome.evaluate(()=>{const marker='For immediate danger, advise appropriate emergency help.';const a=window.testPrompt.sys,b=window.detailPrompt;const end=a.indexOf(marker)+marker.length;return !a.includes(marker)||!b.includes(marker)||a.slice(0,end)!==b.slice(0,end)||!b.includes('Give a focused answer with no repetition.');}))fail('offline-bunker','Stable safety prompt prefix or detailed instructions changed');
   await pHome.evaluate(()=>{
     window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.kiwixStarted?'ready':'idle',text:window.kiwixStarted?'Test Kiwix answer.':'',warmStart:true,loadMs:50,promptMs:1200,generationMs:3400,promptCached:128,promptTotal:512,generationThreads:4,promptThreads:6}),start:(sys,q,limit)=>{window.kiwixStarted=true;window.kiwixPrompt=sys;return true;},cancel:()=>{}};
   });
