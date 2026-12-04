@@ -30,6 +30,14 @@ public final class LocalBunker {
     private native void answer(long h,byte[] system,byte[] user,int maxTokens)throws IOException;
     private final Context context;
     private final SharedPreferences prefs;
+    private volatile Runnable wakeChanged;
+    private boolean keepAwakePreference=true,activeKeepAwake=true;
+    @JavascriptInterface public synchronized boolean setKeepScreenAwake(boolean enabled){
+        if(closed||busy())return false;
+        keepAwakePreference=enabled;return true;
+    }
+    synchronized boolean keepScreenAwake(){return InferenceProfile.keepScreenAwake(activeKeepAwake,phase,stopped,closed);}
+    private void notifyWakeState(){Runnable r=wakeChanged;if(r!=null)r.run();}
     private final ExecutorService serial=Executors.newSingleThreadExecutor();
     private final ByteArrayOutputStream output=new ByteArrayOutputStream();
     private long handle;
@@ -48,8 +56,8 @@ public final class LocalBunker {
     }
     private synchronized void promptProgress(int done,int total){if(!closed&&!stopped){phase="processing";if(promptTotal==0)promptCached=done;promptDone=done;promptTotal=total;}}
     private synchronized void decoding(){if(!closed&&!stopped){generationStarted=android.os.SystemClock.elapsedRealtime();phase="generating";}}
-    LocalBunker(Context c){context=c.getApplicationContext();prefs=context.getSharedPreferences("bunker-model-v1",Context.MODE_PRIVATE);}
-    synchronized boolean busy(){return phase.equals("loading")||phase.equals("processing")||phase.equals("generating");}
+    LocalBunker(Context c,Runnable onWakeChanged){context=c.getApplicationContext();prefs=context.getSharedPreferences("bunker-model-v1",Context.MODE_PRIVATE);wakeChanged=onWakeChanged;}
+    synchronized boolean busy(){return InferenceProfile.isActivePhase(phase);}
     synchronized void select(Uri u)throws IOException{
         if(closed||busy())throw new IOException("Stop the current answer first");
         if(u==null||!"content".equals(u.getScheme()))throw new IOException("Choose a local GGUF model");
@@ -75,8 +83,9 @@ public final class LocalBunker {
         try{if(handle==0)handle=createEngine();if(handle==0)throw new IOException("Cannot initialize model runtime");prepare(handle);}
         catch(Exception e){phase="error";error="Cannot initialize model runtime";return false;}
         final InferenceProfile profile=InferenceProfile.choose(performanceProfile,Runtime.getRuntime().availableProcessors());
-        activeProfile=performanceProfile;generationThreads=profile.generationThreads;promptThreads=profile.promptThreads;
+        activeProfile=performanceProfile;activeKeepAwake=keepAwakePreference;generationThreads=profile.generationThreads;promptThreads=profile.promptThreads;
         final long h=handle;stopped=false;lengthLimited=false;output.reset();error="";phase="loading";promptDone=promptTotal=promptCached=0;started=android.os.SystemClock.elapsedRealtime();processingStarted=generationStarted=finished=0;warmStart=uri.equals(loaded);
+        notifyWakeState();
         serial.execute(()->{
             try{
                 if(!uri.equals(loaded)){
@@ -95,12 +104,16 @@ public final class LocalBunker {
                 answer(h,system.getBytes(StandardCharsets.UTF_8),question.getBytes(StandardCharsets.UTF_8),limit);
                 synchronized(this){finished=android.os.SystemClock.elapsedRealtime();phase=stopped?"stopped":"ready";}
             }catch(Exception e){synchronized(this){finished=android.os.SystemClock.elapsedRealtime();phase=stopped?"stopped":"error";error=stopped?"":String.valueOf(e.getMessage());}}
+            finally{
+                synchronized(this){if(busy()){finished=android.os.SystemClock.elapsedRealtime();phase=stopped?"stopped":"error";error=stopped?"":"Inference ended unexpectedly";}}
+                notifyWakeState();
+            }
         });
         return true;
     }
     private synchronized void appendPiece(byte[] bytes){if(!closed&&!stopped&&output.size()+bytes.length<=131072)output.write(bytes,0,bytes.length);}
     // Serialize cache invalidation with native inference and model switching.
     @JavascriptInterface public synchronized void clearPromptCache(){if(closed)return;final long h=handle;if(h!=0)serial.execute(()->resetPromptCache(h));}
-    @JavascriptInterface public synchronized void cancel(){if(busy()){stopped=true;if(handle!=0)stop(handle);}}
-    synchronized void close(){if(closed)return;cancel();closed=true;final long h=handle;serial.execute(()->{if(h!=0)freeEngine(h);});serial.shutdown();}
+    @JavascriptInterface public synchronized void cancel(){if(busy()){stopped=true;notifyWakeState();if(handle!=0)stop(handle);}}
+    synchronized void close(){if(closed)return;cancel();closed=true;notifyWakeState();wakeChanged=null;final long h=handle;serial.execute(()->{if(h!=0)freeEngine(h);});serial.shutdown();}
 }

@@ -19,5 +19,16 @@ public final class InferenceProfileCheck {
             if(InferenceProfile.valid(mode))throw new AssertionError("Unexpected profile");count++;
         }
         System.out.println(count+" CPU profile checks passed");
+        int wakeCount=0;
+        for(String phase:new String[]{"idle","loading","processing","generating","ready","stopped","error","unknown",null}){
+            boolean active="loading".equals(phase)||"processing".equals(phase)||"generating".equals(phase);
+            if(InferenceProfile.isActivePhase(phase)!=active)throw new AssertionError("Active phase "+phase);
+            for(boolean enabled:new boolean[]{false,true})for(boolean cancelled:new boolean[]{false,true})for(boolean closed:new boolean[]{false,true}){
+                boolean expected=active&&enabled&&!cancelled&&!closed;
+                if(InferenceProfile.keepScreenAwake(enabled,phase,cancelled,closed)!=expected)throw new AssertionError("Wake policy "+phase+" "+enabled+" "+cancelled+" "+closed);
+                wakeCount++;
+            }
+        }
+        System.out.println(wakeCount+" inference screen-awake policy checks passed");
     }
 }

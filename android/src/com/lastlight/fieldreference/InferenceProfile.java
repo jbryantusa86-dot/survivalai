@@ -15,4 +15,7 @@ final class InferenceProfile {
         int prompt="fast-prompt".equals(mode)?6:generation;
         return new InferenceProfile(Math.min(cores,generation),Math.min(cores,prompt));
     }
+    // Screen request follows actual inference state, not WebView polling.
+    static boolean isActivePhase(String phase){return "loading".equals(phase)||"processing".equals(phase)||"generating".equals(phase);}
+    static boolean keepScreenAwake(boolean enabled,String phase,boolean stopped,boolean closed){return enabled&&!stopped&&!closed&&isActivePhase(phase);}
 }

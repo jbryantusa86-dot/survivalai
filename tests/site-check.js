@@ -679,6 +679,12 @@ async function browserChecks() {
     if(await pHome.evaluate(()=>localStorage.getItem('ll-ai-performance'))!==mode)fail('offline-bunker','CPU profile not saved: '+mode);
   }
   await performanceOptions.locator('summary').click();
+  const awakeChoice=pHome.locator('#ll-ai-keep-awake');
+  if(!(await awakeChoice.isChecked()))fail('offline-bunker','Keep-awake should default on');
+  await awakeChoice.uncheck();
+  if(await pHome.evaluate(()=>localStorage.getItem('ll-ai-keep-awake'))!=='off')fail('offline-bunker','Keep-awake disabled preference not saved');
+  await awakeChoice.check();
+  if(await pHome.evaluate(()=>localStorage.getItem('ll-ai-keep-awake'))!=='on')fail('offline-bunker','Keep-awake enabled preference not saved');
   if(await pHome.locator('.aria-toolbar a[href="/native/select-ai-model"]').count()!==1)fail('offline-bunker','Existing model picker missing');
   await modelOptions.locator('summary').click();
   if(!(await pHome.locator('#ll-ai-download-4b').isVisible())||!(await pHome.locator('#ll-ai-download-3b').isVisible()))fail('offline-bunker','Model links not visible when expanded');
@@ -694,17 +700,18 @@ async function browserChecks() {
   // Mock only the native bridge to exercise compact prompts and staged UI.
   await pHome.evaluate(()=>{
     let active=false,checks=0;
-    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:active?(++checks>3?'ready':'processing'):'idle',promptDone:128,promptTotal:512,text:checks>3?'Test offline answer. **Backup plan** <img src=x onerror=alert(1)>':''}),start:(sys,q,limit)=>{window.testPrompt={sys,q,limit};active=true;return true;},setPerformanceProfile:mode=>{window.testCPUProfile=mode;return true;},cancel:()=>{}};
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:active?(++checks>3?'ready':'processing'):'idle',promptDone:128,promptTotal:512,text:checks>3?'Test offline answer. **Backup plan** <img src=x onerror=alert(1)>':''}),start:(sys,q,limit)=>{window.testPrompt={sys,q,limit};active=true;return true;},setPerformanceProfile:mode=>{window.testCPUProfile=mode;return true;},setKeepScreenAwake:enabled=>{window.testKeepAwake=enabled;return true;},cancel:()=>{}};
   });
   await pHome.locator('#aria-input').fill('How much water should a family of six store for 30 days?');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('180 US gallons'),{},{timeout:10000});
-  if(await pHome.evaluate(()=>!!window.testPrompt))fail('offline-bunker','water calculation unnecessarily called model');
+  if(await pHome.evaluate(()=>!!window.testPrompt||window.testKeepAwake!==undefined))fail('offline-bunker','water calculation unnecessarily called model or keep-awake bridge');
   if(await pHome.locator('a[href="/sections/prep-home.html#water"]').count()!==1)fail('offline-bunker','water storage reference link missing');
   await pHome.locator('#aria-input').fill('prepare for a power outage');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Test offline answer.'),{},{timeout:60000});
   if(await pHome.evaluate(()=>window.testCPUProfile)!=='fast-prompt')fail('offline-bunker','Selected CPU profile was not forwarded to the native bridge');
+  if(await pHome.evaluate(()=>window.testKeepAwake)!==true)fail('offline-bunker','Enabled keep-awake not forwarded before inference');
   if(await pHome.evaluate(()=>window.testPrompt.sys.length>1800||!window.testPrompt.sys.includes('Home Preparedness (US)')))fail('offline-bunker','compact household guide missing');
   if(await pHome.locator('#aria-messages .aria-message-content strong').filter({hasText:'Backup plan'}).count()!==1)fail('offline-bunker','bold answer not rendered');
   if(await pHome.locator('#aria-messages .aria-message-content img').count())fail('offline-bunker','model output interpreted as HTML');

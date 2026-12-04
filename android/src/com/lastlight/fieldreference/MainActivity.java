@@ -25,6 +25,15 @@ public final class MainActivity extends Activity {
  private boolean pdfImportBusy=false;
  private WebView web;
  private LocalBunker localBunker;
+ private boolean inferenceResumed=false;
+ // Always recompute on the UI thread so a queued notification cannot leave
+ // a stale screen flag after completion, cancellation or navigation.
+ private void refreshInferenceScreen(){runOnUiThread(()->{
+  if(isDestroyed())return;
+  final int flag=android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+  if(inferenceResumed&&localBunker!=null&&localBunker.keepScreenAwake())getWindow().addFlags(flag);
+  else getWindow().clearFlags(flag);
+ });}
  private static final int PICK_BUNKER_MODEL=30;
  private void pickBunkerModel(){if(localBunker==null||localBunker.busy()){Toast.makeText(this,"Stop the current answer first",Toast.LENGTH_SHORT).show();return;}Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);try{startActivityForResult(i,PICK_BUNKER_MODEL);}catch(Exception e){Toast.makeText(this,"Model picker unavailable",Toast.LENGTH_SHORT).show();}}
  private boolean readerFullscreen=false;
@@ -159,7 +168,7 @@ public final class MainActivity extends Activity {
   };
   if(!compassManager.registerListener(compassListener,sensor,android.hardware.SensorManager.SENSOR_DELAY_UI)){stopCompass();navStatus("ll-compass","Compass could not start.");}
  }
- @Override protected void onPause(){stopGps();stopCompass();navStatus("ll-nav-paused","Sensors stopped; tap to restart.");super.onPause();}
+ @Override protected void onPause(){inferenceResumed=false;refreshInferenceScreen();stopGps();stopCompass();navStatus("ll-nav-paused","Sensors stopped; tap to restart.");super.onPause();}
 
  private void readerFullscreen(boolean on){readerFullscreen=on;getWindow().getDecorView().setSystemUiVisibility(on?(android.view.View.SYSTEM_UI_FLAG_FULLSCREEN|android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY):0);}
 
@@ -171,7 +180,7 @@ public final class MainActivity extends Activity {
   try{Intent i=new Intent(Intent.ACTION_VIEW,uri);i.addCategory(Intent.CATEGORY_BROWSABLE);owner.startActivity(i);return true;}
   catch(Exception e){Toast.makeText(owner,"No browser available for this link",Toast.LENGTH_SHORT).show();return false;}
  }
- @Override protected void onResume(){super.onResume();if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('ll-zim-refresh'));",null);}
+ @Override protected void onResume(){super.onResume();inferenceResumed=true;refreshInferenceScreen();if(web!=null)web.evaluateJavascript("window.dispatchEvent(new Event('ll-zim-refresh'));",null);}
  // Read-only AI retrieval from the same linked originals used by KiwixActivity.
  private final java.util.concurrent.atomic.AtomicBoolean zimSearchBusy=new java.util.concurrent.atomic.AtomicBoolean(false);
  private static final int AI_ZIM_BOOK_LIMIT=6;
@@ -762,7 +771,7 @@ public final class MainActivity extends Activity {
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setMediaPlaybackRequiresUserGesture(true);
   web.addJavascriptInterface(new NativePdf(),"LastLightPdf");
-  localBunker=new LocalBunker(this);web.addJavascriptInterface(localBunker,"LastLightAI");
+  localBunker=new LocalBunker(this,this::refreshInferenceScreen);web.addJavascriptInterface(localBunker,"LastLightAI");
   web.setWebViewClient(new WebViewClient(){
    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon){stopGps();stopCompass();if(localBunker!=null)localBunker.cancel();super.onPageStarted(view,url,favicon);}
    @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req){return asset(req);}
@@ -864,5 +873,5 @@ public final class MainActivity extends Activity {
  }
  @Override protected void onSaveInstanceState(Bundle state){if(web!=null)web.saveState(state);super.onSaveInstanceState(state);}
  @Override public void onBackPressed(){if(readerFullscreen){readerFullscreen(false);if(web!=null)web.evaluateJavascript("document.getElementById('exit-full')?.click()",null);return;}if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
- @Override protected void onDestroy(){if(localBunker!=null)localBunker.close();if(web!=null)web.removeJavascriptInterface("LastLightAI");stopGps();stopCompass();pdfImportClosed=true;pdfImports.shutdown();if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){web.removeJavascriptInterface("LastLightPdf");web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onDestroy(){inferenceResumed=false;refreshInferenceScreen();if(localBunker!=null)localBunker.close();if(web!=null)web.removeJavascriptInterface("LastLightAI");stopGps();stopCompass();pdfImportClosed=true;pdfImports.shutdown();if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){web.removeJavascriptInterface("LastLightPdf");web.destroy();web=null;}super.onDestroy();}
 }
