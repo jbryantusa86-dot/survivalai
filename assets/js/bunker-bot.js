@@ -176,11 +176,6 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     }
     el.replaceChildren(fragment);
   }
-  function householdOutageQuery(q){
-    return /\b(?:power outage|power cut|blackout|loss of power|power goes out|grid goes down)\b/i.test(q)
-      && /\b(?:prepare\w*|plan\w*|ready|supplies|need|what|how|home|household|family)\b/i.test(q)
-      && !/\b(?:wiring|voltage|transfer switch|repair|engine|inverter|amperage|breaker|sizing|installation|calculate|watts|wattage)\b/i.test(q);
-  }
   // Condensed from the existing US Home Preparedness guide.
   const OUTAGE_GUIDE='Home Preparedness (US): Store at least one US gallon of water per person daily for three days, plus extra for special needs. Keep shelf-stable food, LED lights, batteries, charged power banks and a battery radio. Prioritize medical equipment and arrange approved backup or relocation. Keep fridge/freezer doors closed; an unopened fridge stays cold about four hours. Portable generators outdoors at least 20 feet from doors, windows and vents, exhaust away; use CO alarms, never backfeed outlets. Plan safe heating/cooling and follow local alerts.';
   function addOutageSource(){
@@ -312,7 +307,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
   // Route general US radio-service questions to the current built-in regulatory summary.
   // Specific equipment operation and requests for quotations from personal books stay in library search.
   function radioServiceTopics(q){
-    if(/\b(?:quote|verbatim|exact passage|page number|program\w*|firmware|cable|antenna|CTCSS|DCS|Baofeng|Wouxun|UV[- ]?\d|KG[- ]?\d|CHIRP|MeshCore|Meshtastic)\b/i.test(q))return [];
+    if(/\b(?:quote|verbatim|exact passage|page number|program\w*|firmware|cable|antenna|CTCSS|DCS|Baofeng|Wouxun|UV[- ]?\d|KG[- ]?\d|CHIRP|MeshCore|Meshtastic|LoRa)\b/i.test(q))return [];
     if(/\b(?:UK|United Kingdom|Canada|Australia|Europe|outside the US)\b/i.test(q))return [];
     const topics=[];
     if(/\b(?:GMRS|general mobile radio service)\b/i.test(q))topics.push('gmrs');
@@ -344,6 +339,19 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
   // Prefer an actual curated passage only for a bounded general topic. This
   // is a routing hint, not an answer. Unknown, mixed, technical or source-
   // specific requests retain normal retrieval.
+  // The emergency scenario must not displace the actual question subject.
+  function householdOutageQuery(q){
+    const s=guideQuery(q);
+    return /\b(?:power outage|power cut|blackout|loss of power|power goes out|grid goes down)\b/i.test(s)
+      && /\b(?:prepare\w*|plan\w*|ready|supplies|need|what|how|home|household|family)\b/i.test(s)
+      && !/\b(?:quote|verbatim|page|citation|cite|sources?|books?|pdfs?|zim|kiwix|library|manual|according to|reference|references|search|GMRS|FRS|LoRa|Meshtastic|MeshCore|amateur radio|ham radio|radio channels?|radio range|radio batteries|two.way radio|repeaters?|simplex|communications?|contact plan|check.in|antennas?|solar panels?|solar power|power stations?|power banks?|battery capacity|battery runtime|generators?|refrigerat\w*|freez\w*|food safety|food storage|insulin|CPAP|oxygen|medical equipment|water treatment|purif\w*|boil\w*|water pump|well pump|paper maps?|navigation|evacuation route|tornado|wiring|voltage|transfer switch|repair|engine|inverter|amperage|breaker|sizing|installation|calculate|watts|wattage)\b/i.test(s);
+  }
+  function combinedRadioTopic(q){
+    const s=guideQuery(q);
+    return /\b(?:Meshtastic|LoRa)\b/i.test(s)&&/\bGMRS\b/i.test(s)&&/\b(?:how|what|compare|explain|can|should)\b/i.test(q)&&
+      /\b(?:complement|together|combining|combine|alongside|backup|coordinate|coordination|communication|outage|blackout|check.ins?|different|versus|vs)\b/i.test(s)&&
+      !/\b(?:codec|firmware|microphone|speaker|hardware modification|program\w*|frequency|frequencies|channel number|wiring|bandwidth|range calculation|buy|cost|price|antenna|licen[cs]\w*|legal|medical|medicine|medication|insulin|refrigerat\w*|freez\w*|CPAP|oxygen|water treatment|food safety|tornado|solar panels?)\b/i.test(s);
+  }
   function guideFirstTopic(q){
     const s=guideQuery(q);
     if(/\b(?:quote|verbatim|page|citation|cite|sources?|books?|pdfs?|zim|kiwix|library|manual|according to|reference|references|search|specific|custom|tailor\w*|detail\w*|comprehensive|calculate|calculat\w*|budget|cost|price|buy|purchase|repair|install\w*|wiring|diagnos\w*|dosage|brand|model number|UK|Canada|Australia|Europe)\b/i.test(s))return null;
@@ -355,7 +363,8 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     add(/\bsolar\s+panels?\b/i.test(s)&&/\b(?:shad\w*|shadow\w*)\b/i.test(s)&&/\b(?:what|how|why|explain|affect\w*|reduc\w*)\b/i.test(q)&&!/\b(?:roof|wire\w*|voltage|amps?|MPPT|controller|inverter|fuse|battery bank|bypass diode|series or parallel|orientation|angle|winter|summer|percent|percentage|watts?|\d+)\b/i.test(s),'/sections/solar-power.html#panel-shade','solar panel shading sunlight current power output');
     add(/\b(?:paper|printed|print)\s+(?:street\s+|topographic\s+)?maps?\b/i.test(s)&&/\b(?:backup|outage|offline|navigation|evacuation)\b/i.test(s)&&/\b(?:what|how|prepare|mark|create|keep)\b/i.test(q)&&!/\b(?:specific route|address|coordinates?|GPS coordinates?|download|printer|scale calculation|contour|compass|bearing|city|town|county|street address)\b/i.test(s),'/sections/navigation-no-gps.html#collapse','paper map backup navigation outage meeting points alternate routes');
     add(/\btornado\b/i.test(s)&&/\bwatch\b/i.test(s)&&/\bwarning\b/i.test(s)&&/\b(?:what|how|explain|difference|compare|distinguish)\b/i.test(q)&&!/\b(?:currently|today|tonight|tomorrow|near me|my area|county|weather forecast|sirens?|radar app|probability|statistics|history|mobile home|vehicle|driving|school|workplace|basementless)\b/i.test(s),'/sections/prep-24h.html#tornado','tornado watch warning shelter');
-    add(/\b(?:meshtastic|LoRa)\b/i.test(s)&&/\b(?:voice|spoken|audio)\b/i.test(s)&&/\b(?:what|can|compare|explain|how)\b/i.test(q)&&!/\b(?:codec|firmware|microphone|speaker|hardware modification|program\w*|frequency|wiring|bandwidth|range calculation)\b/i.test(s),'/sections/communications.html#mesh','meshtastic LoRa text mesh voice radio');
+    add(combinedRadioTopic(q),'/sections/communications.html#mesh-voice-backup','Meshtastic LoRa text GMRS voice radio battery power outage coordination');
+    add(!/\bGMRS\b/i.test(s)&&/\b(?:meshtastic|LoRa)\b/i.test(s)&&/\b(?:voice|spoken|audio)\b/i.test(s)&&/\b(?:what|can|compare|explain|how)\b/i.test(q)&&!/\b(?:codec|firmware|microphone|speaker|hardware modification|program\w*|frequency|wiring|bandwidth|range calculation)\b/i.test(s),'/sections/communications.html#mesh','meshtastic LoRa text mesh voice radio');
     add(/\bwatts?\b/i.test(s)&&/\bwatt[ -]hours?\b/i.test(s)&&/\bpower stations?\b/i.test(s)&&!/\d/.test(s),'/sections/solar-power.html#portable','portable power station watts watt hours power energy capacity runtime');
     return matches.length===1?matches[0]:null;
   }
@@ -453,6 +462,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       case '/sections/navigation.html#topo-maps':return 'If discussing streams, V tips point upstream and water flows downhill away from the tips. For spacing questions, stay on elevation and slope.';
       case '/sections/prep-24h.html#tornado':return 'Warning: shelter immediately. Mobile-home residents should reach sturdy shelter before severe weather; do not recommend waiting for a warning to begin travel.';
       case '/sections/prep-stockpile.html#rotation':return 'Best-by dates generally indicate quality, not safety; infant formula use-by is an exception. Do not give a blanket date-based safety cutoff.';
+      case '/sections/communications.html#mesh-voice-backup':return 'Use text and voice as complementary tools. Both need power; neither guarantees range or emergency responder contact. Lawful routine GMRS use and practice are allowed. Give practical check-ins and backup plans.';
       case '/sections/communications.html#mesh':return 'Ordinary Meshtastic provides text and data, not spoken calls. Voice radio can work directly or through repeaters; do not invent voice add-ons or guaranteed range.';
       case '/sections/communications.html#simplex-repeater':return 'Simplex is direct; repeaters relay. Do not claim all simplex requires unobstructed visual line of sight or all repeaters use different frequencies.';
       case '/sections/communications.html#family-comms':return 'Paper contacts preserve information, not connectivity. Two-way radio can communicate; a weather receiver only receives alerts.';
@@ -642,7 +652,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       const candidate=preferred?await findGuideEvidence(preferred.query,preferred.href):null;
       const earlyGuide=candidate&&candidate.href===preferred?.href?candidate:null;
       if(androidStopped)return;
-      const outage=!earlyGuide&&householdOutageQuery(text);
+      const outage=!earlyGuide&&!libraryRequest&&!waterIntent&&householdOutageQuery(text);
       const [indexed,personal,pdfSearch]=await Promise.all([outage||earlyGuide?false:loadAndroidIndex(),outage||waterIntent||earlyGuide?{hits:[],disabled:true}:searchPersonalZims(text),outage||waterIntent||earlyGuide?{hits:[]}:searchLinkedPdfIndex(text)]);if(androidStopped)return;
       if(outage)addOutageSource();
       const potable=roofIntent||(indexed?Librarian.drinkingWaterQuery(text):/\b(?:water|potable)\b/i.test(text)&&/\b(?:purif\w*|boil\w*|drink\w*|disinfect\w*|filter\w*)\b/i.test(text));

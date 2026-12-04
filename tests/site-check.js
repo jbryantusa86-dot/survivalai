@@ -831,6 +831,16 @@ async function browserChecks() {
   if(await pHome.evaluate(()=>!window.simplexPrompt.includes('Simplex is direct radio-to-radio communication')||!window.simplexPrompt.includes('receives and retransmits')))fail('offline-bunker','Specific simplex reference was not supplied');
   if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/communications.html#simplex-repeater"]').count()!==1)fail('offline-bunker','Specific radio glossary link missing');
   if(await pHome.locator('#aria-messages .aria-displayed-reference').last().getAttribute('open')!==null)fail('offline-bunker','General reference should remain collapsed by default');
+  await pHome.evaluate(()=>{
+    window.radioOutagePrompt=null;
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.radioOutagePrompt?'ready':'idle',text:window.radioOutagePrompt?'Combined radio test answer.':''}),start:(sys,q,limit)=>{window.radioOutagePrompt={sys,q,limit};return true;},cancel:()=>{}};
+  });
+  const radioOutageQuestion='How can Meshtastic and GMRS radios complement each other during a prolonged power outage?';
+  await pHome.locator('#aria-input').fill(radioOutageQuestion);
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>!!window.radioOutagePrompt&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
+  if(await pHome.evaluate(q=>window.radioOutagePrompt.q!==q||window.radioOutagePrompt.sys.includes('Home Preparedness (US)')||!['text check-ins','licensed GMRS voice','battery power','Practice routinely','never assume emergency responders'].every(t=>window.radioOutagePrompt.sys.includes(t)),radioOutageQuestion))fail('offline-bunker','Radio outage prompt used wrong or incomplete reference');
+  if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/communications.html#mesh-voice-backup"]').count()!==1)fail('offline-bunker','Combined radio source missing');
   // Verify that reference access and failure handling survive a native error,
   // a rejected start and subsequent recovery using a synthetic native bridge.
   await pHome.evaluate(()=>{

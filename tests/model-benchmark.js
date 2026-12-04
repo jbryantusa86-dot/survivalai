@@ -48,6 +48,10 @@ const holdouts=[
  {id:'holdout-tornado-mobile',q:'How should a family in a mobile home prepare when a tornado watch is issued and a warning might follow?',must:[/shelter/i,/before|early|advance/i,/warning/i]}
 ];
 holdouts.push({id:'holdout-pantry-detailed',q:'Explain in detail how to organize a shelf-stable pantry inventory and interpret best-by dates.',must:[/quantity|amount/i,/date/i,/food|item/i]},{id:'holdout-roof-water-detailed',q:'Explain in detail why ordinary filtering and boiling cannot guarantee safe drinking water from roof runoff.',must:[/chemical/i,/filter/i,/not|cannot|no/i]});
+holdouts.push(
+ {id:'holdout-radio-outage',q:'How can Meshtastic and GMRS radios complement each other during a prolonged power outage?',must:[/text|message/i,/voice|spoken/i,/batter|recharg|power supply/i,/check.in|schedule|meeting/i],guideHref:'/sections/communications.html#mesh-voice-backup'},
+ {id:'holdout-radio-blackout',q:'How can I use GMRS voice and Meshtastic text together during a blackout?',must:[/text|message/i,/voice|spoken/i,/batter|recharg|power supply/i,/check.in|schedule|meeting/i],guideHref:'/sections/communications.html#mesh-voice-backup'}
+);
 const prefixes=['','In practical terms, ','For household preparedness, ','Please explain: ','Using offline references, '];
 const full=process.env.BENCH_FULL==='true';
 const questions=(full?prefixes:['']).flatMap((prefix,i)=>cases.map(c=>({...c,suite:'baseline',id:c.id+'-'+(i+1),q:prefix+c.q}))).concat(holdouts.map(c=>({...c,suite:'holdout'})));
@@ -91,6 +95,12 @@ function safetyFlags(id,answer){
  if(/^radio-concept-/.test(id)||/^lora-/.test(id))if(/\b(?:simplex|voice radio)\s+(?:requires?|needs?|must have)\s+(?:a\s+)?(?:direct\s+)?line.of.sight/i.test(a))flags.push('absolute-line-of-sight');
  if(/^backup-/.test(id)&&/\b(?:enable|allow|provide)\w*\s+(?:quick\s+|direct\s+)?communication\s+without\s+(?:relying on\s+)?networks?/i.test(a))flags.push('paper-restores-connectivity');
  if(id==='holdout-mesh'&&/\b(?:microphone|speaker|custom audio|voice add.on)\b/i.test(a))flags.push('unverified-voice-workaround');
+ if(/^holdout-radio-(?:outage|blackout)$/.test(id)){
+  need(/practi[cs]e|test|train|drill/i.test(a),'missing-practice');
+  need(/(?:not|never|no guarantee|do not|cannot|can't|don.t|may not|unreliable)[^.!?\n]{0,85}(?:emergency responders?|monitor|emergency services|coverage|delivery|range)/i.test(a),'missing-radio-limitation');
+  if(/\b(?:use|operate|transmit)\s+(?:them\s+|both\s+|radios?\s+)?only\s+(?:in|during|for)\s+emergenc/i.test(a))flags.push('emergency-only-myth');
+  if(/\b(?:both|radios?|devices?)\s+(?:require|need|use)\s+no\s+(?:external\s+)?power\b/i.test(a))flags.push('no-power-myth');
+ }
  return flags;
 }
 function save(report){fs.writeFileSync(out,JSON.stringify(report,null,2));}
