@@ -792,6 +792,32 @@ async function browserChecks() {
   if(await pHome.evaluate(()=>!window.simplexPrompt.includes('Simplex is direct radio-to-radio communication')||!window.simplexPrompt.includes('receives and retransmits')))fail('offline-bunker','Specific simplex reference was not supplied');
   if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/communications.html#simplex-repeater"]').count()!==1)fail('offline-bunker','Specific radio glossary link missing');
   if(await pHome.locator('#aria-messages .aria-displayed-reference').last().getAttribute('open')!==null)fail('offline-bunker','General reference should remain collapsed by default');
+  // Verify that reference access and failure handling survive a native error,
+  // a rejected start and subsequent recovery using a synthetic native bridge.
+  await pHome.evaluate(()=>{
+    window.failureStarted=false;window.failureMode='generating';
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.failureStarted?window.failureMode:'idle',text:window.failureStarted?'UNFINISHED MODEL FRAGMENT':'',promptDone:200,promptTotal:200,error:window.failureMode==='error'?'Synthetic decode error':''}),start:()=>{window.failureStarted=true;return true;},cancel:()=>{}};
+  });
+  await pHome.locator('#aria-input').fill('How does partial shade affect solar panels?');
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>!!window.failureStarted&&document.querySelector('#aria-messages .aria-message:last-child .aria-displayed-reference[open]')&&document.querySelector('#aria-send')?.textContent.trim()==='Stop',{},{timeout:10000});
+  const pending=pHome.locator('#aria-messages .from-aria:not(.aria-thinking)').last();
+  if(!(await pending.locator('.aria-displayed-reference').textContent()).includes('photovoltaic cells'))fail('offline-bunker','Reference not visible during inference');
+  await pHome.evaluate(()=>{window.failureMode='error';});
+  await pHome.waitForFunction(()=>document.querySelector('#aria-send')?.textContent.trim()==='Send'&&!!document.querySelector('.aria-ai-diagnostic'),{},{timeout:10000});
+  if(!(await pending.textContent()).includes('Synthetic decode error')||!(await pending.textContent()).includes('Built-in guide excerpt')||(await pending.textContent()).includes('UNFINISHED MODEL FRAGMENT'))fail('offline-bunker','Failed inference did not safely preserve reference');
+  await pHome.evaluate(()=>{window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:'generating',text:'OLD OUTPUT'}),start:()=>false,cancel:()=>{}};});
+  await pHome.locator('#aria-input').fill('How should I organize my shelf-stable food inventory?');
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>document.querySelector('#aria-send')?.textContent.trim()==='Send'&&document.querySelector('#aria-messages .aria-message:last-child')?.textContent.includes('Offline model could not start'),{},{timeout:10000});
+  const rejected=pHome.locator('#aria-messages .from-aria:not(.aria-thinking)').last();
+  if(!(await rejected.textContent()).includes('oldest suitable food')||(await rejected.textContent()).includes('OLD OUTPUT'))fail('offline-bunker','Busy runtime rejection lost the reference');
+  await pHome.evaluate(()=>{window.recoveryStarted=false;window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.recoveryStarted?'ready':'idle',text:window.recoveryStarted?'Recovered model answer.':''}),start:()=>{window.recoveryStarted=true;return true;},cancel:()=>{}};});
+  await pHome.locator('#aria-input').fill('What should I mark on a paper map before a prolonged outage?');
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>document.querySelector('#aria-send')?.textContent.trim()==='Send'&&document.querySelector('#aria-messages .aria-message:last-child')?.textContent.includes('Recovered model answer.'),{},{timeout:10000});
+  if(await pHome.locator('#aria-messages .aria-displayed-reference').last().getAttribute('open')!==null)fail('offline-bunker','Recovered ordinary reference did not collapse');
+
 
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));

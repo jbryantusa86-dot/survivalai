@@ -1,0 +1,7 @@
+# Inference reliability preview 0.9.13
+
+Device report 0.9.12: solar shading cold 71 s total, 30 s first text, 24.7 s prompt, 41.2 s generation; food inventory timed out mid-response but showed the matched guide fallback; paper map warm 38 s total, 21 s first text, 20.5 s prompt, 16.9 s generation, 0/271 tokens reused. Both measured guide searches reported 0.0 s rounded. Airplane mode shown, Wi-Fi still enabled. Screenshots do not identify the native cause of the food stall. Cache invalidation after cancellation is intentional, but not established as the sole cause of zero reuse.
+
+Keep prompts, native model/cache, signing and indexes unchanged. Show matched guide immediately during inference; collapse ordinary guide after success unless manually toggled. Keep safety guidance open. A native start rejection retains the matched reference. Terminal status wins over elapsed watchdog threshold except deliberate user stop; monotonic time for existing 90 s first-text and 60 s unchanged-output watchdogs. Interrupted fragments discarded from final messages and subsequent conversation context, with labeled fallback and diagnostics. No timeout extension, automatic retry or claim of native stall fix. Worker may still be cancelling; rejected next request can return references.
+
+238 local deterministic JS checks passed (20 added watchdog/fallback cases). Browser tests exercise synthetic native bridge, not a native stall reproduction. Actual phone behavior and cancellation completion need verification. Retain 0.9.12 as baseline. No private files used.

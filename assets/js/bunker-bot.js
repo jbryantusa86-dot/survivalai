@@ -436,16 +436,36 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     return terms.some(w=>title.has(w))&&terms.filter(w=>body.has(w)).length>=Math.min(2,terms.length);
   }
   // A small model can omit a critical instruction. Keep its source distinct.
+  // Native inference can complete while the WebView is suspended. A terminal
+  // status takes precedence over a UI watchdog deadline, except user stop.
+  function androidInferenceOutcome(s,stopped,elapsedMs,unchangedMs){
+    if(stopped)return 'stopped';
+    if(!s?.available)return 'disconnected';
+    if(s.state==='ready')return typeof s.text==='string'&&s.text.trim()?'ready':'empty';
+    if(s.state==='error')return 'error';
+    if(s.state==='stopped')return 'stopped';
+    if(!s.text&&elapsedMs>=90000)return 'first-text-timeout';
+    if(s.text&&unchangedMs>=60000)return 'generation-stall';
+    return 'running';
+  }
+  function androidFallbackMessage(outcome,s,fallback){
+    const reasons={'stopped':'AI response stopped.','disconnected':'Offline model runtime disconnected.','error':'Offline model: '+(s?.error||'Model failed')+'.','empty':'No response generated.','first-text-timeout':'AI response timed out before the first text.','generation-stall':'AI response timed out after output stopped changing.','start-rejected':'Offline model could not start'+(s?.error?': '+s.error:'. It may still be stopping or unavailable.')};
+    return (reasons[outcome]||'Offline AI unavailable.')+' Showing reference results instead.\n\n'+fallback;
+  }
   function addDisplayedGuide(content,guide,guidance){
     const source=guidance||guide?.text;
     if(!source)return;
     const note=document.createElement('details');note.className='aria-displayed-reference';
-    note.open=!!(guidance||guide?.urgent);
+    const safety=!!(guidance||guide?.urgent);
+    note.open=true;
+    let touched=false;
     note.style.cssText='margin:.35rem 0 .65rem;padding:.45rem;border:1px solid var(--border);border-radius:.35rem;font-size:.82rem;line-height:1.45';
     const summary=document.createElement('summary');
-    summary.textContent=note.open?'Safety guidance — built-in reference (not AI-generated)':'Read matched guide excerpt (not AI-generated)';
+    summary.textContent=safety?'Safety guidance — built-in reference (not AI-generated)':'Read matched guide excerpt (not AI-generated)';
+    summary.addEventListener('click',()=>{touched=true;});
     const passage=document.createElement('p');passage.textContent=source;passage.style.whiteSpace='pre-wrap';passage.style.margin='.35rem 0 0';
     note.append(summary,passage);content.before(note);
+    return {finish(success){if(success&&!safety&&!touched)note.open=false;}};
   }
   // General household-supply checklists have a stable, US-specific source.
   // Leave specialist kits, personalized sizing and explicit book searches alone.
@@ -599,28 +619,53 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
         const previous=isAndroidFollowUp(text)?conversationHistory.slice(-3,-1).map(m=>m.role+': '+m.content.slice(0,160)).join('\n'):'';
         const question=(previous?'Previous conversation for context:\n'+previous+'\n\nCurrent question: ':'')+text;
         const searchMs=Date.now()-requestStarted;
-        if(!window.LastLightAI.start(system,question.slice(0,3000),answerLimit))throw Error(nativeStatus().error||'Model busy or unavailable');
         thinking.remove();const msg=appendMessage('aria','',true),content=msg.querySelector('.aria-message-content');content.style.whiteSpace='pre-wrap';
-        addDisplayedGuide(content,guide,waterGuideOnly?guidance:'');
+        const displayed=addDisplayedGuide(content,guide,waterGuideOnly?guidance:outage?OUTAGE_GUIDE:'');
         if(!guide&&!selected.length&&!outage&&!guidance){const notice=document.createElement('div');notice.textContent='General offline AI answer — no sufficiently relevant reference found.';notice.style.cssText='font-size:.75rem;opacity:.8;margin-bottom:.4rem';content.before(notice);}
-        const began=Date.now();let lastChange=began,lastText='',lastRendered=null,firstText=0,loadSeconds=null,promptSeconds=null,completed=false,finalStatus=null;
+        renderMobileAnswer(content,'Preparing offline AI…');
+        scrollMessages();
+        let accepted=false,startStatus;
+        try{accepted=window.LastLightAI.start(system,question.slice(0,3000),answerLimit);startStatus=nativeStatus();}catch(e){startStatus={error:String(e.message||e)};}
+        if(!accepted){
+          response=androidFallbackMessage('start-rejected',startStatus,fallback());
+          renderMobileAnswer(content,response);displayed?.finish(false);
+          conversationHistory.push({role:'assistant',content:response});return;
+        }
+        const began=performance.now();let lastChange=began,lastText='',lastRendered=null,firstText=0,loadSeconds=null,promptSeconds=null,completed=false,finalStatus=null,outcome='running';
         while(true){
-          const s=nativeStatus(),elapsed=Math.floor((Date.now()-began)/1000);
+          const s=nativeStatus(),now=performance.now(),elapsedMs=now-began,elapsed=Math.floor(elapsedMs/1000);
           if(s.state==='processing'&&loadSeconds===null)loadSeconds=elapsed;
           if(s.state==='generating'&&promptSeconds===null)promptSeconds=Math.max(0,elapsed-(loadSeconds??0));
           if(s.text&&!firstText)firstText=Math.max(1,Math.round((Date.now()-requestStarted)/1000));
-          if(s.text!==lastText){lastText=s.text;lastChange=Date.now();}
-          const stage=s.state==='loading'?'Loading offline model':s.state==='processing'?'Processing prompt'+(s.promptTotal?' · '+s.promptDone+'/'+s.promptTotal+' tokens':''):'Generating offline';
-          const display=s.text||(stage+' · '+elapsed+'s');
-          if(display!==lastRendered){renderMobileAnswer(content,display);lastRendered=display;scrollMessages();}
-          if(androidStopped||(!s.text&&elapsed>=90)||(s.text&&Date.now()-lastChange>=60000)){
-            try{window.LastLightAI.cancel();}catch(e){}
-            response=(s.text?s.text+'\n\n':'')+(androidStopped?'AI response stopped.':'AI response timed out. Showing reference results instead.')+'\n\n'+fallback();
+          if(s.text!==lastText){lastText=s.text;lastChange=now;}
+          outcome=androidInferenceOutcome(s,androidStopped,elapsedMs,now-lastChange);
+          if(outcome==='ready'){
+            response=s.text;completed=true;finalStatus=s;
+            if(s.lengthLimited)response+='\n\n[Answer reached its length limit. Ask for details about any step.]';
             renderMobileAnswer(content,response);break;
           }
-          if(['ready','error','stopped'].includes(s.state)){if(s.state==='error'){response='Offline model: '+(s.error||'Model failed')+'\n\n'+fallback();renderMobileAnswer(content,response);break;}response=s.text||(s.state==='stopped'?'Response stopped.\n\n'+fallback():'No response generated.\n\n'+fallback());completed=s.state==='ready'&&!!s.text;finalStatus=s;if(completed&&s.lengthLimited){response+='\n\n[Answer reached its length limit. Ask for details about any step.]';}renderMobileAnswer(content,response);break;}
-          if(!s.available)throw Error('Model runtime disconnected');
+          if(outcome!=='running'){
+            if(['stopped','disconnected','first-text-timeout','generation-stall'].includes(outcome)){try{window.LastLightAI.cancel();}catch(e){}}
+            response=androidFallbackMessage(outcome,s,fallback());finalStatus=s;
+            renderMobileAnswer(content,response);break;
+          }
+          const stage=s.state==='loading'?'Loading offline model':s.state==='processing'?'Processing prompt'+(s.promptTotal?' · '+s.promptDone+'/'+s.promptTotal+' tokens':''):'Generating offline';
+          const display=s.text||(stage+' · '+elapsed+'s');
+          if(display!==lastRendered){
+            const container=$('aria-messages'),nearBottom=!container||container.scrollHeight-container.scrollTop-container.clientHeight<100;
+            renderMobileAnswer(content,display);lastRendered=display;
+            if(nearBottom)scrollMessages();
+          }
           await new Promise(r=>setTimeout(r,200));
+        }
+        displayed?.finish(completed);
+        if(!completed){
+          const timing=document.createElement('div');timing.className='aria-answer-timing aria-ai-diagnostic';timing.style.cssText='font-size:.72rem;opacity:.8;margin-top:.6rem';
+          const phase=['idle','loading','processing','generating','ready','error','stopped'].includes(finalStatus?.state)?finalStatus.state:'unavailable';
+          const fields=['AI '+outcome,'Stage '+phase,'Elapsed '+Math.round((performance.now()-began)/1000)+'s','First text '+(firstText?firstText+'s':'not reached')];
+          if(Number.isInteger(finalStatus?.promptDone)&&Number.isInteger(finalStatus?.promptTotal)&&finalStatus.promptTotal>0)fields.push('Prompt '+finalStatus.promptDone+'/'+finalStatus.promptTotal+' tokens');
+          if(['loading','processing','generating'].includes(phase))fields.push('Model may still be stopping; reference search remains available');
+          timing.textContent=fields.join(' · ');content.appendChild(timing);
         }
         if(completed&&firstText){const timing=document.createElement('div');timing.className='aria-answer-timing';timing.style.cssText='font-size:.72rem;opacity:.7;margin-top:.6rem';const seconds=ms=>(ms/1000).toFixed(1)+'s';const parts=['First text '+firstText+'s','Total '+Math.round((Date.now()-requestStarted)/1000)+'s','Search '+seconds(searchMs)];if(finalStatus&&[finalStatus.loadMs,finalStatus.promptMs,finalStatus.generationMs].every(v=>Number.isFinite(v)&&v>=0)){parts.push('Load '+seconds(finalStatus.loadMs)+(finalStatus.warmStart?' (warm)':''),'Prompt '+seconds(finalStatus.promptMs),'Generate '+seconds(finalStatus.generationMs));}else if(loadSeconds!==null&&promptSeconds!==null){parts.push('Load '+loadSeconds+'s','Prompt '+promptSeconds+'s');}if(finalStatus&&Number.isInteger(finalStatus.promptCached)&&Number.isInteger(finalStatus.promptTotal)&&finalStatus.promptTotal>0&&finalStatus.promptCached>=0&&finalStatus.promptCached<finalStatus.promptTotal){parts.push('Cache '+finalStatus.promptCached+'/'+finalStatus.promptTotal+' prompt tokens');}timing.textContent=parts.join(' · ');content.appendChild(timing);}
         conversationHistory.push({role:'assistant',content:response});return;
