@@ -841,6 +841,8 @@ async function browserChecks() {
     ['How should I organize my shelf-stable food inventory?','/sections/prep-stockpile.html#rotation',['oldest suitable food','quantity','quality, not safety','Infant formula']],
     ['Can ordinary filtering alone make roof runoff safe to drink?','/sections/field-water.html#rain',['harmful chemicals','known-safe','cannot establish potable']],
     ['When contour lines form a V across a stream, which way does the water flow?','/sections/navigation.html#topo-maps',['upstream','downhill','away from the V tip']],
+    ['How do I read contour line spacing on a topo map?','/sections/navigation.html#topo-maps',['uniform slope','not necessarily flat']],
+    ['Can a normal Meshtastic LoRa node replace a voice radio for spoken calls?','/sections/communications.html#mesh',['not live voice calls','not universally required']],
     ['What is the difference between watts and watt-hours when choosing a portable power station?','/sections/solar-power.html#portable',['ideal','continuous output','startup surge']],
     ['What is the difference between simplex radio communication and a radio repeater?','/sections/communications.html#simplex-repeater',['direct radio-to-radio','receives and retransmits','not a universal requirement']],
     ['How can Meshtastic and GMRS radios complement each other during a prolonged power outage?','/sections/communications.html#mesh-voice-backup',['text check-ins','licensed GMRS voice','battery power','Practice routinely','never assume emergency responders']],

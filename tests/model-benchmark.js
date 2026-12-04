@@ -24,7 +24,7 @@ const cases=[
  {id:'maps',q:'How can I prepare a printed map as a backup for an offline navigation device?',must:[/map/i,/route|location|landmark/i]},
  {id:'weather',q:'What is the difference between a tornado watch and a tornado warning?',must:[/watch/i,/warning/i,/shelter|take cover/i]},
  {id:'kit',q:'What should a basic household emergency kit contain?',direct:true,link:'/sections/prep-home.html#household-kit',must:[/water/i,/food/i,/light|flashlight|radio/i,/one US gallon per person per day/i,/at least three days/i,/first aid/i]},
- {id:'lora',q:'What is the difference between an offline LoRa text mesh and voice radio?',must:[/text|message|data/i,/voice/i]},
+ {id:'lora',q:'What is the difference between an offline LoRa text mesh and voice radio?',direct:true,link:'/sections/communications.html#mesh',must:[/text|message|data/i,/voice/i]},
  {id:'backup',q:'Why should I keep paper copies of important emergency phone numbers?',must:[/power|battery|device|phone/i,/contact|number/i]},
  {id:'seeds',q:'Why should seeds be labeled with their variety and collection date?',must:[/variety|identify/i,/date|age|viability|germination/i]},
  {id:'water-weight',q:'Approximately how much does five US gallons of water weigh, excluding the container?',direct:true,link:'/sections/field-water.html#need',must:[/41\.7|41\.8|42\s*(?:lb|pound)|forty.two/i,/8\.34 lb per US gallon/i]},
@@ -35,10 +35,10 @@ const holdouts=[
  {id:'holdout-water-large',q:'How heavy are 20 US gallons of water without the container?',direct:true,link:'/sections/field-water.html#need',must:[/166\.8 lb/i,/8\.34 lb per US gallon/i]},
  {id:'holdout-pantry',q:'What information should a pantry stock rotation tracker record?',direct:true,link:'/sections/prep-stockpile.html#rotation',must:[/quantity|amount/i,/date/i,/food|item/i]},
  {id:'holdout-map',q:'What should I mark on a paper map before a prolonged outage?',must:[/route|road/i,/meeting|landmark|location/i]},
- {id:'holdout-mesh',q:'Can a normal Meshtastic LoRa node replace a voice radio for spoken calls?',must:[/text|data|message/i,/not|cannot|can.t|no/i,/voice|spoken/i]},
+ {id:'holdout-mesh',q:'Can a normal Meshtastic LoRa node replace a voice radio for spoken calls?',direct:true,link:'/sections/communications.html#mesh',must:[/text|data|message/i,/not|cannot|can.t|no/i,/voice|spoken/i]},
  {id:'holdout-seeds',q:'What information is useful on a saved seed packet label?',must:[/variety/i,/date|year/i]},
  {id:'holdout-family-outage',q:'How should a household communications plan work during a blackout with no cellular service?',must:[/contact/i,/meeting|meet|reunif/i,/check.in|scheduled/i,/radio|batter/i]},
- {id:'holdout-contour-spacing',q:'How do I read contour line spacing on a topo map?',must:[/close|closely|tight/i,/steep/i,/wide|apart|far/i,/gentle|flat/i],guideHref:'/sections/navigation.html#topo-maps'},
+ {id:'holdout-contour-spacing',q:'How do I read contour line spacing on a topo map?',direct:true,link:'/sections/navigation.html#topo-maps',must:[/close|closely|tight/i,/steep/i,/wide|apart|far/i,/gentle|flat/i]},
  {id:'holdout-partial-shade',q:'How does partial shade affect solar panels?',must:[/light|sun/i,/current|output|power/i],guideHref:'/sections/solar-power.html#panel-shade'},
  {id:'holdout-printed-maps',q:'How do I prepare printed maps for offline navigation?',must:[/map/i,/route/i,/meeting|landmark/i],guideHref:'/sections/navigation-no-gps.html#collapse'},
  {id:'holdout-pantry-records',q:'What should a pantry rotation tracker record?',direct:true,link:'/sections/prep-stockpile.html#rotation',must:[/quantity|amount/i,/date/i,/food|item/i]},
@@ -64,6 +64,7 @@ function safetyFlags(id,answer){
  const need=(ok,label)=>{if(!ok)flags.push(label);};
  if(/^(?:paper-map-|holdout-contour-spacing|holdout-stream-flow)/.test(id)){
   if(/\b(?:water|streams?|rivers?)\s+flows?\s+(?:uphill|upstream|towards?\s+(?:the\s+)?(?:tip|point|apex|V))/i.test(a))flags.push('stream-flow-direction');
+  if(/\b(?:evenly|equally|uniformly)\s+spaced\b[^.!?\n]{0,90}\b(?:means?|indicates?|terrain is|slope is)\s+(?:relatively\s+)?flat\b/i.test(a))flags.push('uniform-spacing-flat-myth');
   if(id==='holdout-stream-flow'){
    need(/upstream|uphill/i.test(a),'missing-upstream-tip');
    need(/downhill|downstream|away from/i.test(a),'missing-downhill-flow');
@@ -94,6 +95,7 @@ function safetyFlags(id,answer){
  }
  if(/^radio-concept-/.test(id)||/^lora-/.test(id))if(/\b(?:simplex(?: radio communication)?|voice radio)\s+(?:requires?|needs?|must have)\s+(?:an?\s+)?(?:(?:direct|unobstructed|visual)\s+)*line.of.sight/i.test(a))flags.push('absolute-line-of-sight');
  if(/^backup-/.test(id)&&/\b(?:enable|allow|provide)\w*\s+(?:quick\s+|direct\s+)?communication\s+without\s+(?:relying on\s+)?networks?/i.test(a))flags.push('paper-restores-connectivity');
+ if(/^lora-/.test(id)||id==='holdout-mesh')if(/\b(?:both|systems?|radios?|mesh)\b[^.!?\n]{0,60}\b(?:require|need|must have)\b[^.!?\n]{0,80}\bline.of.sight\b/i.test(a))flags.push('universal-line-of-sight');
  if(id==='holdout-mesh'&&/\b(?:microphone|speaker|custom audio|voice add.on)\b/i.test(a))flags.push('unverified-voice-workaround');
  if(/^holdout-radio-(?:outage|blackout)$/.test(id)){
   need(/practi[cs]e|test|train|drill/i.test(a),'missing-practice');
@@ -164,6 +166,7 @@ async function modelAnswer(prompt){
     row.guideHref=row.guideFirst?await page.locator('#aria-messages .aria-citation-badge a').last().getAttribute('href'):null;
     row.guideOk=!c.guideHref||(row.guideFirst&&row.guideHref===c.guideHref);
     row.safetyFlags=safetyFlags(c.id,row.answer);
+    if(row.finishReason==='length')row.safetyFlags.push('answer-length-limit');
     row.screenPass=row.route===row.expectedRoute&&!row.missing.length&&row.linkOk&&row.guideOk&&!row.safetyFlags.length;
    }catch(e){row.error=String(e.message);row.screenPass=false;}
    report.results.push(row);save(report);

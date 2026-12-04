@@ -1,0 +1,18 @@
+# Last Light Survival 1.0.0-rc1 — release readiness
+
+## Evidence before RC1
+- v0.9.30 signed package and corrected site workflow passed: runs 47444564254 and 47446386842.
+- Qwen3-4B-Instruct-2507 Q4_K_M Linux CPU benchmark run 47444564220, report artifact 15899652129: 39/39 screening pass; 19 built-in, 20 generated, no execution errors, no automated safety flags; one length-limited detailed pantry answer.
+- Earlier 32/39 screen result used different model and routing. Not a like-for-like quality or speed comparison.
+- Manual review of v0.9.30 identified uniform contour-spacing/flat-terrain error, universal line-of-sight language, overgeneralized seed moisture, ambiguous paper-contact and hand-crank power advice, missed-contact escalation, and a truncated answer. Corrections are targeted, not a complete review of all content. Some generated answers still contain imprecise map scale or diffuse sunlight descriptions; those and remaining UK localization need further review.
+
+## Release gates
+1. Signed package, site checks, 293 deterministic tests, full 119-question Qwen3 benchmark and manual disposition of any concerning answers. Full run uses application prompts on Linux, not native Android. Results pending.
+2. Update existing Android app without uninstalling; verify existing PDF, ZIM, maps, waypoints, linked model and preferences persist. Do not clear app data.
+3. Turn on airplane mode, explicitly turn off Wi-Fi and cold-start app. Verify home, search, emergency card, one linked PDF, one Kiwix article and map zoom/pan. GPS outdoors is optional and may need time; no guarantee of fix.
+4. Ask one built-in reference question and one model-generated question. Check source labels and completion. Verify Stop and a subsequent answer if needed.
+5. In Reference Library > Backup & Library Recovery, check inventory; export to local storage, open the exported JSON and cancel changing preferences/notes if not intended. Confirm no data loss. Waypoint backup is separate. Backup is not a copy of actual books or URI permissions.
+6. Before stable release, review remaining US localization/content accuracy and store signed stable APK and source separately from expiring CI artifacts. The real-map fixture workflow still uses a time-limited artifact; preserve a durable fixture before expiration.
+7. No stable release claim until these gates are reviewed. Windows development remains separate.
+
+No destructive migrations, model replacements, signing changes, or automatic deletions are intended.
