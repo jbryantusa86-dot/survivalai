@@ -657,10 +657,14 @@ async function browserChecks() {
   if(!(await performanceOptions.isVisible())||await performanceOptions.getAttribute('open')!==null)fail('offline-bunker','CPU settings missing or expanded');
   await performanceOptions.locator('summary').click();
   const profileChoice=pHome.locator('#ll-ai-performance');
-  if(await profileChoice.inputValue()!=='balanced')fail('offline-bunker','Default CPU profile changed');
-  await profileChoice.selectOption('fast-prompt');
-  if(await pHome.evaluate(()=>localStorage.getItem('ll-ai-performance'))!=='fast-prompt')fail('offline-bunker','CPU profile not saved');
-  await profileChoice.selectOption('balanced');
+  if(await profileChoice.locator('select').count()||await profileChoice.locator('button[data-profile]').count()!==3)fail('offline-bunker','CPU controls must use direct buttons');
+  if(await profileChoice.getAttribute('data-value')!=='balanced')fail('offline-bunker','Default CPU profile changed');
+  for(const mode of ['fast-prompt','low-power','balanced','fast-prompt']){
+    const choice=profileChoice.locator('button[data-profile="'+mode+'"]');
+    await choice.click();
+    if(await profileChoice.getAttribute('data-value')!==mode||await choice.getAttribute('aria-pressed')!=='true'||await profileChoice.locator('button[aria-pressed="true"]').count()!==1||!(await choice.textContent()).includes('Selected'))fail('offline-bunker','CPU selection incorrect: '+mode);
+    if(await pHome.evaluate(()=>localStorage.getItem('ll-ai-performance'))!==mode)fail('offline-bunker','CPU profile not saved: '+mode);
+  }
   await performanceOptions.locator('summary').click();
   if(await pHome.locator('.aria-toolbar a[href="/native/select-ai-model"]').count()!==1)fail('offline-bunker','Existing model picker missing');
   await modelOptions.locator('summary').click();
@@ -677,7 +681,7 @@ async function browserChecks() {
   // Mock only the native bridge to exercise compact prompts and staged UI.
   await pHome.evaluate(()=>{
     let active=false,checks=0;
-    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:active?(++checks>3?'ready':'processing'):'idle',promptDone:128,promptTotal:512,text:checks>3?'Test offline answer. **Backup plan** <img src=x onerror=alert(1)>':''}),start:(sys,q,limit)=>{window.testPrompt={sys,q,limit};active=true;return true;},cancel:()=>{}};
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:active?(++checks>3?'ready':'processing'):'idle',promptDone:128,promptTotal:512,text:checks>3?'Test offline answer. **Backup plan** <img src=x onerror=alert(1)>':''}),start:(sys,q,limit)=>{window.testPrompt={sys,q,limit};active=true;return true;},setPerformanceProfile:mode=>{window.testCPUProfile=mode;return true;},cancel:()=>{}};
   });
   await pHome.locator('#aria-input').fill('How much water should a family of six store for 30 days?');
   await pHome.locator('#aria-send').click();
@@ -687,6 +691,7 @@ async function browserChecks() {
   await pHome.locator('#aria-input').fill('prepare for a power outage');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Test offline answer.'),{},{timeout:60000});
+  if(await pHome.evaluate(()=>window.testCPUProfile)!=='fast-prompt')fail('offline-bunker','Selected CPU profile was not forwarded to the native bridge');
   if(await pHome.evaluate(()=>window.testPrompt.sys.length>1800||!window.testPrompt.sys.includes('Home Preparedness (US)')))fail('offline-bunker','compact household guide missing');
   if(await pHome.locator('#aria-messages .aria-message-content strong').filter({hasText:'Backup plan'}).count()!==1)fail('offline-bunker','bold answer not rendered');
   if(await pHome.locator('#aria-messages .aria-message-content img').count())fail('offline-bunker','model output interpreted as HTML');
