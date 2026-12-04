@@ -31,6 +31,11 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -I android/llama tests/prompt-cache-check.cpp -o "$RUNNER_TEMP/prompt-cache-check"
           "$RUNNER_TEMP/prompt-cache-check"
+      - name: Check bounded CPU thread profiles
+        run: |
+          mkdir -p "$RUNNER_TEMP/ll-profile-test"
+          javac -d "$RUNNER_TEMP/ll-profile-test" android/src/com/lastlight/fieldreference/InferenceProfile.java tests/InferenceProfileCheck.java
+          java -cp "$RUNNER_TEMP/ll-profile-test" com.lastlight.fieldreference.InferenceProfileCheck
       - name: Restore exact native build cache
         id: native_cache
         uses: actions/cache@v4

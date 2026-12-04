@@ -63,6 +63,14 @@ extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_
         s.ctx=llama_init_from_model(s.model,cp);if(!s.ctx||s.cancelled)throw std::runtime_error("Cannot create model context");
     }catch(const std::exception &x){if(h)reinterpret_cast<Engine*>(h)->clear();fail(e,x.what());}
 }
+extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_configureThreads(JNIEnv *e,jclass,jlong h,jint generation,jint prompt){
+    try{
+        auto &s=engine(h);if(!s.ctx)throw std::runtime_error("Model context unavailable");
+        if(generation<1||generation>4||prompt<1||prompt>6)throw std::runtime_error("Invalid inference thread profile");
+        llama_set_n_threads(s.ctx,generation,prompt);
+        if(llama_n_threads(s.ctx)!=generation||llama_n_threads_batch(s.ctx)!=prompt)throw std::runtime_error("Could not apply CPU thread profile");
+    }catch(const std::exception &x){fail(e,x.what());}
+}
 extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_answer(JNIEnv *e,jobject self,jlong h,jbyteArray jsys,jbyteArray juser,jint maxTokens){
     try{
         const int limit=std::max(64,std::min(384,static_cast<int>(maxTokens)));

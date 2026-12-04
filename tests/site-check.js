@@ -653,6 +653,15 @@ async function browserChecks() {
   if(!(await modelOptions.isVisible()))fail('offline-bunker','Model options not visible in settings');
   if(await pHome.locator('#ll-ai-download-4b').getAttribute('href')!=="https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/892322e1c0d25bf63f43c26df479b666d74e7a1b/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"||await pHome.locator('#ll-ai-download-3b').getAttribute('href')!=="https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf")fail('offline-bunker','Model download links differ from benchmark models');
   if(await modelOptions.getAttribute('open')!==null)fail('offline-bunker','Model options should remain collapsed');
+  const performanceOptions=pHome.locator('#ll-ai-performance-options');
+  if(!(await performanceOptions.isVisible())||await performanceOptions.getAttribute('open')!==null)fail('offline-bunker','CPU settings missing or expanded');
+  await performanceOptions.locator('summary').click();
+  const profileChoice=pHome.locator('#ll-ai-performance');
+  if(await profileChoice.inputValue()!=='balanced')fail('offline-bunker','Default CPU profile changed');
+  await profileChoice.selectOption('fast-prompt');
+  if(await pHome.evaluate(()=>localStorage.getItem('ll-ai-performance'))!=='fast-prompt')fail('offline-bunker','CPU profile not saved');
+  await profileChoice.selectOption('balanced');
+  await performanceOptions.locator('summary').click();
   if(await pHome.locator('.aria-toolbar a[href="/native/select-ai-model"]').count()!==1)fail('offline-bunker','Existing model picker missing');
   await modelOptions.locator('summary').click();
   if(!(await pHome.locator('#ll-ai-download-4b').isVisible())||!(await pHome.locator('#ll-ai-download-3b').isVisible()))fail('offline-bunker','Model links not visible when expanded');
@@ -692,7 +701,7 @@ async function browserChecks() {
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Answer reached its length limit'),{},{timeout:60000});
   if(await pHome.evaluate(()=>window.detailLimit!==384))fail('offline-bunker','detailed answer budget missing');
   await pHome.evaluate(()=>{
-    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.kiwixStarted?'ready':'idle',text:window.kiwixStarted?'Test Kiwix answer.':'',warmStart:true,loadMs:50,promptMs:1200,generationMs:3400,promptCached:128,promptTotal:512}),start:(sys,q,limit)=>{window.kiwixStarted=true;window.kiwixPrompt=sys;return true;},cancel:()=>{}};
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.kiwixStarted?'ready':'idle',text:window.kiwixStarted?'Test Kiwix answer.':'',warmStart:true,loadMs:50,promptMs:1200,generationMs:3400,promptCached:128,promptTotal:512,generationThreads:4,promptThreads:6}),start:(sys,q,limit)=>{window.kiwixStarted=true;window.kiwixPrompt=sys;return true;},cancel:()=>{}};
   });
   await pHome.locator('#aria-input').fill('What are the differences between heat exhaustion and heat stroke, and how should I respond to each? Use my offline reference library.');
   await pHome.locator('#aria-send').click();
@@ -714,7 +723,7 @@ async function browserChecks() {
   if(await pHome.locator('.aria-kiwix-sources details summary').filter({hasText:'Book search details'}).count()!==1)fail('offline-bunker','per-book diagnostics missing');
   if(await pHome.evaluate(()=>window.kiwixPrompt.length>1700))fail('offline-bunker','linked-article prompt too long');
   const timings=await pHome.locator('.aria-answer-timing').last().textContent();
-  if(!timings.includes('Search ')||!timings.includes('Load 0.1s (warm)')||!timings.includes('Prompt 1.2s')||!timings.includes('Generate 3.4s')||!timings.includes('Cache 128/512 prompt tokens'))fail('offline-bunker','native stage timings missing: '+timings);
+  if(!timings.includes('Search ')||!timings.includes('Load 0.1s (warm)')||!timings.includes('Prompt 1.2s')||!timings.includes('Generate 3.4s')||!timings.includes('Cache 128/512 prompt tokens')||!timings.includes('CPU 6 prompt / 4 gen threads')||!timings.includes('Prefill 320.0 tok/s'))fail('offline-bunker','native stage timings missing: '+timings);
   // General family communications questions should use the matched local guide
   // before scanning personal books, while retaining the actual question.
   await pHome.evaluate(()=>{
