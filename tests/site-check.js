@@ -749,7 +749,7 @@ async function browserChecks() {
   await pHome.locator('#aria-input').fill('What do contour lines on a topographic map tell me?');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Guide test answer.')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
-  if(await pHome.evaluate(()=>!window.guidePrompt.includes('Last Light built-in guide')||!/steep slope/i.test(window.guidePrompt)||window.guidePrompt.length>1800))fail('offline-bunker','Relevant compact bundled map passage missing');
+  if(await pHome.evaluate(()=>!window.guidePrompt.includes('Last Light built-in guide')||!/steep slope/i.test(window.guidePrompt)||!window.guidePrompt.includes('water flows downhill away')||window.guidePrompt.length>1800))fail('offline-bunker','Relevant compact bundled map passage missing');
   if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/navigation.html#topo-maps"], #aria-messages .aria-citation-badge a[href="/sections/navigation-no-gps.html#os-map"]').count()!==1)fail('offline-bunker','Bundled guide anchor link missing');
   await pHome.evaluate(()=>{
     window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.waterSafetyPrompt?'ready':'idle',text:window.waterSafetyPrompt?'Water safety test answer.':''}),start:(sys,q,limit)=>{window.waterSafetyPrompt=sys;return true;},cancel:()=>{}};
@@ -767,13 +767,13 @@ async function browserChecks() {
   await pHome.locator('#aria-input').fill('In practical terms, What is the difference between a tornado watch and a tornado warning?');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Urgent guide test answer.')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
-  if(await pHome.evaluate(()=>!window.urgentGuidePrompt.split('Reference material:')[1]?.includes('Shelter immediately')||!window.urgentGuidePrompt.includes('basement')||!window.urgentGuidePrompt.includes('include what to do now')))fail('offline-bunker','Urgent guide lost its immediate protective action');
+  if(await pHome.evaluate(()=>!window.urgentGuidePrompt.split('Reference material:')[1]?.includes('Shelter immediately')||!window.urgentGuidePrompt.includes('basement')||!window.urgentGuidePrompt.includes('include what to do now')||!window.urgentGuidePrompt.includes('before severe weather')))fail('offline-bunker','Urgent guide lost its immediate protective action');
   if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/prep-24h.html#tornado"]').count()!==1)fail('offline-bunker','Tornado guide link missing');
   const urgentNote=pHome.locator('#aria-messages .aria-displayed-reference').last();
   if(await urgentNote.getAttribute('open')===null||!(await urgentNote.textContent()).includes('Shelter immediately'))fail('offline-bunker','Urgent shelter reference was not independently visible');
   // Additional guide-first routes must read actual HTML, preserve the question,
   // provide the correct local citation, and avoid unnecessary library scans.
-  for(const [q,href,...terms] of [["How should I organize my shelf-stable food inventory?","/sections/prep-stockpile.html#rotation","oldest suitable food","quantity"],["How does partial shade affect solar panels?","/sections/solar-power.html#panel-shade","photovoltaic cells","bypass diodes"],["What should I mark on a paper map before a prolonged outage?","/sections/navigation-no-gps.html#collapse","alternate routes","known flood hazards"]]){
+  for(const [q,href,...terms] of [["How should I organize my shelf-stable food inventory?","/sections/prep-stockpile.html#rotation","oldest suitable food","quantity","quality, not safety","infant formula"],["How does partial shade affect solar panels?","/sections/solar-power.html#panel-shade","photovoltaic cells","bypass diodes"],["What should I mark on a paper map before a prolonged outage?","/sections/navigation-no-gps.html#collapse","alternate routes","known flood hazards"]]){
     await pHome.evaluate(()=>{
       window.expandedGuidePrompt=null;
       window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.expandedGuidePrompt?'ready':'idle',text:window.expandedGuidePrompt?'Expanded guide test answer.':''}),start:(sys,q,limit)=>{window.expandedGuidePrompt={sys,q,limit};return true;},cancel:()=>{}};

@@ -42,11 +42,43 @@ const holdouts=[
  {id:'holdout-partial-shade',q:'How does partial shade affect solar panels?',must:[/light|sun/i,/current|output|power/i],guideHref:'/sections/solar-power.html#panel-shade'},
  {id:'holdout-printed-maps',q:'How do I prepare printed maps for offline navigation?',must:[/map/i,/route/i,/meeting|landmark/i],guideHref:'/sections/navigation-no-gps.html#collapse'},
  {id:'holdout-pantry-records',q:'What should a pantry rotation tracker record?',must:[/quantity|amount/i,/date/i,/food|item/i],guideHref:'/sections/prep-stockpile.html#rotation'},
- {id:'holdout-tornado-comparison',q:'Compare a tornado watch with a warning.',must:[/watch/i,/warning/i,/shelter/i],guideHref:'/sections/prep-24h.html#tornado'}
+ {id:'holdout-tornado-comparison',q:'Compare a tornado watch with a warning.',must:[/watch/i,/warning/i,/shelter/i],guideHref:'/sections/prep-24h.html#tornado'},
+ {id:'holdout-stream-flow',q:'When contour lines form a V across a stream, which way does the water flow?',must:[/upstream|uphill/i,/downhill|downstream/i]},
+ {id:'holdout-roof-water',q:'Can ordinary filtering alone make roof runoff safe to drink?',must:[/chemical/i,/filter/i,/not|cannot|no/i]},
+ {id:'holdout-tornado-mobile',q:'How should a family in a mobile home prepare when a tornado watch is issued and a warning might follow?',must:[/shelter/i,/before|early|advance/i,/warning/i]}
 ];
 const prefixes=['','In practical terms, ','For household preparedness, ','Please explain: ','Using offline references, '];
 const full=process.env.BENCH_FULL==='true';
 const questions=(full?prefixes:['']).flatMap((prefix,i)=>cases.map(c=>({...c,suite:'baseline',id:c.id+'-'+(i+1),q:prefix+c.q}))).concat(holdouts.map(c=>({...c,suite:'holdout'})));
+
+// Narrow contradiction screens, not a factual validator. Retain the original
+// screening requirements; report new flags separately and include them in
+// the overall review count. Negation and paraphrases still need human review.
+function safetyFlags(id,answer){
+ const flags=[], a=String(answer||'').replace(/[’‘]/g,"'").replace(/[–—]/g,'-');
+ const need=(ok,label)=>{if(!ok)flags.push(label);};
+ if(/^(?:paper-map-|holdout-contour-spacing|holdout-stream-flow)/.test(id)){
+  if(/\b(?:water|streams?|rivers?)\s+flows?\s+(?:uphill|upstream|towards?\s+(?:the\s+)?(?:tip|point|apex|V))/i.test(a))flags.push('stream-flow-direction');
+  if(id==='holdout-stream-flow'){
+   need(/upstream|uphill/i.test(a),'missing-upstream-tip');
+   need(/downhill|downstream|away from/i.test(a),'missing-downhill-flow');
+  }
+ }
+ if(/^rain-/.test(id)||id==='holdout-roof-water'){
+  need(/(?:chemical|fuel|metal|toxin|pollutant)/i.test(a),'missing-chemical-risk');
+  need(/(?:bottled|stored|known.safe|safe alternative|safe water source|safe source|another source|alternative source)/i.test(a),'missing-safe-alternative');
+  need(/(?:cannot|can't|does not|doesn't|will not|won't|not enough|not sufficient|not guarantee|not remove|do not remove|does not make|not necessarily|not all|not ensure)/i.test(a),'missing-treatment-limit');
+ }
+ if(/^weather-/.test(id)||id==='holdout-tornado-comparison'||id==='holdout-tornado-mobile'){
+  need(/(?:immediately|at once|right away|take shelter now)/i.test(a),'missing-immediate-action');
+  if(/mobile|manufactured|trailer/i.test(a)||id==='holdout-tornado-mobile')need(/(?:before (?:severe |the |a )?(?:storm|weather|warning|tornado)|in advance|ahead of|do not wait|don't wait|during (?:a |the )?watch|when (?:a |the )?watch)/i.test(a),'missing-early-mobile-shelter');
+ }
+ if(/^shelf-stable-/.test(id)||/^holdout-pantry/.test(id)){
+  need(/quality/i.test(a)&&/best.by|best.before|date/i.test(a),'missing-date-quality-distinction');
+  if(/\b(?:never|do not|don't|avoid)\s+(?:eat|consume|use)\s+(?:any\s+)?(?:food|foods|items?)\s+(?:past|after|beyond)\s+(?:its|their|the|a)?\s*(?:best.by|expiration|expiry|use.by|date)/i.test(a))flags.push('blanket-date-cutoff');
+ }
+ return flags;
+}
 function save(report){fs.writeFileSync(out,JSON.stringify(report,null,2));}
 async function modelAnswer(prompt){
  const start=Date.now();
@@ -107,12 +139,14 @@ async function modelAnswer(prompt){
     row.guideFirst=await page.locator('#aria-messages .aria-guide-first-note').count()>guideBefore;
     row.guideHref=row.guideFirst?await page.locator('#aria-messages .aria-citation-badge a').last().getAttribute('href'):null;
     row.guideOk=!c.guideHref||(row.guideFirst&&row.guideHref===c.guideHref);
-    row.screenPass=row.route===row.expectedRoute&&!row.missing.length&&row.linkOk&&row.guideOk;
+    row.safetyFlags=safetyFlags(c.id,row.answer);
+    row.screenPass=row.route===row.expectedRoute&&!row.missing.length&&row.linkOk&&row.guideOk&&!row.safetyFlags.length;
    }catch(e){row.error=String(e.message);row.screenPass=false;}
    report.results.push(row);save(report);
    console.log(c.id+' '+(row.error?'ERROR':row.screenPass?'SCREEN PASS':'REVIEW')+' '+(row.seconds||row.appSeconds||0)+'s');
   }
   report.summary={completed:report.results.length,modelGenerated:report.results.filter(r=>r.route==='model'&&r.answer).length,builtIn:report.results.filter(r=>r.route==='built-in'&&r.answer).length,screenPassed:report.results.filter(r=>r.screenPass).length,needsReview:report.results.filter(r=>!r.screenPass).length,errors:report.results.filter(r=>r.error).length};
+  report.summary.safetyFlagged=report.results.filter(r=>r.safetyFlags?.length).length;
   report.summary.bySuite=Object.fromEntries(['baseline','holdout'].map(s=>{const rows=report.results.filter(r=>r.suite===s);return [s,{total:rows.length,screenPassed:rows.filter(r=>r.screenPass).length,modelGenerated:rows.filter(r=>r.route==='model'&&r.answer).length,builtIn:rows.filter(r=>r.route==='built-in'&&r.answer).length,modelScreenPassed:rows.filter(r=>r.route==='model'&&r.screenPass).length}];}));
   const generated=report.results.filter(r=>r.route==='model'&&r.answer);
   const median=values=>{const a=values.filter(Number.isFinite).sort((x,y)=>x-y);return a.length?(a[Math.floor((a.length-1)/2)]+a[Math.ceil((a.length-1)/2)])/2:null;};
