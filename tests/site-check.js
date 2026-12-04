@@ -672,7 +672,10 @@ async function browserChecks() {
   const profileChoice=pHome.locator('#ll-ai-performance');
   if(await profileChoice.locator('select').count()||await profileChoice.locator('button[data-profile]').count()!==4)fail('offline-bunker','CPU controls must use direct buttons');
   if(await profileChoice.getAttribute('data-value')!=='fast-prompt')fail('offline-bunker','New settings must default to Faster prompt');
-  for(const mode of ['fast-prompt','low-power','balanced','fast-prompt','fast-answer']){
+  const advanced=profileChoice.locator('#ll-ai-advanced-performance');
+  if(await advanced.getAttribute('open')!==null||await profileChoice.locator('[data-profile="fast-answer"]').isVisible()||await pHome.locator('#ll-ai-run-benchmark').isVisible()||!(await profileChoice.locator('[data-profile="fast-prompt"]').isVisible())||!(await profileChoice.locator('[data-profile="low-power"]').isVisible()))fail('offline-bunker','Basic and advanced CPU settings not separated');
+  await advanced.locator(':scope > summary').click();
+  for(const mode of ['fast-prompt','low-power','balanced','fast-answer','fast-prompt']){
     const choice=profileChoice.locator('button[data-profile="'+mode+'"]');
     await choice.click();
     if(await profileChoice.getAttribute('data-value')!==mode||await choice.getAttribute('aria-pressed')!=='true'||await profileChoice.locator('button[aria-pressed="true"]').count()!==1||!(await choice.textContent()).includes('Selected'))fail('offline-bunker','CPU selection incorrect: '+mode);
@@ -710,7 +713,7 @@ async function browserChecks() {
   await pHome.locator('#aria-input').fill('prepare for a power outage');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Test offline answer.'),{},{timeout:60000});
-  if(await pHome.evaluate(()=>window.testCPUProfile)!=='fast-answer')fail('offline-bunker','Selected CPU profile was not forwarded to the native bridge');
+  if(await pHome.evaluate(()=>window.testCPUProfile)!=='fast-prompt')fail('offline-bunker','Selected CPU profile was not forwarded to the native bridge');
   if(await pHome.evaluate(()=>window.testKeepAwake)!==true)fail('offline-bunker','Enabled keep-awake not forwarded before inference');
   if(await pHome.evaluate(()=>window.testPrompt.sys.length>1800||!window.testPrompt.sys.includes('Home Preparedness (US)')))fail('offline-bunker','compact household guide missing');
   if(await pHome.locator('#aria-messages .aria-message-content strong').filter({hasText:'Backup plan'}).count()!==1)fail('offline-bunker','bold answer not rendered');
@@ -851,13 +854,14 @@ async function browserChecks() {
   if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/communications.html#mesh-voice-backup"]').count()!==1)fail('offline-bunker','Combined radio source missing');
   // One-button benchmark uses fixed native inputs and does not alter the draft/chat or saved CPU choice.
   await pHome.evaluate(()=>{
-    window.benchCalls=[];let mode='fast-answer',done=false;
+    window.benchCalls=[];let mode='fast-prompt',done=false;
     window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:done?'ready':'idle',text:done?'Synthetic benchmark text.':'',generatedTokens:64,generationMs:3200,promptCached:50,promptTotal:51,thermalStart:0,thermalEnd:1,thermalPeak:1}),setPerformanceProfile:m=>{mode=m;return true;},start:(sys,q,limit)=>{window.benchCalls.push({mode,sys,q,limit});done=true;return true;},cancel:()=>{}};
   });
   await pHome.locator('#aria-input').fill('Keep this unsent draft');
   const chatBefore=await pHome.locator('#aria-messages').innerText();
   await pHome.locator('#aria-settings-toggle').click();
   if(await pHome.locator('#ll-ai-performance-options').getAttribute('open')===null)await pHome.locator('#ll-ai-performance-options > summary').click();
+  if(await pHome.locator('#ll-ai-advanced-performance').getAttribute('open')===null)await pHome.locator('#ll-ai-advanced-performance > summary').click();
   await pHome.locator('#ll-ai-run-benchmark').click();
   await pHome.waitForFunction(()=>document.querySelector('#ll-ai-benchmark-report')?.textContent.includes('Complete.'),{},{timeout:10000});
   if(await pHome.evaluate(()=>{
@@ -867,7 +871,7 @@ async function browserChecks() {
   }))fail('offline-bunker','Benchmark results clipped or settings not scrollable');
   await pHome.locator('#ll-ai-keep-awake').scrollIntoViewIfNeeded();
   if(await pHome.evaluate(()=>{const t=document.querySelector('.aria-toolbar').getBoundingClientRect(),r=document.querySelector('#ll-ai-keep-awake').getBoundingClientRect();return r.top<t.top-1||r.bottom>t.bottom+1||r.bottom>innerHeight;}))fail('offline-bunker','Lower Android settings not reachable');
-  if(await pHome.evaluate(()=>window.benchCalls.length!==3||window.benchCalls.map(x=>x.mode).join(',')!=='fast-prompt,fast-prompt,fast-answer'||window.benchCalls.some(x=>x.limit!==64||x.q!==window.benchCalls[0].q||x.sys!==window.benchCalls[0].sys)||localStorage.getItem('ll-ai-performance')!=='fast-answer'))fail('offline-bunker','Benchmark profile sequence or input changed');
+  if(await pHome.evaluate(()=>window.benchCalls.length!==3||window.benchCalls.map(x=>x.mode).join(',')!=='fast-prompt,fast-prompt,fast-answer'||window.benchCalls.some(x=>x.limit!==64||x.q!==window.benchCalls[0].q||x.sys!==window.benchCalls[0].sys)||localStorage.getItem('ll-ai-performance')!=='fast-prompt'||!JSON.parse(localStorage.getItem('ll-ai-last-benchmark')||'{}').report?.includes('Six threads:')))fail('offline-bunker','Benchmark profile sequence, persistence or input changed');
   if(await pHome.locator('#aria-input').inputValue()!=='Keep this unsent draft'||await pHome.locator('#aria-messages').innerText()!==chatBefore)fail('offline-bunker','Benchmark modified chat or draft');
   await pHome.locator('#aria-settings-toggle').click();
   // Verify that reference access and failure handling survive a native error,
