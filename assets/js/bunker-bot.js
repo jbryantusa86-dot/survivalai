@@ -648,7 +648,9 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     const requestStarted=Date.now();
     const thinking=appendThinking();thinking.textContent='Searching offline references…';let response='';
     try{
-      const radioTopics=radioServiceTopics(text);
+      const referenceOnly=/\b(?:quote|verbatim|exact passage|page number)\b/i.test(text);
+      const libraryRequest=referenceOnly||/\b(?:my (?:reference )?library|according to (?:my|the) (?:reference|library|document|manual)|(?:from|in) my (?:books|pdfs|references))\b/i.test(text);
+      const radioTopics=libraryRequest?[]:radioServiceTopics(text);
       if(radioTopics.length){
         try{
           const r=await fetch('/sections/communications.html',{cache:'no-store'});
@@ -673,7 +675,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
           const link=document.createElement('a');link.href='/sections/communications.html#us-radio-services';link.textContent='Open US radio services';link.style.display='block';result.appendChild(link);return;
         }
       }
-      if(householdKitQuery(text)){
+      if(!libraryRequest&&householdKitQuery(text)){
         try{
           const r=await fetch('/sections/prep-home.html',{cache:'no-store'});
           if(!r.ok)throw Error('Household guide unavailable');
@@ -693,7 +695,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
           const a=document.createElement('a');a.href='/sections/prep-home.html#household-kit';a.textContent='Open household emergency kit';result.appendChild(a);return;
         }
       }
-      const heat=heatEmergencyAnswer(text);
+      const heat=libraryRequest?null:heatEmergencyAnswer(text);
       if(heat){
         thinking.remove();
         const result=appendMessage('aria','',true).querySelector('.aria-message-content');
@@ -701,7 +703,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
         const a=document.createElement('a');a.href='/sections/medical.html#temperature';a.textContent='Open Medical — Cold and heat emergencies';a.style.display='block';a.style.marginTop='.7rem';result.appendChild(a);
         conversationHistory.push({role:'assistant',content:heat});return;
       }
-      const weight=waterWeightAnswer(text);
+      const weight=libraryRequest?null:waterWeightAnswer(text);
       if(weight){
         thinking.remove();
         const result=appendMessage('aria','',true).querySelector('.aria-message-content');
@@ -709,7 +711,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
         const a=document.createElement('a');a.href='/sections/field-water.html#need';a.textContent='Open Field Water — Water requirements';a.style.display='block';a.style.marginTop='.7rem';result.appendChild(a);
         conversationHistory.push({role:'assistant',content:weight});return;
       }
-      const storage=waterStorageAnswer(text);
+      const storage=libraryRequest?null:waterStorageAnswer(text);
       if(storage){
         thinking.remove();
         const result=appendMessage('aria','',true).querySelector('.aria-message-content');
@@ -718,8 +720,6 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
         conversationHistory.push({role:'assistant',content:storage});return;
       }
       const state=nativeStatus(),useAI=state.available&&state.model&&!$('ll-ai-search-only')?.checked;
-      const referenceOnly=/\b(?:quote|verbatim|exact passage|page number)\b/i.test(text);
-      const libraryRequest=referenceOnly||/\b(?:my (?:reference )?library|according to (?:my|the) (?:reference|library|document|manual)|(?:from|in) my (?:books|pdfs|references))\b/i.test(text);
       const detailed=/\b(?:detail(?:ed|s)?|in depth|in-depth|comprehensive|elaborate|expand|explain fully)\b/i.test(text);
       const roofIntent=roofDrinkingIntent(text);
       const waterIntent=roofIntent||(/\b(?:water|potable|drinking)\b/i.test(text)&&/\b(?:purif\w*|disinfect\w*|treat\w*|boil\w*|filter\w*|safe|drink\w*|potable|sterili\w*)\b/i.test(text));
@@ -748,7 +748,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       const earlyGuide=candidate&&candidate.href===preferred?.href?candidate:null;
       if(androidStopped)return;
       const outage=!earlyGuide&&!libraryRequest&&!waterIntent&&householdOutageQuery(text);
-      const [indexed,personal,pdfSearch]=await Promise.all([outage||earlyGuide?false:loadAndroidIndex(),outage||waterIntent||earlyGuide?{hits:[],disabled:true}:searchPersonalZims(text),outage||waterIntent||earlyGuide?{hits:[]}:searchLinkedPdfIndex(text)]);if(androidStopped)return;
+      const [indexed,personal,pdfSearch]=await Promise.all([outage||earlyGuide?false:loadAndroidIndex(),outage||(waterIntent&&!libraryRequest)||earlyGuide?{hits:[],disabled:true}:searchPersonalZims(text),outage||(waterIntent&&!libraryRequest)||earlyGuide?{hits:[]}:searchLinkedPdfIndex(text)]);if(androidStopped)return;
       if(outage)addOutageSource();
       const potable=roofIntent||(indexed?Librarian.drinkingWaterQuery(text):/\b(?:water|potable)\b/i.test(text)&&/\b(?:purif\w*|boil\w*|drink\w*|disinfect\w*|filter\w*)\b/i.test(text));
       const guidance=potable?'US guide: Prefer safe bottled/stored water. For microbial contamination, clarify cloudy water and bring it to a rolling boil for one minute (three minutes above 6,500 feet). Boiling does not remove fuel, toxic chemicals, metals or salt. Roof runoff can contain germs and chemicals; do not assume boiling or filtering makes it safe to drink. Boiling kills germs; ordinary filters alone cannot establish potability. Use a known-safe alternative when chemical contamination is possible. Follow official advisories; use the updated Emergency water treatment section for bleach and filter guidance. Do not use potassium permanganate for drinking-water disinfection.':'';
@@ -782,7 +782,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       const fallback=()=> waterGuideOnly?'Updated US water guide — not an AI-generated answer.\n\n'+guidance:guide?'Built-in guide excerpt — not an AI-generated answer.\n\n'+guideContext:outage?'Reference guide — not an AI-generated answer.\n\n'+OUTAGE_GUIDE:(guidance?guidance+'\n\n':'')+(hits.length||zimExcerpts.length||pdfExcerpts.length?'Reference excerpts — not an AI-generated answer. Older references may be outdated.\n\n'+[...pdfExcerpts,...zimExcerpts,...hits.map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,420))].join('\n\n'):'No matching indexed reference found.');
       if(referenceOnly&&!outage){
         response=selected.length?'Matching reference excerpts (not an AI-generated answer; verify the full passage in the source).\n\n'+[...pdfExcerpts,...zimExcerpts,...hits.map(c=>'['+c.s+', p.'+c.p+']\n'+c.t.trim().slice(0,420))].join('\n\n'):'No sufficiently relevant indexed passage found. I cannot provide a verified quotation or page number.';
-      }else if(libraryRequest&&!selected.length&&!outage&&!guidance){
+      }else if(libraryRequest&&!selected.length&&!outage){
         response='No sufficiently relevant indexed passage found. I cannot provide a library-grounded answer. Try a more specific topic or check linked books.';
       }else if(!useAI){
         response=fallback();

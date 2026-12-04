@@ -126,10 +126,10 @@
         ['Unresponsive? Airway first.', 'Not breathing → CPR. Breathing → keep the airway open; if you must roll them, move head, neck and body together.'],
         ['Stop scalp bleeding with firm pressure.', 'If the skull feels soft or dented, press around the edges, not on it.'],
         ['Cold pack on a bump for 10–20 minutes.', 'Wrapped in cloth.'],
-        ['Someone stays with them for 24 hours.', 'Check they behave normally and wake easily. Paracetamol for pain — no aspirin, ibuprofen, alcohol or sleeping pills.']
+        ['Someone stays with them for 24 hours.', 'Monitor for worsening symptoms and seek medical assessment for suspected concussion. Ask a clinician about pain relief. Do not give alcohol or sedatives.']
       ],
       dont: ['Don’t leave them alone tonight.', 'Don’t give alcohol or sedatives — they hide the warning signs.'],
-      watch: 'Danger signs: was knocked out, getting drowsier, worse headache, repeated vomiting, a seizure, unequal pupils, weakness or slurred speech, clear fluid from nose or ears. Get them to medical care.'
+      watch: 'Danger signs: was knocked out, getting drowsier, worse headache, repeated vomiting, a seizure, unequal pupils, weakness or slurred speech, clear fluid from nose or ears. Call 911 for emergency danger signs.'
     },
     {
       id: 'dehydration', title: 'Diarrhoea & dehydration', tile: 'Can’t keep fluids in', icon: 'water', tone: 'blue', fig: 'ors',

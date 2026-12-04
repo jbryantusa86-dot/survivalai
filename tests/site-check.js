@@ -640,6 +640,7 @@ async function browserChecks() {
       const start=Number(m[1]),end=Math.min(Number(m[2]),archive.length-1);rangeReads++;
       await route.fulfill({status:206,headers:{'Content-Range':'bytes '+start+'-'+end+'/'+archive.length,'Content-Type':'application/octet-stream'},body:archive.subarray(start,end+1)});return;
     }
+    if(u.pathname==='/native/ai-zim-search.json'&&u.searchParams.get('q')?.includes('cistern')){await route.fulfill({json:{hits:[{id:'22222222-2222-2222-2222-222222222222',path:'Cistern_water_purification',title:'Cistern water purification',book:'Test archive',text:'Cistern water purification — synthetic library fixture, not real-world treatment guidance.'}],searched:1,total:1,failed:0,partial:false}});return;}
     if(u.pathname==='/native/ai-zim-search.json'){await route.fulfill({json:{hits:[...['Food storage','Radio antennas','Map symbols'].map((title,i)=>({id:'22222222-2222-2222-2222-222222222222',path:'irrelevant_'+i,title,book:'Test archive',text:'Unrelated reference text.'})),{id:'22222222-2222-2222-2222-222222222222',path:'Heat_exhaustion_epidemiology',title:'Heat exhaustion epidemiology',book:'WikiMed',text:'Heat exhaustion epidemiology: this is a synthetic test excerpt. This is a test excerpt.'}],searched:1,total:1,failed:0,partial:false,diagnostics:[{book:'WikiMed',status:'Matching article found'}]}});return;}
     if(u.pathname==='/native/zims.json'){await route.fulfill({json:[{id:'22222222-2222-2222-2222-222222222222',name:'wikipedia_en_medicine_mini_2026-10.zim',title:'WikiMed',size:12345,available:true}]});return;}
     const response = await route.fetch({url:new URL(u.pathname.slice(1)+u.search, BASE_URL).href});
@@ -923,6 +924,14 @@ async function browserChecks() {
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-send')?.textContent.trim()==='Send'&&document.querySelector('#aria-messages .aria-message:last-child')?.textContent.includes('Recovered model answer.'),{},{timeout:10000});
   if(await pHome.locator('#aria-messages .aria-displayed-reference').last().getAttribute('open')!==null)fail('offline-bunker','Recovered ordinary reference did not collapse');
+  // Explicit source requests must reach linked books even for drinking-water topics.
+  await pHome.evaluate(()=>{window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:'idle'}),start:()=>{window.quoteUnexpectedGeneration=true;return false;},cancel:()=>{}};});
+  await pHome.locator('#aria-input').fill('Quote my library on cistern water purification.');
+  await pHome.locator('#aria-send').click();
+  await pHome.waitForFunction(()=>document.querySelector('#aria-send')?.textContent.trim()==='Send'&&document.querySelector('#aria-messages .aria-message:last-child')?.textContent.includes('synthetic library fixture'),{},{timeout:30000});
+  if(await pHome.evaluate(()=>window.quoteUnexpectedGeneration===true))fail('offline-bunker','Explicit quotation started AI generation');
+  if(await pHome.locator('#aria-messages a[href="/native/kiwix-open/22222222-2222-2222-2222-222222222222?article=Cistern_water_purification"]').count()!==1)fail('offline-bunker','Explicit water-library citation missing');
+
 
 
   // Original British archives are retained in HTML but not displayed in the personal US edition.
