@@ -670,9 +670,9 @@ async function browserChecks() {
   if(!(await performanceOptions.isVisible())||await performanceOptions.getAttribute('open')!==null)fail('offline-bunker','CPU settings missing or expanded');
   await performanceOptions.locator('summary').click();
   const profileChoice=pHome.locator('#ll-ai-performance');
-  if(await profileChoice.locator('select').count()||await profileChoice.locator('button[data-profile]').count()!==3)fail('offline-bunker','CPU controls must use direct buttons');
+  if(await profileChoice.locator('select').count()||await profileChoice.locator('button[data-profile]').count()!==4)fail('offline-bunker','CPU controls must use direct buttons');
   if(await profileChoice.getAttribute('data-value')!=='fast-prompt')fail('offline-bunker','New settings must default to Faster prompt');
-  for(const mode of ['fast-prompt','low-power','balanced','fast-prompt']){
+  for(const mode of ['fast-prompt','low-power','balanced','fast-prompt','fast-answer']){
     const choice=profileChoice.locator('button[data-profile="'+mode+'"]');
     await choice.click();
     if(await profileChoice.getAttribute('data-value')!==mode||await choice.getAttribute('aria-pressed')!=='true'||await profileChoice.locator('button[aria-pressed="true"]').count()!==1||!(await choice.textContent()).includes('Selected'))fail('offline-bunker','CPU selection incorrect: '+mode);
@@ -710,7 +710,7 @@ async function browserChecks() {
   await pHome.locator('#aria-input').fill('prepare for a power outage');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Test offline answer.'),{},{timeout:60000});
-  if(await pHome.evaluate(()=>window.testCPUProfile)!=='fast-prompt')fail('offline-bunker','Selected CPU profile was not forwarded to the native bridge');
+  if(await pHome.evaluate(()=>window.testCPUProfile)!=='fast-answer')fail('offline-bunker','Selected CPU profile was not forwarded to the native bridge');
   if(await pHome.evaluate(()=>window.testKeepAwake)!==true)fail('offline-bunker','Enabled keep-awake not forwarded before inference');
   if(await pHome.evaluate(()=>window.testPrompt.sys.length>1800||!window.testPrompt.sys.includes('Home Preparedness (US)')))fail('offline-bunker','compact household guide missing');
   if(await pHome.locator('#aria-messages .aria-message-content strong').filter({hasText:'Backup plan'}).count()!==1)fail('offline-bunker','bold answer not rendered');
@@ -727,7 +727,7 @@ async function browserChecks() {
   if(await pHome.evaluate(()=>window.detailLimit!==384))fail('offline-bunker','detailed answer budget missing');
   if(await pHome.evaluate(()=>{const marker='For immediate danger, advise appropriate emergency help.';const a=window.testPrompt.sys,b=window.detailPrompt;const end=a.indexOf(marker)+marker.length;return !a.includes(marker)||!b.includes(marker)||a.slice(0,end)!==b.slice(0,end)||!b.includes('Give a focused answer with no repetition.');}))fail('offline-bunker','Stable safety prompt prefix or detailed instructions changed');
   await pHome.evaluate(()=>{
-    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.kiwixStarted?'ready':'idle',text:window.kiwixStarted?'Test Kiwix answer.':'',warmStart:true,loadMs:50,promptMs:1200,generationMs:3400,promptCached:128,promptTotal:512,generationThreads:4,promptThreads:6}),start:(sys,q,limit)=>{window.kiwixStarted=true;window.kiwixPrompt=sys;return true;},cancel:()=>{}};
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.kiwixStarted?'ready':'idle',text:window.kiwixStarted?'Test Kiwix answer.':'',warmStart:true,loadMs:50,promptMs:1200,generationMs:3400,promptCached:128,promptTotal:512,generationThreads:4,promptThreads:6,generatedTokens:34}),start:(sys,q,limit)=>{window.kiwixStarted=true;window.kiwixPrompt=sys;return true;},cancel:()=>{}};
   });
   await pHome.locator('#aria-input').fill('What are the differences between heat exhaustion and heat stroke, and how should I respond to each? Use my offline reference library.');
   await pHome.locator('#aria-send').click();
@@ -749,7 +749,7 @@ async function browserChecks() {
   if(await pHome.locator('.aria-kiwix-sources details summary').filter({hasText:'Book search details'}).count()!==1)fail('offline-bunker','per-book diagnostics missing');
   if(await pHome.evaluate(()=>window.kiwixPrompt.length>1700))fail('offline-bunker','linked-article prompt too long');
   const timings=await pHome.locator('.aria-answer-timing').last().textContent();
-  if(!timings.includes('Search ')||!timings.includes('Load 0.1s (warm)')||!timings.includes('Prompt 1.2s')||!timings.includes('Generate 3.4s')||!timings.includes('Cache 128/512 prompt tokens')||!timings.includes('CPU 6 prompt / 4 gen threads')||!timings.includes('Prefill 320.0 tok/s'))fail('offline-bunker','native stage timings missing: '+timings);
+  if(!timings.includes('Search ')||!timings.includes('Load 0.1s (warm)')||!timings.includes('Prompt 1.2s')||!timings.includes('Generate 3.4s')||!timings.includes('Cache 128/512 prompt tokens')||!timings.includes('CPU 6 prompt / 4 gen threads')||!timings.includes('Prefill 320.0 tok/s')||!timings.includes('Output 34 tokens · Decode 10.0 tok/s'))fail('offline-bunker','native stage timings missing: '+timings);
   // General family communications questions should use the matched local guide
   // before scanning personal books, while retaining the actual question.
   await pHome.evaluate(()=>{

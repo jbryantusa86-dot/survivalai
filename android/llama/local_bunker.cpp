@@ -66,7 +66,7 @@ extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_
 extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_configureThreads(JNIEnv *e,jclass,jlong h,jint generation,jint prompt){
     try{
         auto &s=engine(h);if(!s.ctx)throw std::runtime_error("Model context unavailable");
-        if(generation<1||generation>4||prompt<1||prompt>6)throw std::runtime_error("Invalid inference thread profile");
+        if(generation<1||generation>6||prompt<1||prompt>6)throw std::runtime_error("Invalid inference thread profile");
         llama_set_n_threads(s.ctx,generation,prompt);
         if(llama_n_threads(s.ctx)!=generation||llama_n_threads_batch(s.ctx)!=prompt)throw std::runtime_error("Could not apply CPU thread profile");
     }catch(const std::exception &x){fail(e,x.what());}
@@ -112,15 +112,19 @@ extern "C" JNIEXPORT void JNICALL Java_com_lastlight_fieldreference_LocalBunker_
         if(!sampler)throw std::runtime_error("Cannot initialize sampler");
         jmethodID append=e->GetMethodID(e->GetObjectClass(self),"appendPiece","([B)V");if(!append)return;
         jmethodID capped=e->GetMethodID(cls,"reachedLengthLimit","()V");if(!capped)return;
+        jmethodID generated=e->GetMethodID(cls,"reportGeneratedTokens","(I)V");if(!generated)return;
+        int generatedCount=0;
         std::vector<char> piece(256);
         for(int i=0;i<limit&&!s.cancelled;i++){
             llama_token t=llama_sampler_sample(sampler.get(),s.ctx,-1);if(llama_vocab_is_eog(vocab,t))break;
+            ++generatedCount;
             int len=llama_token_to_piece(vocab,t,piece.data(),piece.size(),0,false);
             if(len<0){piece.resize(-len);len=llama_token_to_piece(vocab,t,piece.data(),piece.size(),0,false);}
             if(len>0){jbyteArray a=e->NewByteArray(len);if(!a)return;e->SetByteArrayRegion(a,0,len,reinterpret_cast<const jbyte*>(piece.data()));e->CallVoidMethod(self,append,a);e->DeleteLocalRef(a);if(e->ExceptionCheck())return;}
             if(i==limit-1&&!s.cancelled){e->CallVoidMethod(self,capped);if(e->ExceptionCheck())return;}
             if(i<limit-1&&llama_decode(s.ctx,llama_batch_get_one(&t,1))!=0){if(s.cancelled)return;throw std::runtime_error("Model generation stopped unexpectedly");}
         }
+        if(!s.cancelled){e->CallVoidMethod(self,generated,static_cast<jint>(generatedCount));if(e->ExceptionCheck())return;}
         if(cacheEligible&&!s.cancelled){s.cachedPrompt=std::move(tokens);attempt.keep=true;}
     }catch(const std::exception &x){fail(e,x.what());}
 }

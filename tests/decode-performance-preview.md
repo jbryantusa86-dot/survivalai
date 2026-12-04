@@ -1,0 +1,7 @@
+# 0.9.21 native decode performance preview
+
+The Pixel warm test of 0.9.20 reused 297/320 prompt tokens, first text 6s, total 75s, generation 68.8s (6 prompt / 4 generation threads). The preceding cold test took 116s with 75.5s generation. These were different prompts and the warm test was not in airplane mode, so this is observational.
+
+Add an opt-in Faster answers profile with up to 6 prompt / 6 generation threads, bounded by available processors. Existing defaults and saved profiles remain. JNI thread validation accepts 1–6 for each stage. Count sampled non-EOG output tokens on successful native generation and report total and tokens per second; cancellation and error paths do not publish stale metrics. The rate includes generation-stage overhead, not a kernel-only benchmark. No model, prompt, answer limit, cache, permissions, signing or screen-awake changes. ARM ISA flags and third-party kernels remain unchanged for portability; all-variant upstream CPU dispatch requires dynamic backend packaging, and KleidiAI introduces additional source/build requirements. Do not assume extra threads improve performance.
+
+Test on the same model, same question, airplane mode, same thermal conditions, and warm cache. Compare Faster prompt (6/4) with Faster answers (6/6) without closing or clearing the app, repeating each mode at least twice. Record output token count, Decode tok/s, generation duration, cached tokens and battery/heat. Keep the faster reliable setting; prefer lower power if results are comparable.
