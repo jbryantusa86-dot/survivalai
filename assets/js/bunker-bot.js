@@ -505,7 +505,11 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       try{
         const r=await fetch('/'+entry.file,{redirect:'error',signal:typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(4000):undefined});
         if(!r.ok)return null;
-        const doc=new DOMParser().parseFromString(await r.text(),'text/html'),target=doc.getElementById(entry.anchor.slice(1));
+        const doc=new DOMParser().parseFromString(await r.text(),'text/html');
+        // Archived UK material and Android-hidden sections must never enter the US guide prompt.
+        for(const el of doc.querySelectorAll('[data-personal-hide],[data-legacy-reference]'))el.remove();
+        for(const el of doc.querySelectorAll('details'))if(/^Historical British material|^Original UK regional guides/i.test(el.querySelector('summary')?.textContent.trim()||''))el.remove();
+        const target=doc.getElementById(entry.anchor.slice(1));
         if(!target)return null;
         const nodes=[];
         if(target.matches('section,p,dd,li'))nodes.push(target);

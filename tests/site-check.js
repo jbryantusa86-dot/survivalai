@@ -901,6 +901,15 @@ async function browserChecks() {
   if(await pHome.locator('#aria-messages .aria-displayed-reference').last().getAttribute('open')!==null)fail('offline-bunker','Recovered ordinary reference did not collapse');
 
 
+  // Original British archives are retained in HTML but not displayed in the personal US edition.
+  for(const [page,count,anchor] of [['prep-van',2,'weight'],['prep-rural',1,'fig-petrol-law-archive'],['prep-urban',1,'official-guidance'],['prep-bunkers',2,'law']]){
+    await pHome.goto('http://last-light.reference.local/sections/'+page+'.html');
+    await pHome.waitForFunction(()=>document.querySelector('[data-legacy-reference]')?.hidden===true);
+    const archives=pHome.locator('details[data-legacy-reference]');
+    if(await archives.count()!==count)fail('personal-us-archive','Expected archived material retained: '+page);
+    for(const a of await archives.all())if(await a.isVisible())fail('personal-us-archive','British archive visible: '+page);
+    if(page!=='prep-rural'&&!(await pHome.locator('#'+anchor).isVisible()))fail('personal-us-archive','US section missing: '+page);
+  }
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
   await pHome.goto('http://last-light.reference.local/expansion.html');

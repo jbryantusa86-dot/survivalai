@@ -76,3 +76,7 @@ Sources checked Dec 1, 2026: MDWFP general hunting and fishing, seasons, CWD zon
 ## 0.6.13 Mid-South climate, gardening and homesteading
 
 Verified MSU Extension Mississippi Vegetable Gardener's Guide, Planting Zones, Planting Dates, Composting, Backyard Chickens, goat mineral requirements; USDA 2023 Plant Hardiness Zone Map and APHIS Defend the Flock; CDC backyard poultry and bird flu. Added seasonal planning, soil, rotation, seed storage, care capacity and biosecurity. No unverified local ordinance or fixed planting date claims. Preserve tested interactive graphics with educational limits. Legacy climate zone content and other technical sections remain for future review.
+
+## 0.9.25 Android legacy-reference isolation
+
+Six existing explicitly archived British blocks across campervan, rural, urban and bunker preparedness are hidden in the personal Android edition, preserving the original HTML, diagrams and web reference. Android built-in guide extraction removes personal-hidden and marked historical reference sections before reading snippets. No US regulations or technical limits changed; no claim of a complete UK scrub. Existing linked books, search metadata and other legacy sections still require review. Regression checks cover the six archived blocks and visible US headings; full native and model testing required.
