@@ -668,7 +668,7 @@ async function browserChecks() {
   if(await modelOptions.getAttribute('open')!==null)fail('offline-bunker','Model options should remain collapsed');
   const performanceOptions=pHome.locator('#ll-ai-performance-options');
   if(!(await performanceOptions.isVisible())||await performanceOptions.getAttribute('open')!==null)fail('offline-bunker','CPU settings missing or expanded');
-  await performanceOptions.locator('summary').click();
+  await performanceOptions.locator(':scope > summary').click();
   const profileChoice=pHome.locator('#ll-ai-performance');
   if(await profileChoice.locator('select').count()||await profileChoice.locator('button[data-profile]').count()!==4)fail('offline-bunker','CPU controls must use direct buttons');
   if(await profileChoice.getAttribute('data-value')!=='fast-prompt')fail('offline-bunker','New settings must default to Faster prompt');
@@ -678,7 +678,7 @@ async function browserChecks() {
     if(await profileChoice.getAttribute('data-value')!==mode||await choice.getAttribute('aria-pressed')!=='true'||await profileChoice.locator('button[aria-pressed="true"]').count()!==1||!(await choice.textContent()).includes('Selected'))fail('offline-bunker','CPU selection incorrect: '+mode);
     if(await pHome.evaluate(()=>localStorage.getItem('ll-ai-performance'))!==mode)fail('offline-bunker','CPU profile not saved: '+mode);
   }
-  await performanceOptions.locator('summary').click();
+  await performanceOptions.locator(':scope > summary').click();
   const awakeChoice=pHome.locator('#ll-ai-keep-awake');
   if(!(await awakeChoice.isChecked()))fail('offline-bunker','Keep-awake should default on');
   await awakeChoice.uncheck();
@@ -857,7 +857,7 @@ async function browserChecks() {
   await pHome.locator('#aria-input').fill('Keep this unsent draft');
   const chatBefore=await pHome.locator('#aria-messages').innerText();
   await pHome.locator('#aria-settings-toggle').click();
-  if(await pHome.locator('#ll-ai-performance-options').getAttribute('open')===null)await pHome.locator('#ll-ai-performance-options summary').click();
+  if(await pHome.locator('#ll-ai-performance-options').getAttribute('open')===null)await pHome.locator('#ll-ai-performance-options > summary').click();
   await pHome.locator('#ll-ai-run-benchmark').click();
   await pHome.waitForFunction(()=>document.querySelector('#ll-ai-benchmark-report')?.textContent.includes('Complete.'),{},{timeout:10000});
   if(await pHome.evaluate(()=>{
