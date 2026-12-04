@@ -60,4 +60,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Last-Light-Android-${{ steps.apk.outputs.signing_mode }}
+          retention-days: 3
           path: dist/Last-Light-Preview.apk
