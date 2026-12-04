@@ -647,6 +647,18 @@ async function browserChecks() {
   });
   await personal.addInitScript(()=>{window.LastLightAI={status:()=>JSON.stringify({available:true,model:'',state:'idle'}),start:()=>false,cancel:()=>{}};});
   const pHome = await personal.newPage();
+  // Verify the actual offline engineering pages and printable water card agree with US safety guidance.
+  for(const [page,selector,required,forbidden] of [
+    ['build-water','#wells','Never enter a well','A lowered candle'],
+    ['build-water','#quick-ref','at least 1 US gallon/person/day','OR: SODIS'],
+    ['energy','#electronics-repair','Never bypass a fuse','Never bypass with foil permanently'],
+    ['build-structures','#timber','engineered temporary bracing','Raise each bent with pike poles']
+  ]){
+    await pHome.goto('http://last-light.reference.local/sections/'+page+'.html');
+    const body=await pHome.locator(selector).innerText();
+    if(!body.includes(required)||body.includes(forbidden))fail('engineering-safety','Inconsistent safety text: '+page+selector);
+  }
+
   await pHome.goto('http://last-light.reference.local/index.html');
   if (!(await pHome.locator('#personal-home').isVisible())) fail('personal-home','Android shortcuts are hidden');
   if (await pHome.locator('#personal-home .personal-shortcut').count() !== 8) fail('personal-home','expected eight shortcuts');
