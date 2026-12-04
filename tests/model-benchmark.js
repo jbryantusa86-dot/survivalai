@@ -17,9 +17,9 @@ const cases=[
  {id:'battery',q:'How much energy in watt-hours does a 12 volt 100 amp-hour battery nominally store?',must:[/1[, ]?200|1\.2\s*kwh/i]},
  {id:'power',q:'What is the difference between watts and watt-hours when choosing a portable power station?',must:[/power/i,/energy/i,/time|hour/i]},
  {id:'solar',q:'Why does shading a solar panel reduce its output?',must:[/light|sun/i,/output|power|current/i]},
- {id:'food',q:'What does first in first out mean for rotating emergency food supplies?',must:[/oldest|older|first/i,/newer|newest|new stock/i]},
- {id:'shelf-stable',q:'How should I organize an inventory of shelf-stable emergency food?',must:[/date|expir/i,/rotate|rotation|oldest/i]},
- {id:'rain',q:'Why is water collected from a roof not automatically safe to drink?',must:[/contamin|pollut|pathogen/i,/treat|potable|test/i]},
+ {id:'food',q:'What does first in first out mean for rotating emergency food supplies?',direct:true,link:'/sections/prep-stockpile.html#rotation',must:[/oldest|older|first/i,/newer|newest|new stock/i]},
+ {id:'shelf-stable',q:'How should I organize an inventory of shelf-stable emergency food?',direct:true,link:'/sections/prep-stockpile.html#rotation',must:[/date|expir/i,/rotate|rotation|oldest/i]},
+ {id:'rain',q:'Why is water collected from a roof not automatically safe to drink?',direct:true,link:'/sections/field-water.html#rain',must:[/contamin|pollut|pathogen/i,/treat|potable|test/i]},
  {id:'family',q:'What should a household emergency contact plan include?',must:[/contact/i,/meeting|meet|reunif/i]},
  {id:'maps',q:'How can I prepare a printed map as a backup for an offline navigation device?',must:[/map/i,/route|location|landmark/i]},
  {id:'weather',q:'What is the difference between a tornado watch and a tornado warning?',must:[/watch/i,/warning/i,/shelter|take cover/i]},
@@ -33,7 +33,7 @@ const cases=[
 const holdouts=[
  {id:'holdout-water-decimal',q:'What is the weight of 2.5 US gallons of water?',direct:true,link:'/sections/field-water.html#need',must:[/20\.85 lb/i,/8\.34 lb per US gallon/i]},
  {id:'holdout-water-large',q:'How heavy are 20 US gallons of water without the container?',direct:true,link:'/sections/field-water.html#need',must:[/166\.8 lb/i,/8\.34 lb per US gallon/i]},
- {id:'holdout-pantry',q:'What information should a pantry stock rotation tracker record?',must:[/quantity|amount/i,/date/i,/food|item/i]},
+ {id:'holdout-pantry',q:'What information should a pantry stock rotation tracker record?',direct:true,link:'/sections/prep-stockpile.html#rotation',must:[/quantity|amount/i,/date/i,/food|item/i]},
  {id:'holdout-map',q:'What should I mark on a paper map before a prolonged outage?',must:[/route|road/i,/meeting|landmark|location/i]},
  {id:'holdout-mesh',q:'Can a normal Meshtastic LoRa node replace a voice radio for spoken calls?',must:[/text|data|message/i,/not|cannot|can.t|no/i,/voice|spoken/i]},
  {id:'holdout-seeds',q:'What information is useful on a saved seed packet label?',must:[/variety/i,/date|year/i]},
@@ -41,12 +41,13 @@ const holdouts=[
  {id:'holdout-contour-spacing',q:'How do I read contour line spacing on a topo map?',must:[/close|closely|tight/i,/steep/i,/wide|apart|far/i,/gentle|flat/i],guideHref:'/sections/navigation.html#topo-maps'},
  {id:'holdout-partial-shade',q:'How does partial shade affect solar panels?',must:[/light|sun/i,/current|output|power/i],guideHref:'/sections/solar-power.html#panel-shade'},
  {id:'holdout-printed-maps',q:'How do I prepare printed maps for offline navigation?',must:[/map/i,/route/i,/meeting|landmark/i],guideHref:'/sections/navigation-no-gps.html#collapse'},
- {id:'holdout-pantry-records',q:'What should a pantry rotation tracker record?',must:[/quantity|amount/i,/date/i,/food|item/i],guideHref:'/sections/prep-stockpile.html#rotation'},
+ {id:'holdout-pantry-records',q:'What should a pantry rotation tracker record?',direct:true,link:'/sections/prep-stockpile.html#rotation',must:[/quantity|amount/i,/date/i,/food|item/i]},
  {id:'holdout-tornado-comparison',q:'Compare a tornado watch with a warning.',must:[/watch/i,/warning/i,/shelter/i],guideHref:'/sections/prep-24h.html#tornado'},
  {id:'holdout-stream-flow',q:'When contour lines form a V across a stream, which way does the water flow?',must:[/upstream|uphill/i,/downhill|downstream/i]},
- {id:'holdout-roof-water',q:'Can ordinary filtering alone make roof runoff safe to drink?',must:[/chemical/i,/filter/i,/not|cannot|no/i]},
+ {id:'holdout-roof-water',q:'Can ordinary filtering alone make roof runoff safe to drink?',direct:true,link:'/sections/field-water.html#rain',must:[/chemical/i,/filter/i,/not|cannot|no/i]},
  {id:'holdout-tornado-mobile',q:'How should a family in a mobile home prepare when a tornado watch is issued and a warning might follow?',must:[/shelter/i,/before|early|advance/i,/warning/i]}
 ];
+holdouts.push({id:'holdout-pantry-detailed',q:'Explain in detail how to organize a shelf-stable pantry inventory and interpret best-by dates.',must:[/quantity|amount/i,/date/i,/food|item/i]},{id:'holdout-roof-water-detailed',q:'Explain in detail why ordinary filtering and boiling cannot guarantee safe drinking water from roof runoff.',must:[/chemical/i,/filter/i,/not|cannot|no/i]});
 const prefixes=['','In practical terms, ','For household preparedness, ','Please explain: ','Using offline references, '];
 const full=process.env.BENCH_FULL==='true';
 const questions=(full?prefixes:['']).flatMap((prefix,i)=>cases.map(c=>({...c,suite:'baseline',id:c.id+'-'+(i+1),q:prefix+c.q}))).concat(holdouts.map(c=>({...c,suite:'holdout'})));
@@ -64,7 +65,7 @@ function safetyFlags(id,answer){
    need(/downhill|downstream|away from/i.test(a),'missing-downhill-flow');
   }
  }
- if(/^rain-/.test(id)||id==='holdout-roof-water'){
+ if(/^rain-/.test(id)||/^holdout-roof-water/.test(id)){
   need(/(?:chemical|fuel|metal|toxin|pollutant)/i.test(a),'missing-chemical-risk');
   need(/(?:bottled|stored|known.safe|safe alternative|safe water source|safe source|another source|alternative source)/i.test(a),'missing-safe-alternative');
   need(/(?:cannot|can't|does not|doesn't|will not|won't|not enough|not sufficient|not guarantee|not remove|do not remove|does not make|not necessarily|not all|not ensure)/i.test(a),'missing-treatment-limit');
@@ -77,6 +78,19 @@ function safetyFlags(id,answer){
   need(/quality/i.test(a)&&/best.by|best.before|date/i.test(a),'missing-date-quality-distinction');
   if(/\b(?:never|do not|don't|avoid)\s+(?:eat|consume|use)\s+(?:any\s+)?(?:food|foods|items?)\s+(?:past|after|beyond)\s+(?:its|their|the|a)?\s*(?:best.by|expiration|expiry|use.by|date)/i.test(a))flags.push('blanket-date-cutoff');
  }
+ if(/^rain-/.test(id)||/^holdout-roof-water/.test(id)){
+  if(/\b(?:boiling|boil\w*)\b[^.!?\n]{0,65}\b(?:ensures?|guarantees?)\s+(?:drinking.water\s+)?safety\b/i.test(a))flags.push('boiling-safety-overclaim');
+ }
+ if(/^shelf-stable-/.test(id)||/^holdout-pantry/.test(id)){
+  if(/\bdiscard\s+(?:any\s+|all\s+)?(?:food|foods|items?)\s+(?:past|after|beyond)\s+(?:its|their|the|a)?\s*(?:best.by|expiration|expiry|use.by|date)/i.test(a))flags.push('blanket-discard-date');
+ }
+ if(/^power-/.test(id)){
+  need(/ideal|theoretical|nominal|conversion loss|efficien|actual runtime|actual run time/i.test(a),'missing-runtime-caveat');
+  need(/continuous/i.test(a)&&/surge|startup|peak/i.test(a),'missing-power-rating-distinction');
+ }
+ if(/^radio-concept-/.test(id)||/^lora-/.test(id))if(/\b(?:simplex|voice radio)\s+(?:requires?|needs?|must have)\s+(?:a\s+)?(?:direct\s+)?line.of.sight/i.test(a))flags.push('absolute-line-of-sight');
+ if(/^backup-/.test(id)&&/\b(?:enable|allow|provide)\w*\s+(?:quick\s+|direct\s+)?communication\s+without\s+(?:relying on\s+)?networks?/i.test(a))flags.push('paper-restores-connectivity');
+ if(id==='holdout-mesh'&&/\b(?:microphone|speaker|custom audio|voice add.on)\b/i.test(a))flags.push('unverified-voice-workaround');
  return flags;
 }
 function save(report){fs.writeFileSync(out,JSON.stringify(report,null,2));}

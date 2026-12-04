@@ -767,7 +767,7 @@ async function browserChecks() {
   await pHome.evaluate(()=>{
     window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.waterSafetyPrompt?'ready':'idle',text:window.waterSafetyPrompt?'Water safety test answer.':''}),start:(sys,q,limit)=>{window.waterSafetyPrompt=sys;return true;},cancel:()=>{}};
   });
-  await pHome.locator('#aria-input').fill('Why is water collected from a roof not automatically safe to drink?');
+  await pHome.locator('#aria-input').fill('Explain in detail why water collected from a roof is not automatically safe to drink.');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-messages')?.textContent.includes('Water safety test answer.')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
   if(await pHome.evaluate(()=>!window.waterSafetyPrompt.includes('Roof runoff can contain germs and chemicals')||!window.waterSafetyPrompt.includes('do not assume boiling or filtering makes it safe')||window.waterSafetyPrompt.split('Reference material:')[1]?.trim()!==''))fail('offline-bunker','Updated drinking-water guidance mixed with unrelated evidence');
@@ -786,7 +786,7 @@ async function browserChecks() {
   if(await urgentNote.getAttribute('open')===null||!(await urgentNote.textContent()).includes('Shelter immediately'))fail('offline-bunker','Urgent shelter reference was not independently visible');
   // Additional guide-first routes must read actual HTML, preserve the question,
   // provide the correct local citation, and avoid unnecessary library scans.
-  for(const [q,href,...terms] of [["How should I organize my shelf-stable food inventory?","/sections/prep-stockpile.html#rotation","oldest suitable food","quantity","quality, not safety","infant formula"],["How does partial shade affect solar panels?","/sections/solar-power.html#panel-shade","photovoltaic cells","bypass diodes"],["What should I mark on a paper map before a prolonged outage?","/sections/navigation-no-gps.html#collapse","alternate routes","known flood hazards"]]){
+  for(const [q,href,...terms] of [["How does partial shade affect solar panels?","/sections/solar-power.html#panel-shade","photovoltaic cells","bypass diodes"],["What should I mark on a paper map before a prolonged outage?","/sections/navigation-no-gps.html#collapse","alternate routes","known flood hazards"]]){
     await pHome.evaluate(()=>{
       window.expandedGuidePrompt=null;
       window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.expandedGuidePrompt?'ready':'idle',text:window.expandedGuidePrompt?'Expanded guide test answer.':''}),start:(sys,q,limit)=>{window.expandedGuidePrompt={sys,q,limit};return true;},cancel:()=>{}};
@@ -799,6 +799,18 @@ async function browserChecks() {
     if(await pHome.evaluate(({q,terms})=>window.expandedGuidePrompt.q!==q||!terms.every(t=>window.expandedGuidePrompt.sys.includes(t)),{q,terms}))fail('offline-bunker','Incorrect expanded guide context: '+q);
     if(await pHome.locator('#aria-messages .aria-guide-first-note').count()!==prior+1||await pHome.locator('#aria-messages .aria-citation-badge a[href="'+href+'"]').count()!==1)fail('offline-bunker','Expanded guide link or disclosure missing: '+q);
     if(await pHome.locator('#aria-messages .aria-pdf-sources, #aria-messages .aria-kiwix-sources').count()!==libraries)fail('offline-bunker','Expanded guide unexpectedly scanned personal library: '+q);
+  }
+  await pHome.evaluate(()=>{window.reviewedStarts=0;window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:'idle'}),start:()=>{window.reviewedStarts++;return false;},cancel:()=>{}};});
+  for(const [q,href,terms] of [
+    ['How should I organize my shelf-stable food inventory?','/sections/prep-stockpile.html#rotation',['oldest suitable food','quantity','quality, not safety','Infant formula']],
+    ['Can ordinary filtering alone make roof runoff safe to drink?','/sections/field-water.html#rain',['harmful chemicals','known-safe','cannot establish potable']]
+  ]){
+    await pHome.locator('#aria-input').fill(q);
+    await pHome.locator('#aria-send').click();
+    await pHome.waitForFunction(()=>document.querySelector('#aria-messages .aria-message:last-child')?.textContent.includes('built-in reference (not AI-generated)')&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:10000});
+    const reply=pHome.locator('#aria-messages .from-aria:not(.aria-thinking)').last();
+    const body=await reply.textContent();
+    if(!terms.every(t=>body.includes(t))||await reply.locator('a[href="'+href+'"]').count()!==1||await pHome.evaluate(()=>window.reviewedStarts)!==0)fail('offline-bunker','Reviewed direct reference failed: '+q);
   }
   await pHome.locator('#aria-input').fill('What is the weight of 2.5 US gallons of water?');
   await pHome.locator('#aria-send').click();
@@ -834,11 +846,11 @@ async function browserChecks() {
   await pHome.waitForFunction(()=>document.querySelector('#aria-send')?.textContent.trim()==='Send'&&!!document.querySelector('.aria-ai-diagnostic'),{},{timeout:10000});
   if(!(await pending.textContent()).includes('Synthetic decode error')||!(await pending.textContent()).includes('Built-in guide excerpt')||(await pending.textContent()).includes('UNFINISHED MODEL FRAGMENT'))fail('offline-bunker','Failed inference did not safely preserve reference');
   await pHome.evaluate(()=>{window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:'generating',text:'OLD OUTPUT'}),start:()=>false,cancel:()=>{}};});
-  await pHome.locator('#aria-input').fill('How should I organize my shelf-stable food inventory?');
+  await pHome.locator('#aria-input').fill('How does partial shade affect solar panels?');
   await pHome.locator('#aria-send').click();
   await pHome.waitForFunction(()=>document.querySelector('#aria-send')?.textContent.trim()==='Send'&&document.querySelector('#aria-messages .aria-message:last-child')?.textContent.includes('Offline model could not start'),{},{timeout:10000});
   const rejected=pHome.locator('#aria-messages .from-aria:not(.aria-thinking)').last();
-  if(!(await rejected.textContent()).includes('oldest suitable food')||(await rejected.textContent()).includes('OLD OUTPUT'))fail('offline-bunker','Busy runtime rejection lost the reference');
+  if(!(await rejected.textContent()).includes('photovoltaic cells')||(await rejected.textContent()).includes('OLD OUTPUT'))fail('offline-bunker','Busy runtime rejection lost the reference');
   await pHome.evaluate(()=>{window.recoveryStarted=false;window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.recoveryStarted?'ready':'idle',text:window.recoveryStarted?'Recovered model answer.':''}),start:()=>{window.recoveryStarted=true;return true;},cancel:()=>{}};});
   await pHome.locator('#aria-input').fill('What should I mark on a paper map before a prolonged outage?');
   await pHome.locator('#aria-send').click();

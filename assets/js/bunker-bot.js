@@ -355,6 +355,8 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     add(/\bsolar\s+panels?\b/i.test(s)&&/\b(?:shad\w*|shadow\w*)\b/i.test(s)&&/\b(?:what|how|why|explain|affect\w*|reduc\w*)\b/i.test(q)&&!/\b(?:roof|wire\w*|voltage|amps?|MPPT|controller|inverter|fuse|battery bank|bypass diode|series or parallel|orientation|angle|winter|summer|percent|percentage|watts?|\d+)\b/i.test(s),'/sections/solar-power.html#panel-shade','solar panel shading sunlight current power output');
     add(/\b(?:paper|printed|print)\s+(?:street\s+|topographic\s+)?maps?\b/i.test(s)&&/\b(?:backup|outage|offline|navigation|evacuation)\b/i.test(s)&&/\b(?:what|how|prepare|mark|create|keep)\b/i.test(q)&&!/\b(?:specific route|address|coordinates?|GPS coordinates?|download|printer|scale calculation|contour|compass|bearing|city|town|county|street address)\b/i.test(s),'/sections/navigation-no-gps.html#collapse','paper map backup navigation outage meeting points alternate routes');
     add(/\btornado\b/i.test(s)&&/\bwatch\b/i.test(s)&&/\bwarning\b/i.test(s)&&/\b(?:what|how|explain|difference|compare|distinguish)\b/i.test(q)&&!/\b(?:currently|today|tonight|tomorrow|near me|my area|county|weather forecast|sirens?|radar app|probability|statistics|history|mobile home|vehicle|driving|school|workplace|basementless)\b/i.test(s),'/sections/prep-24h.html#tornado','tornado watch warning shelter');
+    add(/\b(?:meshtastic|LoRa)\b/i.test(s)&&/\b(?:voice|spoken|audio)\b/i.test(s)&&/\b(?:what|can|compare|explain|how)\b/i.test(q)&&!/\b(?:codec|firmware|microphone|speaker|hardware modification|program\w*|frequency|wiring|bandwidth|range calculation)\b/i.test(s),'/sections/communications.html#mesh','meshtastic LoRa text mesh voice radio');
+    add(/\bwatts?\b/i.test(s)&&/\bwatt[ -]hours?\b/i.test(s)&&/\bpower stations?\b/i.test(s)&&!/\d/.test(s),'/sections/solar-power.html#portable','portable power station watts watt hours power energy capacity runtime');
     return matches.length===1?matches[0]:null;
   }
   function guideCandidates(q,entries){
@@ -430,12 +432,31 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
   function curatedWaterOnly(useAI,potable,libraryRequest){return !!(useAI&&potable&&!libraryRequest);}
   // Apply concise, source-specific constraints, not question-specific answers.
   // Keep these grounded in the actual displayed local guide.
+  function roofDrinkingIntent(q){
+    return /\b(?:roof(?:top)?|rainwater|rain\s+water|runoff|run.off)\b/i.test(q)&&/\b(?:drink\w*|potable|purif\w*|filter\w*|boil\w*|disinfect\w*|treat\w*|safe)\b/i.test(q);
+  }
+  // Return the actual reviewed paragraph for narrow routine questions.
+  // Preserve explicit source requests, detailed and combined topics.
+  function reviewedReferenceTopic(q){
+    const s=guideQuery(q);
+    if(/\b(?:quote|verbatim|page|citation|cite|sources?|books?|pdfs?|zim|kiwix|library|manual|according to|references?|search|specific|custom|tailor\w*|detail\w*|comprehensive|calculate|calculat\w*|budget|cost|price|buy|purchase|repair|install\w*|wiring|diagnos\w*|dosage|brand|model number|UK|Canada|Australia|Europe)\b/i.test(s))return null;
+    const pantry=guideFirstTopic(q)?.href==='/sections/prep-stockpile.html#rotation';
+    const roofIntent=roofDrinkingIntent(q);
+    if(pantry&&roofIntent)return null;
+    if(pantry&&!/\b(?:radio|solar|battery|tornado|evacuation|medical|water treatment)\b/i.test(s))return {href:'/sections/prep-stockpile.html#rotation',selector:'#pantry-rotation-reference',title:'Food stock rotation and pantry inventory',required:['quality, not safety','infant formula','quantity']};
+    const roof=roofIntent&&/\b(?:drink\w*|potable)\b/i.test(s)&&/\b(?:why|can|is|are|safe|explain|what)\b/i.test(q)&&!/\b(?:how to|how (?:do|can|should|much|long)|bleach|dose|amount|gallons?|liters?|ppm|micron|reverse osmosis|distill\w*|filter model|design|build|test kit|lab|cooking|infant|pet|flood|sewage|chemical spill|pantry|food rotation|solar|battery|radio|tornado)\b/i.test(s);
+    return roof?{href:'/sections/field-water.html#rain',selector:'#roof-water-safety',title:'Roof runoff and drinking-water safety',required:['harmful chemicals','known-safe','cannot establish potable']}:null;
+  }
   function guideSafetyInstruction(href,waterOnly){
     if(waterOnly)return 'Distinguish germs from chemicals: boiling kills germs but does not remove toxic chemicals. Ordinary filtering alone does not establish potability. Prefer known-safe water if chemical contamination is possible.';
     switch(href){
       case '/sections/navigation.html#topo-maps':return 'If discussing streams, V tips point upstream and water flows downhill away from the tips. For spacing questions, stay on elevation and slope.';
       case '/sections/prep-24h.html#tornado':return 'Warning: shelter immediately. Mobile-home residents should reach sturdy shelter before severe weather; do not recommend waiting for a warning to begin travel.';
       case '/sections/prep-stockpile.html#rotation':return 'Best-by dates generally indicate quality, not safety; infant formula use-by is an exception. Do not give a blanket date-based safety cutoff.';
+      case '/sections/communications.html#mesh':return 'Ordinary Meshtastic provides text and data, not spoken calls. Voice radio can work directly or through repeaters; do not invent voice add-ons or guaranteed range.';
+      case '/sections/communications.html#simplex-repeater':return 'Simplex is direct; repeaters relay. Do not claim all simplex requires unobstructed visual line of sight or all repeaters use different frequencies.';
+      case '/sections/communications.html#family-comms':return 'Paper contacts preserve information, not connectivity. Two-way radio can communicate; a weather receiver only receives alerts.';
+      case '/sections/solar-power.html#portable':return 'Distinguish power (W) and energy (Wh). Capacity divided by watts is ideal runtime, not guaranteed; actual runtime is shorter. Distinguish continuous output from startup surge.';
       default:return '';
     }
   }
@@ -595,7 +616,25 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       const referenceOnly=/\b(?:quote|verbatim|exact passage|page number)\b/i.test(text);
       const libraryRequest=referenceOnly||/\b(?:my (?:reference )?library|according to (?:my|the) (?:reference|library|document|manual)|(?:from|in) my (?:books|pdfs|references))\b/i.test(text);
       const detailed=/\b(?:detail(?:ed|s)?|in depth|in-depth|comprehensive|elaborate|expand|explain fully)\b/i.test(text);
-      const waterIntent=/\b(?:water|potable|drinking)\b/i.test(text)&&/\b(?:purif\w*|disinfect\w*|treat\w*|boil\w*|filter\w*|safe|drink\w*|potable|sterili\w*)\b/i.test(text);
+      const roofIntent=roofDrinkingIntent(text);
+      const waterIntent=roofIntent||(/\b(?:water|potable|drinking)\b/i.test(text)&&/\b(?:purif\w*|disinfect\w*|treat\w*|boil\w*|filter\w*|safe|drink\w*|potable|sterili\w*)\b/i.test(text));
+      const reviewed=!$('ll-ai-search-only')?.checked&&!libraryRequest&&!detailed?reviewedReferenceTopic(text):null;
+      if(reviewed){
+        let passage='';
+        try{
+          const r=await fetch(reviewed.href.split('#')[0],{cache:'no-store'});
+          if(!r.ok)throw Error('Reviewed reference unavailable');
+          const doc=new DOMParser().parseFromString(await r.text(),'text/html');
+          passage=doc.querySelector(reviewed.selector)?.textContent.trim()||'';
+          if(!reviewed.required.every(term=>passage.toLowerCase().includes(term)))throw Error('Reviewed passage incomplete');
+        }catch(e){passage='';}
+        if(androidStopped)return;
+        const answer=passage?reviewed.title+' — built-in reference (not AI-generated)\n\n'+passage+'\n\nFor additional sources, ask to search my library.':'The reviewed offline reference could not be loaded. Open the guide below; I cannot reliably verify this answer.';
+        thinking.remove();const result=appendMessage('aria','',true).querySelector('.aria-message-content');
+        result.style.whiteSpace='pre-wrap';result.textContent=answer;
+        const a=document.createElement('a');a.href=reviewed.href;a.textContent='Open '+reviewed.title;a.style.display='block';a.style.marginTop='.7rem';result.appendChild(a);
+        conversationHistory.push({role:'assistant',content:answer});return;
+      }
       // Resolve a tightly scoped built-in topic before spending time scanning
       // large personal libraries. If no actual relevant passage loads, retain
       // the ordinary search route. Reference-only mode always retains search.
@@ -606,7 +645,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       const outage=!earlyGuide&&householdOutageQuery(text);
       const [indexed,personal,pdfSearch]=await Promise.all([outage||earlyGuide?false:loadAndroidIndex(),outage||waterIntent||earlyGuide?{hits:[],disabled:true}:searchPersonalZims(text),outage||waterIntent||earlyGuide?{hits:[]}:searchLinkedPdfIndex(text)]);if(androidStopped)return;
       if(outage)addOutageSource();
-      const potable=indexed?Librarian.drinkingWaterQuery(text):/\b(?:water|potable)\b/i.test(text)&&/\b(?:purif\w*|boil\w*|drink\w*|disinfect\w*|filter\w*)\b/i.test(text);
+      const potable=roofIntent||(indexed?Librarian.drinkingWaterQuery(text):/\b(?:water|potable)\b/i.test(text)&&/\b(?:purif\w*|boil\w*|drink\w*|disinfect\w*|filter\w*)\b/i.test(text));
       const guidance=potable?'US guide: Prefer safe bottled/stored water. For microbial contamination, clarify cloudy water and bring it to a rolling boil for one minute (three minutes above 6,500 feet). Boiling does not remove fuel, toxic chemicals, metals or salt. Roof runoff can contain germs and chemicals; do not assume boiling or filtering makes it safe to drink. Boiling kills germs; ordinary filters alone cannot establish potability. Use a known-safe alternative when chemical contamination is possible. Follow official advisories; use the updated Emergency water treatment section for bleach and filter guidance. Do not use potassium permanganate for drinking-water disinfection.':'';
       const original=indexed?Librarian.searchChunks(text,4):[];
       const bundled=useAI&&!libraryRequest?original.filter(c=>relevantGeneralBundled(text,c)):original;
