@@ -7,6 +7,8 @@ import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
+import android.os.Build;
+import android.os.PowerManager;
 import android.provider.OpenableColumns;
 import android.webkit.JavascriptInterface;
 import java.io.ByteArrayOutputStream;
@@ -51,6 +53,19 @@ public final class LocalBunker {
     private boolean warmStart=false;
     private String performanceProfile="balanced",activeProfile="balanced";
     private int generationThreads=0,promptThreads=0;
+    private int thermalStart=-1,thermalEnd=-1,thermalPeak=-1;
+    private long thermalSampleAt=-1000;
+    private int readThermal(){
+        if(Build.VERSION.SDK_INT<29)return -1;
+        try{PowerManager pm=(PowerManager)context.getSystemService(Context.POWER_SERVICE);return pm==null?-1:pm.getCurrentThermalStatus();}
+        catch(RuntimeException e){return -1;}
+    }
+    private void sampleThermal(boolean force){
+        long now=android.os.SystemClock.elapsedRealtime();
+        if(!force&&now-thermalSampleAt<1000)return;
+        thermalSampleAt=now;int value=readThermal();
+        if(value>=0&&value<=6){thermalEnd=value;thermalPeak=Math.max(thermalPeak,value);}
+    }
     @JavascriptInterface public synchronized boolean setPerformanceProfile(String mode){
         if(closed||busy()||!InferenceProfile.valid(mode))return false;
         performanceProfile=mode;return true;
@@ -73,7 +88,7 @@ public final class LocalBunker {
         clearPromptCache();phase="idle";error="";output.reset();
     }
     @JavascriptInterface public synchronized String status(){
-        try{long now=finished>0?finished:android.os.SystemClock.elapsedRealtime();return new JSONObject().put("warmStart",warmStart).put("performanceProfile",activeProfile).put("generationThreads",generationThreads).put("promptThreads",promptThreads).put("loadMs",processingStarted>0?processingStarted-started:-1).put("promptMs",generationStarted>0?generationStarted-processingStarted:-1).put("generationMs",generationStarted>0?Math.max(0,now-generationStarted):-1).put("available",AVAILABLE).put("model",prefs.getString("name","")).put("state",phase).put("lengthLimited",lengthLimited).put("promptDone",promptDone).put("promptTotal",promptTotal).put("promptCached",promptCached).put("generatedTokens",generatedTokens).put("elapsed",started==0?0:(android.os.SystemClock.elapsedRealtime()-started)/1000).put("error",error).put("text",new String(output.toByteArray(),StandardCharsets.UTF_8)).toString();}
+        try{if(busy())sampleThermal(false);long now=finished>0?finished:android.os.SystemClock.elapsedRealtime();return new JSONObject().put("thermalStart",thermalStart).put("thermalEnd",thermalEnd).put("thermalPeak",thermalPeak).put("warmStart",warmStart).put("performanceProfile",activeProfile).put("generationThreads",generationThreads).put("promptThreads",promptThreads).put("loadMs",processingStarted>0?processingStarted-started:-1).put("promptMs",generationStarted>0?generationStarted-processingStarted:-1).put("generationMs",generationStarted>0?Math.max(0,now-generationStarted):-1).put("available",AVAILABLE).put("model",prefs.getString("name","")).put("state",phase).put("lengthLimited",lengthLimited).put("promptDone",promptDone).put("promptTotal",promptTotal).put("promptCached",promptCached).put("generatedTokens",generatedTokens).put("elapsed",started==0?0:(android.os.SystemClock.elapsedRealtime()-started)/1000).put("error",error).put("text",new String(output.toByteArray(),StandardCharsets.UTF_8)).toString();}
         catch(Exception e){return "{}";}
     }
     @JavascriptInterface public synchronized boolean start(String system,String question,int maxTokens){
@@ -86,6 +101,7 @@ public final class LocalBunker {
         final InferenceProfile profile=InferenceProfile.choose(performanceProfile,Runtime.getRuntime().availableProcessors());
         activeProfile=performanceProfile;activeKeepAwake=keepAwakePreference;generationThreads=profile.generationThreads;promptThreads=profile.promptThreads;
         final long h=handle;stopped=false;lengthLimited=false;output.reset();error="";phase="loading";promptDone=promptTotal=promptCached=generatedTokens=0;started=android.os.SystemClock.elapsedRealtime();processingStarted=generationStarted=finished=0;warmStart=uri.equals(loaded);
+        thermalStart=thermalEnd=thermalPeak=-1;sampleThermal(true);thermalStart=thermalEnd;
         notifyWakeState();
         serial.execute(()->{
             try{
@@ -103,8 +119,8 @@ public final class LocalBunker {
                 synchronized(this){if(stopped||closed){phase="stopped";finished=android.os.SystemClock.elapsedRealtime();return;}processingStarted=android.os.SystemClock.elapsedRealtime();phase="processing";}
                 configureThreads(h,profile.generationThreads,profile.promptThreads);
                 answer(h,system.getBytes(StandardCharsets.UTF_8),question.getBytes(StandardCharsets.UTF_8),limit);
-                synchronized(this){finished=android.os.SystemClock.elapsedRealtime();phase=stopped?"stopped":"ready";}
-            }catch(Exception e){synchronized(this){finished=android.os.SystemClock.elapsedRealtime();phase=stopped?"stopped":"error";error=stopped?"":String.valueOf(e.getMessage());}}
+                synchronized(this){finished=android.os.SystemClock.elapsedRealtime();sampleThermal(true);phase=stopped?"stopped":"ready";}
+            }catch(Exception e){synchronized(this){finished=android.os.SystemClock.elapsedRealtime();sampleThermal(true);phase=stopped?"stopped":"error";error=stopped?"":String.valueOf(e.getMessage());}}
             finally{
                 synchronized(this){if(busy()){finished=android.os.SystemClock.elapsedRealtime();phase=stopped?"stopped":"error";error=stopped?"":"Inference ended unexpectedly";}}
                 notifyWakeState();

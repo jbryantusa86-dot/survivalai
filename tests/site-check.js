@@ -727,7 +727,7 @@ async function browserChecks() {
   if(await pHome.evaluate(()=>window.detailLimit!==384))fail('offline-bunker','detailed answer budget missing');
   if(await pHome.evaluate(()=>{const marker='For immediate danger, advise appropriate emergency help.';const a=window.testPrompt.sys,b=window.detailPrompt;const end=a.indexOf(marker)+marker.length;return !a.includes(marker)||!b.includes(marker)||a.slice(0,end)!==b.slice(0,end)||!b.includes('Give a focused answer with no repetition.');}))fail('offline-bunker','Stable safety prompt prefix or detailed instructions changed');
   await pHome.evaluate(()=>{
-    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.kiwixStarted?'ready':'idle',text:window.kiwixStarted?'Test Kiwix answer.':'',warmStart:true,loadMs:50,promptMs:1200,generationMs:3400,promptCached:128,promptTotal:512,generationThreads:4,promptThreads:6,generatedTokens:34}),start:(sys,q,limit)=>{window.kiwixStarted=true;window.kiwixPrompt=sys;return true;},cancel:()=>{}};
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:window.kiwixStarted?'ready':'idle',text:window.kiwixStarted?'Test Kiwix answer.':'',warmStart:true,loadMs:50,promptMs:1200,generationMs:3400,promptCached:128,promptTotal:512,generationThreads:4,promptThreads:6,generatedTokens:34,thermalStart:0,thermalEnd:1,thermalPeak:2}),start:(sys,q,limit)=>{window.kiwixStarted=true;window.kiwixPrompt=sys;return true;},cancel:()=>{}};
   });
   await pHome.locator('#aria-input').fill('What are the differences between heat exhaustion and heat stroke, and how should I respond to each? Use my offline reference library.');
   await pHome.locator('#aria-send').click();
@@ -749,7 +749,7 @@ async function browserChecks() {
   if(await pHome.locator('.aria-kiwix-sources details summary').filter({hasText:'Book search details'}).count()!==1)fail('offline-bunker','per-book diagnostics missing');
   if(await pHome.evaluate(()=>window.kiwixPrompt.length>1700))fail('offline-bunker','linked-article prompt too long');
   const timings=await pHome.locator('.aria-answer-timing').last().textContent();
-  if(!timings.includes('Search ')||!timings.includes('Load 0.1s (warm)')||!timings.includes('Prompt 1.2s')||!timings.includes('Generate 3.4s')||!timings.includes('Cache 128/512 prompt tokens')||!timings.includes('CPU 6 prompt / 4 gen threads')||!timings.includes('Prefill 320.0 tok/s')||!timings.includes('Output 34 tokens · Decode 10.0 tok/s'))fail('offline-bunker','native stage timings missing: '+timings);
+  if(!timings.includes('Search ')||!timings.includes('Load 0.1s (warm)')||!timings.includes('Prompt 1.2s')||!timings.includes('Generate 3.4s')||!timings.includes('Cache 128/512 prompt tokens')||!timings.includes('CPU 6 prompt / 4 gen threads')||!timings.includes('Prefill 320.0 tok/s')||!timings.includes('Output 34 tokens · Decode 10.0 tok/s')||!timings.includes('Thermal None → Light (sampled peak Moderate)'))fail('offline-bunker','native stage timings missing: '+timings);
   // General family communications questions should use the matched local guide
   // before scanning personal books, while retaining the actual question.
   await pHome.evaluate(()=>{
@@ -849,6 +849,20 @@ async function browserChecks() {
   await pHome.waitForFunction(()=>!!window.radioOutagePrompt&&document.querySelector('#aria-send')?.textContent.trim()==='Send',{},{timeout:60000});
   if(await pHome.evaluate(q=>window.radioOutagePrompt.q!==q||window.radioOutagePrompt.sys.includes('Home Preparedness (US)')||!['text check-ins','licensed GMRS voice','battery power','Practice routinely','never assume emergency responders'].every(t=>window.radioOutagePrompt.sys.includes(t)),radioOutageQuestion))fail('offline-bunker','Radio outage prompt used wrong or incomplete reference');
   if(await pHome.locator('#aria-messages .aria-citation-badge a[href="/sections/communications.html#mesh-voice-backup"]').count()!==1)fail('offline-bunker','Combined radio source missing');
+  // One-button benchmark uses fixed native inputs and does not alter the draft/chat or saved CPU choice.
+  await pHome.evaluate(()=>{
+    window.benchCalls=[];let mode='fast-answer',done=false;
+    window.LastLightAI={status:()=>JSON.stringify({available:true,model:'test.gguf',state:done?'ready':'idle',text:done?'Synthetic benchmark text.':'',generatedTokens:64,generationMs:3200,promptCached:50,promptTotal:51,thermalStart:0,thermalEnd:1,thermalPeak:1}),setPerformanceProfile:m=>{mode=m;return true;},start:(sys,q,limit)=>{window.benchCalls.push({mode,sys,q,limit});done=true;return true;},cancel:()=>{}};
+  });
+  await pHome.locator('#aria-input').fill('Keep this unsent draft');
+  const chatBefore=await pHome.locator('#aria-messages').innerText();
+  await pHome.locator('#aria-settings-toggle').click();
+  if(await pHome.locator('#ll-ai-performance-options').getAttribute('open')===null)await pHome.locator('#ll-ai-performance-options summary').click();
+  await pHome.locator('#ll-ai-run-benchmark').click();
+  await pHome.waitForFunction(()=>document.querySelector('#ll-ai-benchmark-report')?.textContent.includes('Complete.'),{},{timeout:10000});
+  if(await pHome.evaluate(()=>window.benchCalls.length!==3||window.benchCalls.map(x=>x.mode).join(',')!=='fast-prompt,fast-prompt,fast-answer'||window.benchCalls.some(x=>x.limit!==64||x.q!==window.benchCalls[0].q||x.sys!==window.benchCalls[0].sys)||localStorage.getItem('ll-ai-performance')!=='fast-answer'))fail('offline-bunker','Benchmark profile sequence or input changed');
+  if(await pHome.locator('#aria-input').inputValue()!=='Keep this unsent draft'||await pHome.locator('#aria-messages').innerText()!==chatBefore)fail('offline-bunker','Benchmark modified chat or draft');
+  await pHome.locator('#aria-settings-toggle').click();
   // Verify that reference access and failure handling survive a native error,
   // a rejected start and subsequent recovery using a synthetic native bridge.
   await pHome.evaluate(()=>{
