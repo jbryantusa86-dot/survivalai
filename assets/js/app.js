@@ -213,6 +213,7 @@
 
   /* =================== INIT =================== */
   const PERSONAL_ANDROID = window.location.hostname === 'last-light.reference.local';
+  const PERSONAL_WINDOWS = location.protocol==='lastlight:' && location.hostname==='desktop';
   document.addEventListener('DOMContentLoaded', init);
 
   function init() {
@@ -252,10 +253,33 @@
     setupCopyCode();
     setupModeBar();
     setupServiceWorker();
-    if (!PERSONAL_ANDROID) setupInstallPrompt();
+    if (!PERSONAL_ANDROID && !PERSONAL_WINDOWS) setupInstallPrompt();
     setupOfflineStatus();
     if (PERSONAL_ANDROID) { personalizeAndroid(); setupPersonalHome(); }
+    if (PERSONAL_WINDOWS) { setupPersonalHome(); personalizeWindows(); }
     markStandalone();
+  }
+
+  function personalizeWindows() {
+    document.querySelectorAll('[data-legacy-reference], [data-personal-hide], #aria-toggle, #aria-panel, #aria-toggle-footer, .aria-ask, .quick-bot').forEach(e=>{e.hidden=true;e.style.display='none';});
+    const unavailable=new Set(['maps.html','expansion.html','literature.html','ai-setup.html','bunker-bot-prompt.html','download.html','bunker-bot.html']);
+    document.querySelectorAll('a[href]').forEach(a=>{
+      let url;try{url=new URL(a.getAttribute('href'),location.href);}catch{return;}
+      if(url.protocol!=='lastlight:'||url.hostname!=='desktop'||unavailable.has(url.pathname.split('/').pop())||url.pathname.startsWith('/sections/region-')){
+        a.title='Not available in Windows offline preview';
+        a.addEventListener('click',e=>{e.preventDefault();alert('This link is not available in the Windows offline preview. Use the local guide or Open PDF.');});
+      }
+    });
+    const home=document.getElementById('personal-home');
+    if(home){
+      home.querySelector('h1').textContent='Last Light · Windows';
+      home.querySelector('p').textContent='Portable offline reference · Windows 0.1 preview · US / Mid-South';
+      const lib=home.querySelector('a[href="literature.html"]');
+      if(lib){const pdf=lib.cloneNode(true);pdf.href='pdfs/reader.html';pdf.querySelector('strong').textContent='Open PDF';pdf.querySelector('small').textContent='Read a local document';lib.replaceWith(pdf);}
+      const maps=home.querySelector('a[href="maps.html"]');if(maps)maps.remove();
+      const notice=document.createElement('p');notice.id='windows-preview-notice';notice.textContent='Guide, emergency references, search and local PDF reader. Integrated AI, Kiwix, maps, library indexing and recovery are not connected yet.';home.append(notice);
+    }
+    const stat=document.querySelector('.sidebar-live-label');if(stat)stat.textContent='Windows offline preview';
   }
 
   function personalizeAndroid() {
@@ -1685,7 +1709,8 @@
   function navGroups() {
     const groups = [{ name: '', slug: 'top', pages: [] }];
     NAV_PAGES.forEach(p => {
-      if (PERSONAL_ANDROID && (p.id === 'download' || p.href.startsWith('sections/region-'))) return;
+      if ((PERSONAL_ANDROID || PERSONAL_WINDOWS) && (p.id === 'download' || p.href.startsWith('sections/region-'))) return;
+      if(PERSONAL_WINDOWS && ['maps.html','literature.html','expansion.html','ai-setup.html','bunker-bot-prompt.html'].includes(p.href))return;
       if (p.section) groups.push({ name: p.section, slug: p.section.toLowerCase().replace(/[^a-z]+/g, '-'), pages: [] });
       groups[groups.length - 1].pages.push(p);
     });
@@ -1830,7 +1855,7 @@
        otherwise (iPhone, Firefox…) it opens the step-by-step for this device.
        Hidden once running as the installed app. */
     const pf = detectPlatform();
-    const installHTML = (pf.standalone || PERSONAL_ANDROID) ? '' : `
+    const installHTML = (pf.standalone || PERSONAL_ANDROID || PERSONAL_WINDOWS) ? '' : `
         <a href="${base}download.html#install-phone" class="sidebar-install" id="sidebar-install">
           ${ICONS.phone}<span class="si-text"><strong>Install on your phone</strong><small>Works with no signal</small></span>
         </a>`;
@@ -2342,6 +2367,7 @@
       });
       document.dispatchEvent(new CustomEvent('ll-offline-status', { detail: { text, state } }));
     };
+    if (PERSONAL_WINDOWS) { set('Guide bundled in Windows app · offline preview', 'ready'); return; }
     if (location.hostname === 'last-light.reference.local') { set('Guide bundled in Android app · books and maps separate', 'ready'); return; }
     if (location.protocol === 'file:') { set('Running from files · works offline', 'ready'); return; }
     if (!('serviceWorker' in navigator) || !('caches' in window)) { set('This browser can’t save the guide for offline use', 'warn'); return; }

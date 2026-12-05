@@ -1,0 +1,56 @@
+'use strict';
+const {app,BrowserWindow,protocol,session,Menu}=require('electron');
+const path=require('node:path');
+const fs=require('node:fs');
+const os=require('node:os');
+const assert=require('node:assert/strict');
+const {isLocal,serve}=require('./local-files.cjs');
+const smoke=process.argv.includes('--ll-smoke-test');
+const log=process.env.LL_SMOKE_LOG;
+const home='lastlight://desktop/index.html';
+const root=path.join(__dirname,'site');
+const data=smoke?fs.mkdtempSync(path.join(os.tmpdir(),'last-light-smoke-')):path.join(path.dirname(process.execPath),'Data');
+function record(line){if(log)fs.appendFileSync(log,line+'\n');console.log(line);}
+try{fs.mkdirSync(data,{recursive:true});app.setPath('userData',data);app.setPath('sessionData',path.join(data,'session'));}catch(e){record('Unable to open portable Data folder: '+e.message);app.exit(1);}
+app.setName('Last Light Survival');
+app.commandLine.appendSwitch('disable-background-networking');
+protocol.registerSchemesAsPrivileged([{scheme:'lastlight',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true}}]);
+let win;
+async function waitFor(js,ms=20000){const end=Date.now()+ms;while(Date.now()<end){if(await win.webContents.executeJavaScript(js))return;await new Promise(r=>setTimeout(r,150));}throw Error('Timed out: '+js);}
+app.whenReady().then(async()=>{
+  const ses=session.defaultSession;
+  ses.protocol.handle('lastlight',req=>serve(root,req));
+  ses.webRequest.onBeforeRequest((d,cb)=>cb({cancel:!isLocal(d.url)&&!/^blob:lastlight:\/\/desktop\/|^data:/.test(d.url)}));
+  ses.setPermissionRequestHandler((_wc,_permission,cb)=>cb(false));
+  ses.setPermissionCheckHandler(()=>false);
+  ses.on('will-download',(_e,item)=>item.cancel());
+  app.on('web-contents-created',(_e,wc)=>{
+    wc.setWindowOpenHandler(()=>({action:'deny'}));
+    wc.on('will-navigate',(e,url)=>{if(!isLocal(url))e.preventDefault();});
+    wc.on('will-redirect',(e,url)=>{if(!isLocal(url))e.preventDefault();});
+    wc.on('will-attach-webview',e=>e.preventDefault());
+  });
+  win=new BrowserWindow({title:'Last Light Survival — Windows Preview',width:1200,height:800,minWidth:560,minHeight:480,show:!smoke,backgroundColor:'#101815',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}});
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
+  await win.loadURL(home);
+  if(!smoke)return;
+  await waitFor("document.querySelector('#windows-preview-notice') && typeof window.guideSearch==='function'");
+  assert.equal(await win.webContents.executeJavaScript("typeof require==='undefined' && typeof process==='undefined'"),true,'renderer isolation');
+  assert.equal(await win.webContents.executeJavaScript("document.querySelector('#personal-home').hidden===false"),true,'personal home');
+  assert.equal(await win.webContents.executeJavaScript("fetch('search/search-index.json').then(r=>r.ok)"),true,'local JSON fetch');
+  assert.equal(await win.webContents.executeJavaScript("fetch('https://example.com/').then(()=>false,()=>true)"),true,'remote request blocked');
+  assert.equal(await win.webContents.executeJavaScript("fetch('lastlight://desktop/%2e%2e%2fpackage.json').then(r=>!r.ok,()=>true)"),true,'path traversal blocked');
+  await win.loadURL('lastlight://desktop/quick-reference.html');
+  await waitFor("document.querySelector('h1')?.textContent.length>0");
+  await win.loadURL('lastlight://desktop/pdfs/reader.html');
+  await waitFor("!!document.querySelector('#pdf-file')");
+  let pdf='%PDF-1.4\n',offsets=[0];const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>','<< /Length 15 >>\nstream\n0 0 50 50 re f\nendstream'];
+  objects.forEach((v,i)=>{offsets.push(Buffer.byteLength(pdf));pdf+=(i+1)+' 0 obj\n'+v+'\nendobj\n';});const x=Buffer.byteLength(pdf);pdf+='xref\n0 6\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF\n';
+  await win.webContents.executeJavaScript("(()=>{const f=document.querySelector('#pdf-file'),dt=new DataTransfer();dt.items.add(new File(["+JSON.stringify(pdf)+"],'smoke.pdf',{type:'application/pdf'}));f.files=dt.files;f.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  await waitFor("document.querySelector('#reader-status')?.textContent.startsWith('Page 1 of 2') && !!document.querySelector('.pdf-page[data-page=\"1\"] canvas')");
+  await win.webContents.executeJavaScript("document.querySelector('#next').click()");
+  await waitFor("document.querySelector('#reader-status')?.textContent.startsWith('Page 2 of 2')");
+  record('PASS: local Windows shell, isolation, offline navigation, PDF rendering and paging');
+  app.exit(0);
+}).catch(e=>{record('FAIL: '+(e.stack||e));app.exit(1);});
+app.on('window-all-closed',()=>app.quit());

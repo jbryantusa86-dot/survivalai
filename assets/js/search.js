@@ -770,7 +770,7 @@
   /* Typo tolerance: snap an unknown word to a known one 1 edit away
      ("bleding" → "bleeding", "hypotermia" → "hypothermia"). */
   let VOCAB = null;
-  function availableEntry(e){const personal=typeof location !== 'undefined' && location.hostname === 'last-light.reference.local';return e.id==='library-recovery'?personal:!(personal && (e.section === 'download' || /^region-/.test(e.section)));}
+  function availableEntry(e){const personal=typeof location !== 'undefined' && location.hostname === 'last-light.reference.local';const windows=typeof location !== 'undefined' && location.protocol==='lastlight:'&&location.hostname==='desktop';if(windows&&['maps.html','literature.html','expansion.html','ai-setup.html','bunker-bot-prompt.html'].includes(e.file))return false;return e.id==='library-recovery'?personal:!((personal||windows) && (e.section === 'download' || /^region-/.test(e.section)));}
   function vocab() {
     if (VOCAB) return VOCAB;
     VOCAB = new Set(Object.keys(SYNONYMS));
