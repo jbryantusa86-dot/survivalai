@@ -946,6 +946,13 @@ async function browserChecks() {
   await pHome.waitForFunction(()=>document.querySelector('#card-android-ai')?.hidden===false);
   if(await pHome.locator('.wallet-card[data-personal-hide]').isVisible()||!(await pHome.locator('#card-android-ai').isVisible()))fail('personal-cards','Wrong AI setup card visible');
   if(!(await pHome.locator('#card-bleach-us').textContent()).includes('6 drops')||!(await pHome.locator('#card-foraging-us').textContent()).includes('cannot prove edibility')||!(await pHome.locator('#card-dental-us').textContent()).includes('Do not self-prescribe antibiotics'))fail('personal-cards','Revised safety cards missing');
+  // Test the print stylesheet, not physical printer output. Allow cards to
+  // grow vertically; never crop important instructions to force wallet height.
+  await pHome.emulateMedia({media:'print'});
+  const printCards=await pHome.evaluate(()=>[...document.querySelectorAll('.wallet-card')].filter(c=>getComputedStyle(c).display!=='none').map(c=>({title:c.querySelector('h3')?.textContent,width:c.getBoundingClientRect().width,clipped:c.scrollHeight>c.clientHeight+2||c.scrollWidth>c.clientWidth+2})));
+  if(!printCards.length||printCards.some(c=>Math.abs(c.width-336)>1||c.clipped))fail('personal-cards','Print card width or clipping: '+JSON.stringify(printCards));
+  if(await pHome.locator('.wallet-card[data-personal-hide]').isVisible()||!(await pHome.locator('#card-android-ai').isVisible()))fail('personal-cards','Incorrect print AI setup card');
+  await pHome.emulateMedia({media:'screen'});
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
   await pHome.goto('http://last-light.reference.local/expansion.html');
