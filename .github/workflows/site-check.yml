@@ -8,6 +8,12 @@ name: Site checks
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      require_real_map:
+        description: Require a live Memphis archive for release verification
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -35,19 +41,30 @@ jobs:
           node tests/field-coordinates-check.js
           node tests/bunker-100-check.js
 
-      - name: Download actual Memphis regional archive for regression
-        uses: actions/download-artifact@v4
-        with:
-          name: Last-Light-Map-memphis-olive-branch
-          run-id: 46813597383
-          github-token: ${{ github.token }}
-          path: /tmp/last-light-map-test
-      - name: Browser checks
+      - name: Select newest unexpired Memphis regional archive
         env:
-          LL_REAL_MAP: /tmp/last-light-map-test/memphis-olive-branch.pmtiles
+          GH_TOKEN: ${{ github.token }}
+          REQUIRE_REAL_MAP: ${{ inputs.require_real_map }}
+        run: |
+          set -euo pipefail
+          RUN_ID=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/artifacts?name=Last-Light-Map-memphis-olive-branch&per_page=100" | jq -r '[.[].artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .workflow_run.id // empty')
+          if [ -z "$RUN_ID" ]; then
+            echo "::warning::No live Memphis regional archive. Synthetic raster/vector/gzip tests remain required. Real-map release validation is not complete."
+            echo "### Real Memphis archive: unavailable; synthetic fixtures only" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$REQUIRE_REAL_MAP" = true ]; then exit 1; fi
+            exit 0
+          fi
+          mkdir -p /tmp/last-light-map-test
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name Last-Light-Map-memphis-olive-branch --dir /tmp/last-light-map-test
+          (cd /tmp/last-light-map-test && sha256sum -c SHA256SUMS.txt)
+          test -s /tmp/last-light-map-test/memphis-olive-branch.pmtiles
+          echo "LL_REAL_MAP=/tmp/last-light-map-test/memphis-olive-branch.pmtiles" >> "$GITHUB_ENV"
+          echo "### Real Memphis archive selected: run $RUN_ID (checksum verified)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Browser checks
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
           for i in $(seq 1 20); do curl -fs http://localhost:8765/ >/dev/null && break; sleep 0.5; done
           node tests/site-check.js
 
           node tests/pdf-reader-check.js
+          if [ -n "${LL_REAL_MAP:-}" ]; then echo 'Real Memphis rendering and browser checks passed.' >> "$GITHUB_STEP_SUMMARY"; fi

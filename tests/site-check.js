@@ -1068,7 +1068,7 @@ async function browserChecks() {
     await pHome.locator('#forget-map-view').click();
     if(await pHome.evaluate(id=>localStorage.getItem('ll-map-view-v1:'+id),mapId))fail('map-polish','clear saved view failed');
     console.log('Real Memphis regional archive decoded and rendered');
-  }
+  }else console.log('Real Memphis archive not supplied: only synthetic map fixtures exercised.');
   await pHome.goto('http://last-light.reference.local/literature.html');
   if(await pHome.locator('#native-pdf-toolbar a[href="/native/scan-pdf-folder"]').count()!==1)fail('library-scan','PDF scan missing or duplicated');
   if(await pHome.locator('#native-pdf-toolbar a[href="/native/change-pdf-folder"]').count()!==1)fail('library-scan','change PDF folder missing');
@@ -1093,6 +1093,10 @@ async function browserChecks() {
   if(await pHome.evaluate(()=>window.llRecoveryBackup().notes)!=='private recovery note')fail('recovery','Opt-in notes missing');
   await pHome.locator('#ll-recovery-notes').uncheck();
   const payload={...recovery,settings:{'ll-ai-performance':'low-power'},inventory:{...recovery.inventory,pdfs:[...recovery.inventory.pdfs,{name:'Missing example.pdf',size:42,available:true}]}};
+  pHome.once('dialog',d=>d.dismiss());
+  await pHome.locator('#ll-recovery-file').setInputFiles({name:'compare-only.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(payload))});
+  await pHome.waitForFunction(()=>document.querySelector('#ll-recovery-inventory')?.textContent.includes('Missing example.pdf')&&document.querySelector('#ll-recovery-result')?.textContent.includes('Preferences unchanged'));
+  if(await pHome.evaluate(()=>localStorage.getItem('ll-ai-performance')!=='fast-prompt'||localStorage.getItem('ll-library-notes')!=='private recovery note'))fail('recovery','Compare-only restore changed preferences or notes');
   pHome.once('dialog',d=>d.accept());
   await pHome.locator('#ll-recovery-file').setInputFiles({name:'recovery.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(payload))});
   await pHome.waitForFunction(()=>document.querySelector('#ll-recovery-inventory')?.textContent.includes('Missing example.pdf')&&localStorage.getItem('ll-ai-performance')==='low-power');

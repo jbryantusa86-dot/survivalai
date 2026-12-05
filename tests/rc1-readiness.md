@@ -16,3 +16,10 @@
 7. No stable release claim until these gates are reviewed. Windows development remains separate.
 
 No destructive migrations, model replacements, signing changes, or automatic deletions are intended.
+
+## RC4 status and remaining release gates
+
+- RC1 full benchmark workflow completed successfully (47447577987); retain its actual report separately. Workflow completion is not a guarantee of correctness. RC2.1 browser and signed-package workflows passed (47472787031 / 47472787017), and user reported all good after the requested five device checks. RC3 browser and native checks passed (47476845048 / 47476845047). No model or native engine changes in RC3 or RC4.
+- RC3 targeted printed safety-card and setup review is not a comprehensive clinical or engineering audit. Physical print preview remains unverified. RC4 corrects the old map-introduction statement and adds recovery instructions and a compare-only regression test.
+- RC4 site CI chooses the newest unexpired Memphis map artifact, verifies its provided checksum, and runs the existing real archive regression when present. If absent, automatic site checks explicitly report synthetic-only validation; manual workflow dispatch with require_real_map=true fails rather than declaring a complete map release check. This does not make map artifacts permanent. Retain actual map archives locally and regenerate a pack if needed.
+- Before stable release: verify current RC4 checks, export real recovery JSON to a local folder and re-open it declining preference/notes changes, ensure existing files remain accessible, save originals and separate waypoint backup, save signed APK and corresponding source outside expiring CI artifacts. No public release or permanent storage assumed. Unreviewed linked books and AI-generated responses may contain errors.

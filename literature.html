@@ -177,6 +177,7 @@
       <p id="ll-recovery-result" role="status"></p>
       <p><a href="expansion.html">Manage Kiwix</a> · <a href="maps.html">Manage maps and waypoint backups</a> · <a href="#native-original-panel">Manage PDFs</a></p>
       <p style="font-size:.8em;color:var(--text-2);">Backups contain filenames and preferences, and optionally personal notes; store them privately. Restore preferences only after confirmation. Use the inventory to relink original files.</p>
+      <details id="ll-recovery-help"><summary>Backup and recovery instructions</summary><ol><li>Check Library and confirm the accessible file counts.</li><li>Choose Save Recovery Backup and save the JSON to a local folder outside the app. Keep a second copy on your backup drive.</li><li>Separately copy your actual PDF, ZIM, PMTiles and GGUF files. Export saved waypoints from Offline Maps if you use them.</li><li>To check your backup without changing preferences, choose Open Recovery Backup, select the JSON, and decline preference and notes restoration. The app still compares the saved inventory with accessible linked files.</li><li>After reinstalling or switching devices, relink the original files first. Open the backup to compare inventory and optionally restore its saved preferences and notes. Reopen the app to apply them.</li></ol><p>Inventory matching checks filenames and file sizes, not file contents. No recovery operation automatically deletes your originals or restores file permissions.</p></details>
     </details>
     <script defer src="assets/js/recovery.js"></script>
 

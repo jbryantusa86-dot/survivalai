@@ -427,8 +427,10 @@
     { id:'lit-engineering', title:'Engineering & Energy Books', section:'literature', sectionLabel:'Reference Library', file:'literature.html', anchor:'', content:'when technology fails stein foxfire book wigginton back to basics army survival manual solar living sourcebook', tags:['engineering books','stein','foxfire','army survival manual','solar'] },
     { id:'lit-72hr', title:'72-Hour Reading List', section:'literature', sectionLabel:'Reference Library', file:'literature.html', anchor:'', content:'72 hour reading list five books emergency where there is no doctor nuclear war survival SAS survival handbook deep survival encyclopedia country living', tags:['72 hour','reading list','emergency','must read'] },
 
+    { id:'library-recovery', title:'Backup and Library Recovery', section:'literature', sectionLabel:'Reference Library', file:'literature.html', anchor:'ll-recovery-panel', content:'backup export JSON inventory preferences notes restore compare missing files relink PDFs ZIM Kiwix PMTiles maps model GGUF recovery Android', tags:['backup','recovery','library','Android'] },
+
     /* AI SETUP */
-    { id:'ai-setup', title:'Bunker Bot Setup Guide', section:'ai-setup', sectionLabel:'Bunker Bot Setup', file:'ai-setup.html', anchor:'', content:'Bunker Bot ollama AI setup llama3 gemma3 phi3 install download model offline local LLM', tags:['Bunker Bot','ollama','AI','LLM','setup'] },
+    { id:'ai-setup', title:'Bunker Bot Setup Guide', section:'ai-setup', sectionLabel:'Bunker Bot Setup', file:'ai-setup.html', anchor:'', content:'Bunker Bot offline AI setup Android GGUF model local memory RAM performance troubleshooting desktop Ollama install download model offline local LLM', tags:['Bunker Bot','GGUF','Android','AI','LLM','setup'] },
 
     /* QUICK REFERENCE */
     { id:'quick-ref', title:'Emergency Quick Reference Card', section:'quick-reference', sectionLabel:'Quick Reference', file:'quick-reference.html', anchor:'', content:'emergency quick reference card printable critical information first aid water purification signals', tags:['emergency','quick reference','printable','card'] },
@@ -768,7 +770,7 @@
   /* Typo tolerance: snap an unknown word to a known one 1 edit away
      ("bleding" → "bleeding", "hypotermia" → "hypothermia"). */
   let VOCAB = null;
-  function availableEntry(e){return !(typeof location !== 'undefined' && location.hostname === 'last-light.reference.local' && (e.section === 'download' || /^region-/.test(e.section)));}
+  function availableEntry(e){const personal=typeof location !== 'undefined' && location.hostname === 'last-light.reference.local';return e.id==='library-recovery'?personal:!(personal && (e.section === 'download' || /^region-/.test(e.section)));}
   function vocab() {
     if (VOCAB) return VOCAB;
     VOCAB = new Set(Object.keys(SYNONYMS));
