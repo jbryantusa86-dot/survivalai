@@ -33,7 +33,13 @@ function sample(padding=0,withText=false){
  await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 2 of 2'));
  assert(await page.locator('#next').isDisabled());
  await context.setOffline(true);
- await page.locator('#menu-toggle').click();await page.locator('#zoom-in').click();
+ assert(await page.locator('#zoom-in').isVisible(),'Zoom must be visible without opening menu');
+ await page.locator('#zoom-in').click();
+ await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.includes('125%'));
+ assert.equal(await page.locator('#zoom-level').textContent(),'125%');
+ await page.locator('#fit').click();
+ await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.includes('100%'));
+ await page.locator('#zoom-in').click();
  await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.includes('125%'));
  await page.locator('#prev').click();
  await page.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 1 of 2'));

@@ -37,10 +37,13 @@ body .reader{height:100vh;height:100dvh;max-width:none;display:flex;flex-directi
 #page-tail{height:0}
 .reader #page-controls{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border,#475345);flex:0 0 auto;flex-wrap:nowrap}
 .reader #page-controls button{padding:7px 12px;min-height:40px}
+.reader #zoom-controls{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 8px;flex:0 0 auto;border-top:1px solid var(--border,#475345)}
+.reader #zoom-controls button{min-height:40px;min-width:44px;padding:5px 12px}
+.reader #zoom-level{font-size:.8rem;min-width:3.5em;text-align:center;font-variant-numeric:tabular-nums}
 .reader #page-controls input{width:66px;min-width:0;min-height:40px}
 .reader #reader-status{font:12px system-ui;margin:0;padding:3px 10px;min-height:18px;text-align:center;flex:0 0 auto}
 .reader #exit-full{position:absolute;z-index:40;right:8px;top:8px;opacity:.88}
-.reader.full-reading .reader-top,.reader.full-reading #page-controls,.reader.full-reading #reader-status,.reader.full-reading #reader-menu{display:none!important}
+.reader.full-reading .reader-top,.reader.full-reading #page-controls,.reader.full-reading #reader-status,.reader.full-reading #zoom-controls,.reader.full-reading #reader-menu{display:none!important}
 .reader.full-reading #page-area{flex:1}
 .reader .reader-footnote{font-size:.75rem;color:var(--text-2,#999)}
 @media(max-width:420px){.reader .reader-top button,.reader .reader-top a{padding:7px 8px}.reader #doc-title{font-size:.92rem}}
@@ -57,7 +60,7 @@ body .reader{height:100vh;height:100dvh;max-width:none;display:flex;flex-directi
 <p id="library-status" role="status" aria-live="polite">Checking local storage…</p>
 <div id="personal-list"></div>
 </details>
-<div class="reader-bar" aria-label="Zoom controls"><button id="zoom-out" disabled aria-label="Zoom out">−</button><button id="fit" disabled>Fit width</button><button id="zoom-in" disabled aria-label="Zoom in">+</button></div>
+
 <details id="reader-extras"><summary>Bookmarks &amp; document search</summary>
 <div class="reader-bar"><button id="mark" disabled>Bookmark page</button><select id="marks" aria-label="Saved bookmarks" disabled><option value="">Saved bookmarks</option></select><button id="go-mark" disabled>Go</button></div>
 <form id="find-form" class="reader-bar"><input id="find-query" type="search" maxlength="160" placeholder="Find text in PDF" aria-label="Find text in PDF" disabled><button id="find" type="submit" disabled>Search</button><button id="stop-find" type="button" disabled>Stop</button></form>
@@ -68,6 +71,7 @@ body .reader{height:100vh;height:100dvh;max-width:none;display:flex;flex-directi
 </section>
 <div id="page-area" tabindex="0" aria-label="Scrollable PDF pages"><div id="page-stack"><div id="page-tail"></div></div></div>
 <p id="reader-status" role="status" aria-live="polite">Choose a PDF in the menu to read.</p>
+<div id="zoom-controls" aria-label="Zoom controls"><button id="zoom-out" disabled aria-label="Zoom out">−</button><button id="fit" disabled aria-label="Fit PDF to width">Fit width</button><span id="zoom-level" aria-live="polite">100%</span><button id="zoom-in" disabled aria-label="Zoom in">+</button></div>
 <div id="page-controls" aria-label="Page controls"><button id="prev" aria-label="Previous page" disabled>‹</button><input id="page" type="number" min="1" value="1" aria-label="Page number" disabled><span id="total">/ —</span><button id="next" aria-label="Next page" disabled>›</button></div>
 <button id="exit-full" hidden aria-label="Exit full screen">Exit ⛶</button>
 <noscript>Enable JavaScript to use the local PDF reader.</noscript>

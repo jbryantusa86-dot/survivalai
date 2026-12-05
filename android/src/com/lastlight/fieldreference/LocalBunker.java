@@ -73,7 +73,21 @@ public final class LocalBunker {
     private synchronized void promptProgress(int done,int total){if(!closed&&!stopped){phase="processing";if(promptTotal==0)promptCached=done;promptDone=done;promptTotal=total;}}
     private synchronized void decoding(){if(!closed&&!stopped){generationStarted=android.os.SystemClock.elapsedRealtime();phase="generating";}}
     LocalBunker(Context c,Runnable onWakeChanged){context=c.getApplicationContext();prefs=context.getSharedPreferences("bunker-model-v1",Context.MODE_PRIVATE);wakeChanged=onWakeChanged;}
-    synchronized boolean busy(){return InferenceProfile.isActivePhase(phase);}
+    synchronized boolean busy(){return InferenceProfile.isActivePhase(phase)||"releasing".equals(phase);}
+    @JavascriptInterface public synchronized String memoryStatus(){
+        try{ActivityManager am=(ActivityManager)context.getSystemService(Context.ACTIVITY_SERVICE);if(am==null)return "{}";
+            ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();am.getMemoryInfo(info);
+            return new JSONObject().put("availableMiB",info.availMem/(1024*1024)).put("totalMiB",info.totalMem/(1024*1024)).put("lowMemory",info.lowMemory).put("loaded",!loaded.isEmpty()).toString();
+        }catch(Exception e){return "{}";}
+    }
+    // Release only our own native engine. Serialize with pending cache/answer work.
+    @JavascriptInterface public synchronized boolean releaseModel(){
+        if(closed||busy())return false;
+        final long h=handle;if(h==0)return true;
+        handle=0;loaded="";phase="releasing";error="";
+        serial.execute(()->{try{freeEngine(h);}finally{synchronized(this){if(!closed)phase="idle";}notifyWakeState();}});
+        return true;
+    }
     synchronized void select(Uri u)throws IOException{
         if(closed||busy())throw new IOException("Stop the current answer first");
         if(u==null||!"content".equals(u.getScheme()))throw new IOException("Choose a local GGUF model");
@@ -111,7 +125,7 @@ public final class LocalBunker {
                         if(fd==null||fd.getStatSize()<=0||fd.getStatSize()>3L*1024*1024*1024)throw new IOException("Model file unavailable; choose it again");
                         ActivityManager am=(ActivityManager)context.getSystemService(Context.ACTIVITY_SERVICE);
                         ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();
-                        if(am!=null){am.getMemoryInfo(info);if(info.lowMemory||info.availMem<fd.getStatSize()+512L*1024*1024)throw new IOException("Not enough available memory; try a smaller model");}
+                        if(am!=null){am.getMemoryInfo(info);long required=fd.getStatSize()+512L*1024*1024;if(info.lowMemory||info.availMem<required)throw new IOException("Not enough available RAM to load model ("+info.availMem/(1024*1024)+" MiB available; "+required/(1024*1024)+" MiB safety estimate). Close memory-heavy apps or choose a smaller model and retry");}
                         loadModel(h,fd.getFd(),profile.generationThreads);
                         loaded=uri;
                     }
@@ -122,7 +136,7 @@ public final class LocalBunker {
                 synchronized(this){finished=android.os.SystemClock.elapsedRealtime();sampleThermal(true);phase=stopped?"stopped":"ready";}
             }catch(Exception e){synchronized(this){finished=android.os.SystemClock.elapsedRealtime();sampleThermal(true);phase=stopped?"stopped":"error";error=stopped?"":String.valueOf(e.getMessage());}}
             finally{
-                synchronized(this){if(busy()){finished=android.os.SystemClock.elapsedRealtime();phase=stopped?"stopped":"error";error=stopped?"":"Inference ended unexpectedly";}}
+                synchronized(this){if(InferenceProfile.isActivePhase(phase)){finished=android.os.SystemClock.elapsedRealtime();phase=stopped?"stopped":"error";error=stopped?"":"Inference ended unexpectedly";}}
                 notifyWakeState();
             }
         });

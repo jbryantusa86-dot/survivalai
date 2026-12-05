@@ -28,6 +28,9 @@ function update(){
  $('save-copy').disabled=busy||searching||libraryBusy||!doc||!localFile;
  $('protect-storage').disabled=libraryBusy;
  for(const b of $('personal-list').querySelectorAll('button'))b.disabled=busy||searching||libraryBusy;
+ $('zoom-in').disabled=busy||!doc||zoom>=4;
+ $('zoom-out').disabled=busy||!doc||zoom<=.5;
+ $('zoom-level').textContent=Math.round(zoom*100)+'%';
  $('prev').disabled=busy||!doc||page<=1;
  $('next').disabled=busy||!doc||page>=doc.numPages;
  $('page').value=page; $('total').textContent=doc?'/ '+doc.numPages:'/ —';
@@ -200,7 +203,42 @@ async function open(source,name,storageKey,isLocal,allowSave=isLocal,nativeSize=
  });
 }
 function move(n){if(!doc||busy)return;menu(false);run(async()=>{page=Math.max(1,Math.min(doc.numPages,Math.round(n)||1));await draw();});}
-function resize(z){if(!doc||busy)return;run(async()=>{zoom=Math.max(.5,Math.min(4,z));await draw();});}
+function resize(z,anchor=null){
+ if(!doc||busy)return;
+ const next=Math.max(.5,Math.min(4,z));if(Math.abs(next-zoom)<.01)return;
+ const bounds=area.getBoundingClientRect(),cx=anchor?anchor.x-bounds.left:area.clientWidth/2,cy=anchor?anchor.y-bounds.top:area.clientHeight/2;
+ const n=currentPage(),slot=slots[n-1];
+ const x=slot?Math.max(0,Math.min(1,(area.scrollLeft+cx-slot.offsetLeft)/Math.max(1,slot.offsetWidth))):.5;
+ const y=slot?Math.max(0,Math.min(1,(area.scrollTop+cy-slot.offsetTop)/Math.max(1,slot.offsetHeight))):0;
+ menu(false);
+ run(async()=>{
+   page=n;zoom=next;await layout();
+   const target=slots[n-1];if(target){area.scrollTop=target.offsetTop+y*target.offsetHeight-cy;area.scrollLeft=target.offsetLeft+x*target.offsetWidth-cx;}
+   await renderNear();page=currentPage();reportPage();
+ });
+}
+// Two-finger pinch commits a bounded PDF re-render at gesture end. One-finger
+// panning remains native; do not scale the whole WebView or its navigation.
+let pinch=null;
+const distance=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+const midpoint=t=>({x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2});
+area.addEventListener('touchstart',e=>{
+ if(!doc||busy||e.touches.length!==2)return;
+ const d=distance(e.touches);if(d<8)return;
+ pinch={distance:d,zoom,ratio:1,anchor:midpoint(e.touches)};
+ if(e.cancelable)e.preventDefault();
+},{passive:false});
+area.addEventListener('touchmove',e=>{
+ if(!pinch||e.touches.length!==2)return;
+ if(e.cancelable)e.preventDefault();
+ pinch.ratio=distance(e.touches)/pinch.distance;
+},{passive:false});
+area.addEventListener('touchend',e=>{
+ if(!pinch||e.touches.length>=2)return;
+ const gesture=pinch;pinch=null;if(e.cancelable)e.preventDefault();
+ if(Math.abs(gesture.ratio-1)>=.04)resize(gesture.zoom*gesture.ratio,gesture.anchor);
+},{passive:false});
+area.addEventListener('touchcancel',()=>{pinch=null;});
 $('prev').onclick=()=>move(page-1);$('next').onclick=()=>move(page+1);
 $('page').onchange=()=>move(Number($('page').value));
 $('zoom-in').onclick=()=>resize(zoom*1.25);$('zoom-out').onclick=()=>resize(zoom/1.25);$('fit').onclick=()=>resize(1);

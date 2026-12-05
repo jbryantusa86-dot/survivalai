@@ -689,6 +689,8 @@ async function browserChecks() {
   await modelOptions.waitFor({state:'attached',timeout:30000});
   await pHome.locator('#aria-settings-toggle').click();
   if(!(await modelOptions.isVisible()))fail('offline-bunker','Model options not visible in settings');
+  if(await pHome.locator('.aria-system-prompt').isVisible())fail('offline-bunker','Legacy web system prompt visible on Android');
+  if(!(await pHome.locator('#ll-ai-settings-done').isVisible()))fail('offline-bunker','Settings Done button missing');
   if(await pHome.locator('#ll-ai-download-4b').getAttribute('href')!=="https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/892322e1c0d25bf63f43c26df479b666d74e7a1b/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"||await pHome.locator('#ll-ai-download-3b').getAttribute('href')!=="https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf")fail('offline-bunker','Model download links differ from benchmark models');
   if(await modelOptions.getAttribute('open')!==null)fail('offline-bunker','Model options should remain collapsed');
   const performanceOptions=pHome.locator('#ll-ai-performance-options');
@@ -717,7 +719,13 @@ async function browserChecks() {
   await modelOptions.locator('summary').click();
   if(!(await pHome.locator('#ll-ai-download-4b').isVisible())||!(await pHome.locator('#ll-ai-download-3b').isVisible()))fail('offline-bunker','Model links not visible when expanded');
   await modelOptions.locator('summary').click();
-  await pHome.locator('#aria-settings-toggle').click();
+  await pHome.locator('#ll-ai-memory-options > summary').click();
+  await pHome.evaluate(()=>{window.LastLightAI.memoryStatus=()=>JSON.stringify({availableMiB:3200,totalMiB:12000,lowMemory:false,loaded:true});window.LastLightAI.releaseModel=()=>{window.modelReleased=true;return true;};});
+  await pHome.locator('#ll-ai-memory-check').click();
+  if(!(await pHome.locator('#ll-ai-memory-status').textContent()).includes('3200 MiB'))fail('offline-bunker','RAM diagnostic missing');
+  await pHome.locator('#ll-ai-release-model').click();
+  if(!await pHome.evaluate(()=>window.modelReleased))fail('offline-bunker','Model release bridge not called');
+  await pHome.locator('#ll-ai-settings-done').click();
 
   await pHome.locator('#aria-input').fill('purify drinking water');
   await pHome.locator('#aria-send').click();
@@ -1065,6 +1073,8 @@ async function browserChecks() {
   if(await pHome.locator('a[href="/native/scan-reference-folder"],a[href="/native/change-reference-folder"]').count())fail('library-folders','combined reference scan still visible');
   await pHome.goto('http://last-light.reference.local/maps.html');
   await pHome.waitForFunction(()=>!!document.querySelector('#native-map-panel a[href="/native/scan-map-folder"]'));
+  await pHome.goto('http://last-light.reference.local/sections/regions.html');
+  if(await pHome.locator('#us-offline-map-note a[href="../maps.html"]').count()!==1||await pHome.getByText('US regional map tiles are not yet included in this build.',{exact:false}).count())fail('us-regions','Outdated map notice or missing offline map link');
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.locator('#ll-recovery-panel > summary').click();
   await pHome.waitForFunction(()=>document.querySelector('#ll-recovery-status')?.textContent.includes('Inventory checked.'));
