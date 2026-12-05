@@ -1100,6 +1100,11 @@ async function browserChecks() {
   await pHome.evaluate(()=>{localStorage.setItem('display-mode','invalid mode with spaces');localStorage.setItem('font-size','invalid font');});
   await pHome.goto('http://last-light.reference.local/index.html');
   await pHome.waitForFunction(()=>document.querySelector('#personal-home')?.hidden===false);
+  // The home panel can be visible before its asynchronous search script has loaded.
+  // Exercise search initialization and finish active mock routes before disposal.
+  await pHome.waitForFunction(()=>typeof window.guideSearch==='function');
+  await pHome.waitForLoadState('networkidle');
+  await personal.unrouteAll({behavior:'wait'});
   await personal.close();
   await browser.close();
 }
