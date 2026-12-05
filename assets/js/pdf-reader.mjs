@@ -213,7 +213,15 @@ function resize(z,anchor=null){
  menu(false);
  run(async()=>{
    page=n;zoom=next;await layout();
-   const target=slots[n-1];if(target){area.scrollTop=target.offsetTop+y*target.offsetHeight-cy;area.scrollLeft=target.offsetLeft+x*target.offsetWidth-cx;}
+   const target=slots[n-1];if(target){
+     // A short page can occupy less than half the viewport. A center-based
+     // zoom-out anchor must not scroll above this page into the previous one.
+     // Also keep the top-of-viewport page detector inside the selected page.
+     const maxOffset=Math.max(0,target.offsetHeight-Math.min(16,area.clientHeight/10)-1);
+     const offset=Math.max(0,Math.min(maxOffset,y*target.offsetHeight-cy));
+     area.scrollTop=target.offsetTop+offset;
+     area.scrollLeft=target.offsetLeft+x*target.offsetWidth-cx;
+   }
    await renderNear();page=currentPage();reportPage();
  });
 }
