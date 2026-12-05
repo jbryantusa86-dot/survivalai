@@ -264,6 +264,7 @@
     const stat = document.querySelector('.sidebar-live-label');
     if (stat) stat.textContent = 'Personal offline edition';
     document.querySelectorAll('[data-personal-hide]').forEach(e => { e.hidden = true; e.style.display = 'none'; });
+    document.querySelectorAll('[data-personal-show]').forEach(e => { e.hidden = false; e.style.display = ''; });
     document.querySelectorAll('[data-personal-text]').forEach(e => { e.textContent = e.dataset.personalText; });
     const expansion=document.getElementById('personal-expansion');
     if(expansion){expansion.hidden=false;expansion.style.display='';}

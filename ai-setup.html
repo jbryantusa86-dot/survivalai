@@ -78,7 +78,16 @@
 
 <main class="main-content" id="main-content">
 <div class="content-wrapper">
-
+  <section id="android-ai-setup" data-personal-show hidden>
+    <h1>Bunker Bot — Android offline AI</h1>
+    <p>No Ollama, desktop server or internet connection is required for local answers once the model and references are saved.</p>
+    <ol><li>Open Bunker Bot and select Settings.</li><li>Choose the GGUF file already saved on your device. If needed, the model downloads are under Model downloads &amp; help; download while connected.</li><li>Use Recommended performance. Keep the screen awake during an answer if desired.</li><li>Enable airplane mode and turn off Wi-Fi, then test a question. The guide and indexed references remain usable without a model.</li></ol>
+    <p>If an answer cannot start, check RAM in Memory &amp; troubleshooting. Close memory-heavy apps if needed or choose the smaller model. Release loaded model when finished to free the app’s native engine. The next generated answer reloads it.</p>
+    <p>Use Reference Library to link your PDFs and Kiwix archives. Use Offline Maps to link your downloaded map files. AI can be wrong; check critical facts against reliable references.</p>
+    <p><a class="btn btn-outline" href="literature.html">Reference Library</a> <a class="btn btn-outline" href="maps.html">Offline Maps</a></p>
+    <button type="button" class="btn btn-primary" onclick="document.getElementById('aria-toggle').click()">Open Bunker Bot</button>
+  </section>
+  <div id="desktop-ai-setup" data-personal-hide>
   <div class="section-header">
     <h1 style="display:flex;align-items:center;gap:.5rem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="width:1.4rem;height:1.4rem;flex-shrink:0;color:var(--amber)"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M8 10V8a4 4 0 018 0v2"/><circle cx="9" cy="15" r="1.5"/><circle cx="15" cy="15" r="1.5"/><path d="M9 19h6"/><line x1="12" y1="3" x2="12" y2="5"/></svg>Bunker Bot — Offline AI Setup</h1>
     <p class="section-desc">
@@ -484,6 +493,7 @@ start "" "C:\Users\%USERNAME%\AppData\Local\Programs\Ollama\ollama.exe" serve</c
     <button id="aria-toggle-footer" class="btn btn-primary" onclick="document.getElementById('aria-toggle').click()">🤖 Open Bunker Bot Now</button>
   </div>
 
+  </div><!-- desktop setup -->
 </div>
 </main>
 

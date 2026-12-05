@@ -931,7 +931,7 @@ async function browserChecks() {
 
 
   // Original British archives are retained in HTML but not displayed in the personal US edition.
-  for(const [page,count,anchor] of [['prep-van',2,'weight'],['prep-rural',1,'fig-petrol-law-archive'],['prep-urban',1,'official-guidance'],['prep-bunkers',2,'law']]){
+  for(const [page,count,anchor] of [['prep-van',2,'weight'],['prep-rural',1,'fig-petrol-law-archive'],['prep-urban',1,'official-guidance'],['prep-bunkers',2,'law'],['field-shelter',1,'law']]){
     await pHome.goto('http://last-light.reference.local/sections/'+page+'.html');
     await pHome.waitForFunction(()=>document.querySelector('[data-legacy-reference]')?.hidden===true);
     const archives=pHome.locator('details[data-legacy-reference]');
@@ -939,6 +939,13 @@ async function browserChecks() {
     for(const a of await archives.all())if(await a.isVisible())fail('personal-us-archive','British archive visible: '+page);
     if(page!=='prep-rural'&&!(await pHome.locator('#'+anchor).isVisible()))fail('personal-us-archive','US section missing: '+page);
   }
+  await pHome.goto('http://last-light.reference.local/ai-setup.html');
+  await pHome.waitForFunction(()=>document.querySelector('#android-ai-setup')?.hidden===false);
+  if(await pHome.locator('#desktop-ai-setup').isVisible()||!(await pHome.locator('#android-ai-setup').isVisible()))fail('personal-ai-setup','Desktop instructions visible or Android instructions missing');
+  await pHome.goto('http://last-light.reference.local/cards.html');
+  await pHome.waitForFunction(()=>document.querySelector('#card-android-ai')?.hidden===false);
+  if(await pHome.locator('.wallet-card[data-personal-hide]').isVisible()||!(await pHome.locator('#card-android-ai').isVisible()))fail('personal-cards','Wrong AI setup card visible');
+  if(!(await pHome.locator('#card-bleach-us').textContent()).includes('6 drops')||!(await pHome.locator('#card-foraging-us').textContent()).includes('cannot prove edibility')||!(await pHome.locator('#card-dental-us').textContent()).includes('Do not self-prescribe antibiotics'))fail('personal-cards','Revised safety cards missing');
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
   await pHome.goto('http://last-light.reference.local/expansion.html');

@@ -8,7 +8,9 @@
   <link rel="stylesheet" href="assets/css/style.css">
   <style>
     .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, 3.5in); gap: 0.2in; padding: 1rem; justify-content: center; }
-    .wallet-card { width: 3.5in; height: 2in; border: 1px solid var(--border-hi); border-radius: 4px; padding: 0.1in; background: var(--bg-2); font-size: 7.5pt; line-height: 1.3; display: flex; flex-direction: column; overflow: hidden; page-break-inside: avoid; break-inside: avoid; }
+    .wallet-card { width: 3.5in; min-height: 2in; border: 1px solid var(--border-hi); border-radius: 4px; padding: 0.1in; background: var(--bg-2); font-size: 7.5pt; line-height: 1.3; display: flex; flex-direction: column; overflow: visible; page-break-inside: avoid; break-inside: avoid; }
+    .wallet-card[hidden] { display: none !important; }
+    @media(max-width:400px){.cards-grid{grid-template-columns:minmax(0,1fr);padding:.35rem}.wallet-card{width:100%;box-sizing:border-box}}
     .wallet-card h3 { font-size: 8pt; color: var(--amber); border-bottom: 1px solid var(--border); padding-bottom: 2px; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .05em; }
     .wallet-card p, .wallet-card li { font-size: 7.5pt; line-height: 1.3; margin: 1px 0; }
     .wallet-card ul { padding-left: 1.2em; }
@@ -57,21 +59,19 @@
       <div class="section-hero">
         <h1>Emergency Reference Cards</h1>
         <p>Print on cardstock · Cut out · Laminate · Keep in wallet or go-bag</p>
-        <p class="no-print" style="color:var(--amber);font-size:.9rem">Set printer to actual size (no scaling). Use 110lb cardstock for durability.</p>
+        <p class="no-print" style="color:var(--amber);font-size:.9rem">Set printer to actual size (no scaling). Check print preview for clipping. Replace old cards with these revised references.</p><p class="no-print">Source references: <a href="https://www.epa.gov/ground-water-and-drinking-water/emergency-disinfection-drinking-water">EPA water disinfection</a> · <a href="https://www.poison.org/articles/plant">Poison Control</a> · <a href="https://www.ada.org/resources/research/science/evidence-based-dental-research/antibiotics-for-dental-pain-and-swelling">ADA dental guidance</a> · <a href="https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/fire-extinguishers/">USFA fire safety</a> · <a href="sections/field-first-aid.html">Field First Aid</a>.</p>
       </div>
       <div class="cards-grid">
 
-        <div class="wallet-card">
-          <h3>💧 Water Purification</h3>
+        <div class="wallet-card" id="card-water-us">
+          <h3>💧 Safe Drinking Water</h3>
           <ul>
-            <li><strong>Boil:</strong> 1 min rolling (3 min above 6,500ft)</li>
-            <li><strong>Bleach 8.25%:</strong> 8 drops/gal, wait 30 min</li>
-            <li><strong>Iodine:</strong> 5 drops/qt clear, 10 drops cloudy</li>
-            <li>Filter turbid water first (cloth/coffee filter)</li>
-            <li>Safe: faint chlorine smell after treatment</li>
-            <li>Dehydration: dark urine, confusion, no tears</li>
+            <li>Use known-safe bottled or stored water first.</li>
+            <li>For germs: clarify cloudy water, then boil 1 min (3 min above 6,500 ft).</li>
+            <li>If boiling is impossible, use the bleach card or an approved treatment product as directed.</li>
+            <li>Boiling and ordinary filtering do not remove toxic chemicals, fuel or salt.</li>
           </ul>
-          <div class="card-foot">Last Light Survival Guide</div>
+          <div class="card-foot">Follow local advisories · EPA / CDC</div>
         </div>
 
         <div class="wallet-card">
@@ -101,33 +101,26 @@
             <li>Aircraft Guard: 121.500 MHz</li>
             <li>FRS Ch 1: 462.5625 MHz</li>
           </ul>
-          <div class="card-foot">Keep radio on scan. Announce position.</div>
+          <div class="card-foot">Use authorized equipment and channels; NOAA is receive-only.</div>
         </div>
 
-        <div class="wallet-card">
+        <div class="wallet-card" id="card-wound-us">
           <h3>🏥 Wound Care</h3>
           <ul>
-            <li><strong>STOP BLEEDING:</strong> Direct pressure 10+ min, elevate</li>
-            <li><strong>CLEAN:</strong> Irrigate with clean water under pressure</li>
-            <li><strong>CLOSE:</strong> Butterfly strips or sutures if deep</li>
-            <li><strong>COVER:</strong> Clean dressing, change daily</li>
-            <li><strong>INFECTION (act &lt;24hr):</strong> spreading redness, pus, red streaks, fever, warmth</li>
-            <li>Do NOT remove embedded objects</li>
+            <li>Severe bleeding: call 911; firm direct pressure. Use a tourniquet for life-threatening limb bleeding when appropriate.</li>
+            <li>Minor wounds: rinse with safe water; cover with clean dressing.</li>
+            <li>Do not suture deep wounds or remove embedded objects.</li>
+            <li>Seek care for deep, dirty or bite wounds, spreading redness, pus or fever.</li>
           </ul>
-          <div class="card-foot">Seek medical care at first opportunity</div>
+          <div class="card-foot">See Field First Aid · Check tetanus vaccination</div>
         </div>
 
-        <div class="wallet-card">
-          <h3>💧 Bleach Treatment Ratios (8.25%)</h3>
-          <table style="width:100%;font-size:7pt;border-collapse:collapse">
-            <tr><td>1 quart</td><td>2 drops</td></tr>
-            <tr><td>1 gallon</td><td>8 drops</td></tr>
-            <tr><td>5 gallons</td><td>40 drops (~½ tsp)</td></tr>
-            <tr><td>10 gallons</td><td>80 drops (~1 tsp)</td></tr>
-            <tr><td>55 gallons</td><td>½ cup</td></tr>
-          </table>
-          <p>Wait 30 min. Water should smell faintly of chlorine. If no smell, repeat dose, wait 15 min more.</p>
-          <div class="card-foot">Use unscented bleach only</div>
+        <div class="wallet-card" id="card-bleach-us">
+          <h3>💧 Emergency Bleach Treatment</h3>
+          <p>Regular unscented liquid bleach; check label.</p>
+          <table style="width:100%;font-size:7pt;border-collapse:collapse"><tr><th>Per US gallon</th><th>Clear</th><th>Cloudy / very cold*</th></tr><tr><td>6%</td><td>8 drops</td><td>16 drops</td></tr><tr><td>8.25%</td><td>6 drops</td><td>12 drops</td></tr></table>
+          <p>*Also double for colored water. Clarify first. Stir; wait 30 min. If no faint chlorine odor, repeat dose; wait 15 min.</p>
+          <div class="card-foot">EPA emergency guidance · Does not remove chemicals</div>
         </div>
 
         <div class="wallet-card">
@@ -140,20 +133,15 @@
           <div class="card-foot">Treat most saveable lives first</div>
         </div>
 
-        <div class="wallet-card">
-          <h3>🌿 Universal Edibility Test</h3>
-          <ol>
-            <li>Identify — research first if possible</li>
-            <li>Test one plant part at a time</li>
-            <li>Smell — unpleasant odor: reject</li>
-            <li>Skin test — rub on wrist, wait 15 min</li>
-            <li>Lip test — touch to lips, wait 3 min</li>
-            <li>Mouth — hold on tongue 15 min, spit</li>
-            <li>Eat 1 tsp, wait 8 hours</li>
-            <li>Eat small portion, wait 8 more hours</li>
-          </ol>
-          <p><strong>Never:</strong> milky sap · umbrella flowers · red berries</p>
-          <div class="card-foot">When in doubt, don't</div>
+        <div class="wallet-card" id="card-foraging-us">
+          <h3>🌿 Foraging Safety</h3>
+          <ul>
+            <li>Eat only species and plant parts positively identified as safe.</li>
+            <li>Do not use skin, taste or trial-ingestion tests; they cannot prove edibility.</li>
+            <li>Look-alikes can be deadly. Avoid unknown mushrooms.</li>
+            <li>If poisoning is suspected, call Poison Control: 1-800-222-1222. Severe symptoms: 911.</li>
+          </ul>
+          <div class="card-foot">Prioritize stored food · Poison Control</div>
         </div>
 
         <div class="wallet-card">
@@ -181,8 +169,8 @@
           <h3>🧭 Navigation Without Compass</h3>
           <p><strong>Shadow stick:</strong> Mark tip → wait 15 min → mark again → line = E-W. Left foot on first mark = facing North.</p>
           <p><strong>North Star:</strong> Big Dipper outer bowl × 5 lengths = Polaris (North)</p>
-          <p><strong>Watch (N. hemisphere):</strong> Hour hand → sun, bisect to 12 = South</p>
-          <p><strong>Moss:</strong> North side of trees (verify with multiple trees)</p>
+          <p><strong>Watch method:</strong> approximate only; daylight saving and latitude affect accuracy.</p>
+          <p><strong>Moss:</strong> unreliable for direction; use map, compass and verified landmarks.</p>
           <div class="card-foot">Travel straight lines; mark your path</div>
         </div>
 
@@ -199,8 +187,8 @@
           <div class="card-foot">Practice until automatic</div>
         </div>
 
-        <div class="wallet-card">
-          <h3>🤖 Bunker Bot Setup</h3>
+        <div class="wallet-card" data-personal-hide>
+          <h3>🤖 Desktop Bunker Bot Setup</h3>
           <ol>
             <li>Install Ollama: <strong>ollama.ai</strong></li>
             <li>Download model: <code>ollama pull phi3:mini</code></li>
@@ -214,42 +202,49 @@
           <div class="card-foot">Last Light Survival Guide v1.4.0</div>
         </div>
 
-        <div class="wallet-card">
+        <div class="wallet-card" id="card-android-ai" data-personal-show hidden>
+          <h3>🤖 Android Offline AI</h3>
+          <ol>
+            <li>Open Bunker Bot and tap Settings.</li>
+            <li>Link your downloaded GGUF model.</li>
+            <li>Keep Recommended performance selected.</li>
+            <li>Test with airplane mode and Wi-Fi off.</li>
+          </ol>
+          <p>Low RAM? Check memory in troubleshooting. Keep original files and backups.</p>
+          <div class="card-foot">Last Light Android · No desktop server required</div>
+        </div>
+
+        <div class="wallet-card" id="card-dental-us">
           <h3>🦷 Dental Emergencies</h3>
           <ul>
-            <li><strong>TOOTHACHE:</strong> rinse warm salt water; clove oil on cotton; ibuprofen for pain/swelling</li>
-            <li><strong>ABSCESS (swelling, fever):</strong> salt-water rinses; needs antibiotic (e.g. amoxicillin) — see dosing tool</li>
-            <li><strong>KNOCKED-OUT TOOTH:</strong> hold by crown, not root; reinsert in socket or keep in milk/saliva; act &lt;30 min</li>
-            <li><strong>LOST FILLING:</strong> temporary fill with sugar-free gum or dental wax; keep clean</li>
-            <li><strong>BROKEN TOOTH:</strong> rinse; cover sharp edge with wax; protect from cold/heat</li>
+            <li>Severe tooth pain, swelling or broken tooth: urgent dental care.</li>
+            <li>Knocked-out permanent tooth: hold by crown, keep moist in milk; seek care immediately. Never reinsert a baby tooth.</li>
+            <li>Do not self-prescribe antibiotics.</li>
+            <li>Swelling toward eye or neck, trouble breathing or swallowing: emergency care.</li>
           </ul>
-          <div class="card-foot">⚠ Facial swelling spreading to eye/neck = emergency · See pdfs/where-there-is-no-dentist</div>
+          <div class="card-foot">American Dental Association</div>
         </div>
 
-        <div class="wallet-card">
-          <h3>⚡ Solar / Power Troubleshooting</h3>
+        <div class="wallet-card" id="card-power-us">
+          <h3>⚡ Portable Power Checks</h3>
           <ul>
-            <li><strong>Nothing charging:</strong> check fuses &amp; breakers first; check polarity (+/−)</li>
-            <li><strong>Low/no panel voltage:</strong> clean panels; clear shade; check for cracked cells &amp; loose MC4 connectors</li>
-            <li><strong>Voltage at panel, none at controller:</strong> broken wire or blown inline fuse between them</li>
-            <li><strong>Battery won't hold charge:</strong> check water level (flooded); test resting voltage — 12.0V = ~25%, 12.7V = full</li>
-            <li><strong>Inverter off/beeping:</strong> low battery cutoff or overload — shed loads, recharge</li>
-            <li><strong>Order to check:</strong> connections → fuses → battery voltage → panel voltage → controller → inverter</li>
+            <li>Check load watts against continuous and surge ratings.</li>
+            <li>Check state of charge, shading and input limits.</li>
+            <li>Follow maker's shutdown and connection instructions; do not open energized equipment or bypass fuses.</li>
+            <li>Stop using damaged, hot or swollen batteries.</li>
           </ul>
-          <div class="card-foot">Measure with a multimeter in DC volts · See Energy section</div>
+          <div class="card-foot">See Solar Power and Energy · Manufacturer instructions</div>
         </div>
 
-        <div class="wallet-card">
-          <h3>🔥 Fire — Fight or Flee</h3>
+        <div class="wallet-card" id="card-fire-us">
+          <h3>🔥 Home Fire — Escape First</h3>
           <ul>
-            <li><strong>PEOPLE OUT FIRST</strong> — no possession is worth a life</li>
-            <li><strong>Small fire:</strong> smother/cool — water, damp blanket, sand, earth</li>
-            <li><strong>Keep water + sand buckets</strong> by every stove and flame</li>
-            <li><strong>NEVER water on:</strong> grease/oil (smother w/ lid), fuel, electrical (cut power)</li>
-            <li><strong>Remove the fuel</strong> — drag burning items from what hasn't caught</li>
-            <li><strong>Prevent:</strong> sweep chimneys, store fuel sealed &amp; outside, never leave flame unattended, cut firebreaks</li>
+            <li>Get everyone outside, stay outside and call 911.</li>
+            <li>Use a suitable extinguisher only if trained, fire is small, smoke is not threatening and an escape route is clear.</li>
+            <li>Never use water on grease, fuel or energized equipment.</li>
+            <li>Do not move burning objects. Leave immediately if unsafe.</li>
           </ul>
-          <div class="card-foot">If beyond a bucket — flee, save people, make distance</div>
+          <div class="card-foot">US Fire Administration · People before property</div>
         </div>
 
         <div class="wallet-card">
