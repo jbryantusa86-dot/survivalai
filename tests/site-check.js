@@ -1091,6 +1091,11 @@ async function browserChecks() {
   if(await pHome.locator('a[href="/native/scan-reference-folder"],a[href="/native/scan-zim-folder"]').count())fail('library-scan','unrelated scan controls remain on PDF library');
   await pHome.goto('http://last-light.reference.local/expansion.html');
   await pHome.waitForFunction(()=>!!document.querySelector('#personal-expansion a[href="/native/scan-zim-folder"]'));
+  if(await pHome.locator('#external-map-resources').isVisible()||await pHome.locator('#desktop-download-instructions').isVisible())fail('expansion-localization','Desktop-only references visible in Android');
+  if(!(await pHome.locator('#personal-map-formats').isVisible())||await pHome.locator('#expansion-map-intro a[href="maps.html"]').count()!==1)fail('expansion-localization','Missing native map entry point');
+  if(await pHome.locator('h2 .view-toggle').count())fail('expansion-layout','Shelf/List controls contaminate headings');
+  if(await pHome.evaluate(()=>/whole.?uk|great britain|northern england|yorkshire/i.test(document.querySelector('main').innerText)))fail('expansion-localization','UK map guidance still visible');
+
   if(await pHome.locator('#personal-expansion .btn-primary').first().getAttribute('href')!=='/native/kiwix-library')fail('library-folders','Kiwix not primary');
   if(await pHome.locator('#personal-expansion a[href="/native/change-zim-folder"]').count()!==1)fail('library-folders','change Kiwix folder missing');
   if(await pHome.locator('a[href="/native/scan-reference-folder"],a[href="/native/change-reference-folder"]').count())fail('library-folders','combined reference scan still visible');

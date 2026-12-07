@@ -13,7 +13,7 @@
     .exp-lead strong { color: var(--amber-light); }
     .step-row { display:grid; grid-template-columns: 2rem 1fr; gap:.6rem; margin:.5rem 0; align-items:start; }
     .step-num { width:1.8rem;height:1.8rem;border-radius:50%;background:var(--amber-dim);color:var(--amber-light);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem }
-    .zim-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:.85rem; margin:1rem 0; }
+    .zim-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr)); gap:.85rem; margin:1rem 0; }
     .zim-card { background:var(--bg-2); border:1px solid var(--border); border-radius:8px; padding:.9rem 1rem; display:flex; flex-direction:column; gap:.5rem; }
     .zim-card:hover { border-color:var(--border-hi); }
     .zim-top { display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; }
@@ -26,7 +26,9 @@
     .tier-tag { font-size:.65rem; text-transform:uppercase; letter-spacing:.06em; font-weight:700; padding:1px 7px; border-radius:3px; }
     .tier-pen { background:rgba(75,158,106,.15); color:#6ecca8; border:1px solid rgba(75,158,106,.3); }
     .tier-big { background:rgba(200,122,64,.15); color:var(--orange,var(--orange)); border:1px solid rgba(200,122,64,.3); }
-    .sizing-table td:first-child { font-weight:700; color:var(--text-0); white-space:nowrap; }
+    .sizing-table td:first-child { font-weight:700; color:var(--text-0); white-space:normal; }
+    .exp-view-controls{display:flex;justify-content:flex-end;margin:.4rem 0 .6rem;}
+    .exp-lead .btn{max-width:100%;white-space:normal;}
     /* animated brain → library scene */
     .exp-scene{width:100%;max-width:600px;aspect-ratio:40/19;height:auto;display:block;margin:.2rem auto 1.4rem;border-radius:12px;
       background:radial-gradient(circle at 30% 40%, #0f1a15, #0a0f0d);border:1px solid var(--border)}
@@ -157,37 +159,38 @@
 
   </div>
   <div id="personal-expansion" hidden style="display:none" class="callout callout-info"><div class="callout-content"><strong>Your offline reference library</strong><p>Kiwix is already integrated into Last Light. Download desired ZIM files while connected, then add them through the Reference Library. Add PDFs there too. No separate reader installation is required.</p><p><a class="btn btn-primary" href="literature.html">Open Reference Library</a></p></div></div>
-  <h2>Pen-Drive Essentials <span class="tier-tag tier-pen">small &amp; high-value</span></h2>
+  <h2>Essential Archives <span class="tier-tag tier-pen">small &amp; high-value</span></h2>
   <p class="tool-subtitle">The highest survival-value archives that fit on a modest drive.</p>
   <div class="zim-grid" id="tier1"></div>
 
   <h2>The Big Archives <span class="tier-tag tier-big">needs a large drive / SSD</span></h2>
-  <p class="tool-subtitle">The complete sets. Sizes are approximate and grow over time — pick the flavour that fits your drive.</p>
+  <p class="tool-subtitle">The complete sets. Sizes are approximate and grow over time — pick the version that fits your drive.</p>
   <div class="zim-grid" id="tier2"></div>
 
   <div class="callout callout-tip" style="margin-top:1.5rem">
     <span class="callout-icon">💡</span>
     <div class="callout-content">
-      <strong>Tip:</strong> Wikipedia comes in three sizes — <strong>maxi</strong> (full, with images), <strong>nopic</strong> (full text, no images — ~75% smaller), and <strong>mini</strong> (article intros only — ~95% smaller). Pick by how much room you have. The download links below open the official Kiwix directory where you choose the flavour and the latest date.
+      <strong>Tip:</strong> Wikipedia comes in three sizes — <strong>maxi</strong> (full, with images), <strong>nopic</strong> (full text, no images — ~75% smaller), and <strong>mini</strong> (article intros only — ~95% smaller). Pick by how much room you have. The download links below open the official Kiwix directory where you choose the version and the latest date.
     </div>
   </div>
 
-  <h2>Offline Maps &amp; Navigation</h2>
-  <div class="exp-lead">
-    <strong>Your phone's GPS works with no signal and no SIM.</strong> The GPS chip listens to satellites directly — once you've downloaded the maps while online, you can navigate offline, anywhere, forever, even in full grid-down. A whole-UK offline map is well under 2 GB. Download your region <em>now</em>.
-    <p style="margin:.6rem 0 0"><a href="maps.html" class="btn btn-sm btn-primary">🗺️ Open the built-in offline map</a> &nbsp;<span style="font-size:.8rem;color:var(--text-2)">— renders right in this browser, no app needed. Prototype region: Northern England &amp; Yorkshire. Add any region with <code>extract-map.sh</code>.</span></p>
+  <h2 id="offline-map-heading">Offline Maps &amp; Navigation</h2>
+  <div class="exp-lead" id="expansion-map-intro">
+    <strong>US offline maps and GPS</strong>
+    <p>Download maps before an outage. Your device can receive GPS satellite signals without cellular service or a SIM when reception is available. Map coverage depends on the files you have saved; a GPS position is not a guarantee of routing or current road conditions.</p>
+    <p><a href="maps.html" class="btn btn-sm btn-primary">Open Offline Maps</a></p>
+    <p>Start with Olive Branch and the Memphis metro area, then expand to northern Mississippi, western Tennessee and eastern Arkansas as needed.</p>
   </div>
-  <div class="zim-grid" id="maps"></div>
-  <table class="ref-table sizing-table" style="margin-top:.5rem">
-    <thead><tr><th>UK map, by detail</th><th>Approx size</th></tr></thead>
-    <tbody>
-      <tr><td>One region / county (e.g. your local area)</td><td>~100–400 MB</td></tr>
-      <tr><td>Whole UK — navigation (Organic Maps)</td><td>under 1 GB</td></tr>
-      <tr><td>Whole UK + topographic contour lines (OsmAnd)</td><td>~2–2.5 GB</td></tr>
-      <tr><td>Raw OSM data — Great Britain <code>.osm.pbf</code></td><td>~2.0 GB</td></tr>
-    </tbody>
-  </table>
+  <div data-personal-hide id="external-map-resources">
+    <div class="zim-grid" id="maps"></div>
+    <p>External map apps, raw OSM extracts and USGS topographic products have different formats and storage requirements. Check each provider before downloading. Raw OSM extracts are not directly readable by the built-in map viewer.</p>
+  </div>
+  <div id="personal-map-formats" hidden>
+    <p><strong>Use the Offline Maps page</strong> to link compatible PMTiles archives, check coverage, use GPS and manage saved waypoints. External mapping apps are separate from Last Light.</p>
+    <p>For your local library, prioritize the Memphis metro area and North Mississippi. Save larger regional files only when needed; storage varies with coverage, detail and format.</p>
+  </div>
 
+  <div data-personal-hide id="desktop-download-instructions">
   <h2>Scripted download (optional, recommended for the big files)</h2>
   <p style="font-size:.85rem;color:var(--text-2)">Prefer the command line? <code>get-knowledge.sh</code> in the repo is a one-button downloader for these archives — no need to hunt for the exact dated filename yourself. Built for connections that will drop mid-transfer over a multi-hour or multi-day download: it checkpoints progress, resumes exactly where it stopped, retries with backoff, and verifies the finished file against the SHA-256 Kiwix publishes for it (not just its size).</p>
   <pre style="font-size:.8rem;background:var(--bg-2);border:1px solid var(--border);border-radius:6px;padding:.7rem 1rem;overflow-x:auto"><code># the one-button case: full Wikipedia, with images (~115 GB) -> ./zim/
@@ -207,6 +210,7 @@ sh get-library.sh core
 # or hand-pick several: sh get-library.sh wikimed gutenberg wikibooks</code></pre>
   <p style="font-size:.85rem;color:var(--text-2)">Every archive lands in <code>./zim/</code>. If <a href="https://kiwix.org" target="_blank" rel="noopener">kiwix-tools</a> is installed (<code>brew install kiwix-tools</code> on macOS, <code>apt install kiwix-tools</code> on Debian/Raspberry Pi), the scripts also build <code>zim/library.xml</code> automatically — a combined catalogue so <code>kiwix-serve --library zim/library.xml</code> serves every downloaded archive from one page with search across all of them, instead of opening each .zim individually in the Kiwix desktop app.</p>
 
+  </div>
   <p style="font-size:.78rem;color:var(--text-3);margin-top:1.5rem">ZIM files and Kiwix are produced by the <a href="https://kiwix.org" target="_blank" rel="noopener">Kiwix</a> non-profit and are free to use and share. Wikipedia content is CC BY-SA; Project Gutenberg texts are public domain. Browse the full catalogue at <a href="https://library.kiwix.org" target="_blank" rel="noopener">library.kiwix.org</a>.</p>
 
   <nav class="section-pagination no-print" aria-label="Section navigation">
@@ -249,7 +253,7 @@ const TIER1=[
  {name:'Water & Sanitation Guide',size:'~20 MB',desc:'Zimgit archive on safe water and sanitation for low-resource / off-grid settings.',url:'https://download.kiwix.org/zim/other/',file:'zimgit-water_en_*.zim'},
  {name:'Knots Reference',size:'~27 MB',desc:'Zimgit archive of knots and ropework — a tiny download, easy to grab alongside everything else.',url:'https://download.kiwix.org/zim/other/',file:'zimgit-knots_en_*.zim'},
  {name:'Energypedia / Appropriate Tech',size:'~0.2 GB',desc:'Practical off-grid energy, water and sanitation knowledge for low-resource settings.',url:'https://download.kiwix.org/zim/other/',file:'energypedia_en_all_maxi_*.zim'},
- {name:'Khan Academy / Wikiversity',size:'varies',desc:'Education from scratch — maths, science, and skills for teaching children and rebuilding literacy.',url:'https://download.kiwix.org/zim/',file:'(browse: wikiversity / khanacademy)'},
+ {name:'Khan Academy / Wikiversity',size:'varies',desc:'Education from scratch — math, science, and skills for teaching children and rebuilding literacy.',url:'https://download.kiwix.org/zim/',file:'(browse: wikiversity / khanacademy)'},
 ];
 const TIER2=[
  {name:'Project Gutenberg — full',size:'~200 GB',desc:'Every public-domain book in the Gutenberg library — 70,000+ complete works of literature, reference, history and science, with cover art.',url:'https://download.kiwix.org/zim/gutenberg/',file:'gutenberg_en_all_*.zim'},
@@ -308,7 +312,7 @@ document.getElementById('maps').innerHTML=MAPS.map(card).join('');
   }
   function plain(h){ var d=document.createElement('div'); d.innerHTML=h; return d.textContent; }
   [['tier1',TIER1,'Pen-drive essentials'],['tier2',TIER2,'The big archives'],['maps',MAPS,'Offline maps']].forEach(function(g){
-    var grid=document.getElementById(g[0]); if(!grid) return;
+    var grid=document.getElementById(g[0]); if(!grid || (personalExpansion&&g[0]==='maps')) return;
     function chooseArchive(z,books){
       const d=document.createElement('dialog');d.style.cssText='max-width:90vw;max-height:75vh;overflow:auto;background:var(--bg-2);color:var(--text-1);border:1px solid var(--border);border-radius:8px;padding:1rem';
       const title=document.createElement('h3');title.textContent='Link archive: '+z.name;d.append(title);
@@ -354,9 +358,7 @@ document.getElementById('maps').innerHTML=MAPS.map(card).join('');
       host.classList.toggle('is-shelf-hidden',mode!=='shelf');
       grid.classList.toggle('is-shelf-hidden',mode==='shelf');
     });
-    t.style.cssFloat='right'; t.style.marginTop='-.15rem';
-    var h2=grid.previousElementSibling; while(h2&&h2.tagName!=='H2') h2=h2.previousElementSibling;
-    if(h2) h2.insertBefore(t,h2.firstChild);
+    var controls=document.createElement('div');controls.className='exp-view-controls';controls.appendChild(t);host.before(controls);
   });
 })();
 </script>
@@ -368,6 +370,9 @@ if(location.hostname==='last-light.reference.local'){
    const header=document.querySelector('.section-header');if(header)header.after(panel);
  }
  document.querySelectorAll('.step-row').forEach(e=>e.hidden=true);
+ document.getElementById('personal-map-formats').hidden=false;
+ document.getElementById('external-map-resources').hidden=true;
+ document.getElementById('desktop-download-instructions').hidden=true;
 }
 </script>
 <script src="assets/js/app.js"></script>
