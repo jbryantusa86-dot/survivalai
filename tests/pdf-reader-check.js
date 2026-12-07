@@ -114,7 +114,13 @@ function sample(padding=0,withText=false){
  await library.goto('https://last-light.reference.local/literature.html');
  await library.waitForFunction(()=>document.querySelector('#personal-library-count').textContent.includes('20 personal PDFs'));
  assert.equal(await library.locator('#personal-library-section').evaluate(e=>e.open),false);
- assert(await library.locator('#native-original-shelf .shelf-book').first().isVisible());
+  // New installations default to List; both views must remain usable.
+  assert(await library.locator('#native-collection-grid .pdf-card').first().isVisible(),'Default List view should be visible');
+  assert(!(await library.locator('#native-original-shelf .shelf-book').first().isVisible()),'Shelf should be hidden in List view');
+  await library.locator('#native-original-heading .view-toggle-btn[data-mode="shelf"]').click();
+  assert(await library.locator('#native-original-shelf .shelf-book').first().isVisible(),'Shelf view must still work');
+  await library.locator('#native-original-heading .view-toggle-btn[data-mode="list"]').click();
+  assert(await library.locator('#native-collection-grid .pdf-card').first().isVisible(),'Switching back to List must work');
  await library.locator('#personal-library-section > summary').click();
  assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),12);
  await library.locator('#personal-show-more').click();assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),20);
