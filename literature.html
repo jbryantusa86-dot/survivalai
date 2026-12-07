@@ -215,9 +215,9 @@
     <!-- ── PERSONAL LIBRARY ──────────────────────────────── -->
     <details id="personal-library-section" open>
     <summary>📚 My Library <span id="personal-library-count"></span></summary>
-    <div class="pdf-section-header" style="margin-top:.75rem;">
+    <div class="pdf-section-header" style="margin-top:.75rem;flex-wrap:wrap;">
       Manage resources
-      <div style="margin-left:auto;display:flex;gap:0.5rem;">
+      <div style="margin-left:auto;display:flex;gap:0.5rem;flex-wrap:wrap;max-width:100%;">
         <button class="btn btn-sm" onclick="openAddModal()" style="font-size:0.75rem;padding:0.25rem 0.75rem;">+ Add Resource</button>
         <button class="btn btn-sm" onclick="Librarian.exportLibrary()" style="font-size:0.75rem;padding:0.25rem 0.75rem;" title="Export as JSON">Export</button>
         <label class="btn btn-sm" style="font-size:0.75rem;padding:0.25rem 0.75rem;cursor:pointer;" title="Import from JSON">Import<input type="file" accept=".json" style="display:none" onchange="importLibraryFile(event)"></label>
@@ -226,9 +226,9 @@
     <p style="color:var(--text-2);font-size:0.84em;margin:-0.25rem 0 0.85rem;">Add your own books, links, and notes. Bunker Bot can reference your notes when answering questions.</p>
 
     <div id="native-resources-panel" hidden>
-      <div id="personal-ai-index" style="border:1px solid var(--border);padding:.8rem;border-radius:6px;margin:.5rem 0;">
-        <strong>Search personal PDFs with Bunker Bot</strong>
-        <p id="personal-ai-index-status" role="status" style="font-size:.85em;color:var(--text-2);">Checking saved text index…</p>
+      <details id="personal-ai-index" style="border:1px solid var(--border);padding:.8rem;border-radius:6px;margin:.5rem 0;">
+        <summary style="cursor:pointer;font-weight:700;">Bunker Bot — PDF indexing</summary>
+        <p id="personal-ai-index-status" role="status" style="font-size:.85em;color:var(--text-2);">Open to check saved text index.</p>
         <div style="display:flex;flex-wrap:wrap;gap:.5rem;">
           <button type="button" id="personal-ai-build" class="btn btn-primary">Index New PDFs</button>
           <button type="button" id="personal-ai-zim" class="btn btn-primary">Index Kiwix PDFs</button>
@@ -237,7 +237,7 @@
         </div>
         <p style="font-size:.8em;color:var(--text-2);">Index additional linked PDFs once. Text only; no original file copies. Keep this page open while indexing. Scanned pages without text may need OCR.</p>
         <div id="personal-ai-index-details" style="font-size:.8em;overflow-wrap:anywhere;"></div>
-      </div>
+      </details>
       <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0;">
         <a class="btn btn-sm btn-outline" href="/native/add-pdf-batch">+ Add PDFs</a>
       </div>
@@ -250,7 +250,7 @@
     <label style="display:block;margin:.4rem 0;"><input id="personal-ready-only" type="checkbox"> Available offline only</label>
     <label style="display:block;margin:.4rem 0;"><input id="personal-duplicates-only" type="checkbox"> Possible duplicates only</label>
       <label style="display:block;margin:.65rem 0;font-size:.85em;color:var(--text-2);"><input type="checkbox" id="personal-show-originals"> Include original collection (manage links)</label>
-      <p id="personal-pdf-results" role="status" style="font-size:.8em;color:var(--text-2);"></p>
+      <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;"><p id="personal-pdf-results" role="status" style="font-size:.8em;color:var(--text-2);margin:.3rem 0;"></p><button type="button" class="btn btn-sm" id="personal-reset-filters">Clear filters</button></div>
       <div id="native-resources-grid" class="pdf-grid"></div>
       <button type="button" class="btn btn-sm" id="personal-show-more" hidden>Show more PDFs</button>
     </div>
@@ -2116,7 +2116,7 @@
         }
         status.textContent=(message?message+' ':'')+linkedResources.length+' linked '+(linkedResources.length===1?'PDF':'PDFs')+' total, including the original collection. No copies created.'+(duplicateKeys.size?' '+duplicateKeys.size+' possible duplicate group(s). Compare files before removing links.':'')+(rawResources.length>linkedResources.length?' Repeated or invalid link entries omitted from display.':'');
         updatePersonalCount();filterPersonalPdfs();syncEmpty();
-        refreshPersonalAIIndex();
+        if(document.getElementById("personal-ai-index").open)refreshPersonalAIIndex();
       }catch(e){originalAvailabilityKnown=false;document.getElementById('native-collection-count').textContent='Unable to check linked books. Open the library again or relink the folder.';status.textContent='Unable to load linked resources: '+e.message;}
     }
     let pdfIndexRunning=false,pdfIndexStop=false;
@@ -2177,17 +2177,19 @@
       document.getElementById('personal-ready-only').addEventListener('change',()=>filterPersonalPdfs(true));
       document.getElementById('personal-duplicates-only').addEventListener('change',()=>filterPersonalPdfs(true));
       document.getElementById('personal-category').addEventListener('change',()=>filterPersonalPdfs(true));
+      document.getElementById('personal-reset-filters').onclick=()=>{document.getElementById('personal-pdf-search').value='';document.getElementById('personal-category').value='all';for(const id of ['personal-ready-only','personal-duplicates-only','personal-show-originals'])document.getElementById(id).checked=false;filterPersonalPdfs(true);};
       document.getElementById('personal-show-originals').addEventListener('change',()=>filterPersonalPdfs(true));
       document.getElementById('personal-show-more').addEventListener('click',()=>{personalLimit+=12;filterPersonalPdfs();});
       document.getElementById('native-resource-picker').hidden=false;
       document.getElementById('native-resources-panel').hidden=false;
+      document.getElementById('personal-ai-index').addEventListener('toggle',()=>{if(document.getElementById('personal-ai-index').open)refreshPersonalAIIndex();});
       document.getElementById('personal-ai-build').onclick=()=>runPersonalAIIndex(false);
       document.getElementById('personal-ai-zim').onclick=()=>runPersonalAIIndex(false,true);
       document.getElementById('personal-ai-rebuild').onclick=()=>runPersonalAIIndex(true);
       document.getElementById('personal-ai-stop').onclick=()=>{pdfIndexStop=true;};
       document.getElementById('native-original-panel').hidden=false;
       renderOriginalCollection();
-      const ragStatus=document.getElementById('rag-status-text');if(ragStatus)ragStatus.textContent='Original reference index loads automatically. Linked Kiwix books and indexed personal PDFs are searched by Bunker Bot.';
+      const ragStatus=document.getElementById('rag-status-text');if(ragStatus)ragStatus.textContent='Original reference index loads when needed. Linked Kiwix books and indexed personal PDFs remain available to Bunker Bot.';
       document.getElementById('native-browse').onclick=()=>{location.href='/native/add-pdfs';};
       window.addEventListener('ll-native-selected',event=>{
         const item=event.detail;if(!item||!item.id)return;
@@ -2298,8 +2300,8 @@
       renderLibrary();
       // Restore knowledge-base notes
       document.getElementById('kb-notes').value = Librarian.getNotes();
-      // Auto-attempt to load PDF index silently
-      Librarian.loadPdfChunks(msg => {
+      // The Android app loads the bundled index only when requested or needed by a question.
+      if(!isNativeLibrary)Librarian.loadPdfChunks(msg => {
         const txt = document.getElementById('rag-status-text');
         const dot = document.getElementById('rag-status-dot');
         const btn = document.getElementById('rag-load-btn');

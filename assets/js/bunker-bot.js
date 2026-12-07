@@ -259,7 +259,8 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       if(input){input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,120)+'px';});}
       window.addEventListener('ll-ai-model',updateAndroidStatus);
     }
-    updateAndroidStatus();loadAndroidIndex();
+    // Load bundled PDF text only when a reference query actually needs it.
+    updateAndroidStatus();
   }
   // Render emphasis using DOM nodes, never interpret model text as HTML or URLs.
   function renderMobileAnswer(el,raw){

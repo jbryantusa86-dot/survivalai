@@ -111,9 +111,12 @@ function sample(padding=0,withText=false){
  const vm=require('node:vm');
  function libraryFixtures(){const sandbox={window:{}};vm.runInNewContext(fs.readFileSync('assets/js/library-data.js','utf8'),sandbox);const original=sandbox.window.LIBRARY_PDFS[0];return [{id,name:original.file,size:fixture.length,available:true},{id,name:original.file,size:fixture.length,available:true},...Array.from({length:20},(_,i)=>({id:'personal-'+i,name:'Personal reference '+i+'.pdf',size:1000,available:true}))];}
  const library=await nativeContext.newPage();
+ let bundledIndexRequests=0;library.on('request',req=>{if(new URL(req.url()).pathname.endsWith('/search/pdf-chunks.json'))bundledIndexRequests++;});
  await library.goto('https://last-light.reference.local/literature.html');
  await library.waitForFunction(()=>document.querySelector('#personal-library-count').textContent.includes('20 personal PDFs'));
  assert.equal(await library.locator('#personal-library-section').evaluate(e=>e.open),false);
+ assert.equal(await library.locator('#personal-ai-index').evaluate(e=>e.open),false);
+ assert.equal(bundledIndexRequests,0,'Opening native library must not preload bundled text index');
   // New installations default to List; both views must remain usable.
   assert(await library.locator('#native-collection-grid .pdf-card').first().isVisible(),'Default List view should be visible');
   assert(!(await library.locator('#native-original-shelf .shelf-book').first().isVisible()),'Shelf should be hidden in List view');
@@ -136,7 +139,10 @@ function sample(padding=0,withText=false){
   await library.locator('#personal-pdf-search').fill('');
   await library.locator('#personal-category').selectOption('comms');
   assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),1);
-  await library.locator('#personal-category').selectOption('all');
+  await library.locator('#personal-reset-filters').click();
+  assert.equal(await library.locator('#personal-category').inputValue(),'all');
+  assert.equal(await library.locator('#personal-pdf-search').inputValue(),'');
+  assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),12);
 
  await library.locator('#personal-pdf-search').fill('');await library.locator('#personal-show-originals').check();
  assert.equal(await library.locator('#native-resources-grid .pdf-card[data-original="1"]:visible').count(),1);
