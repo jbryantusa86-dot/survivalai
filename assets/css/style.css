@@ -3859,3 +3859,9 @@ table.mono-codes td:nth-child(2) { font-family: var(--font-mono, ui-monospace, m
 .see-also { margin: .25rem 0 1rem; padding: .5rem .8rem; border: 1px dashed var(--border-hi); border-radius: 8px; font-size: var(--fs-sm); color: var(--text-1); }
 .see-also span { color: var(--text-2); margin-right: .25rem; }
 .bb-tool li::marker { content: none; }
+
+/* Personal offline edition: preserve artwork without continuous decorative animation. */
+.ll-personal-static-art .sec-art, .ll-personal-static-art .sec-art *, .ll-personal-static-art .home-sky, .ll-personal-static-art .home-sky * { animation:none !important; }
+.ll-personal-static-art .sa-ember { opacity:.35; }
+.ll-personal-static-art .sa-live .bm { opacity:1 !important; }
+.ll-personal-static-art .sa-live .bm-alt { display:none; }

@@ -1,6 +1,6 @@
 # Last Light Android — offline acceptance checklist
 
-Candidate: 1.1.6 / build 125. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
+Candidate: 1.1.7 / build 126. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
 
 ## Before testing
 - [ ] Verify signed package and site workflows passed. Save the APK, matching source archive and checksums outside expiring CI artifacts.
@@ -23,3 +23,7 @@ Candidate: 1.1.6 / build 125. Record separately for each device: model, Android 
 
 ## Release disposition
 Pass only when all applicable items succeed on each intended device. Mark unavailable fixtures as not tested, not passed. Document exceptions and repeat failed steps after a correction. No clinical or engineering certification is implied. Linked historical material and AI answers may contain errors.
+
+## Latest candidate changes
+
+1.1.6 site checks 47870680017 and native package 47870679863 passed. 1.1.7 reconciles the bag guide's household water quantities with the existing US home guidance, removes stale BBC references, updates selected US terminology and both search indexes, and makes personal Android decorative artwork static while preserving instructional interactive content. Home sky updates on opening/resume, not every minute in the personal edition. Performance benefits are not yet measured. Verify both workflows for 1.1.7 before device acceptance.

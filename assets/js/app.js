@@ -220,6 +220,7 @@
     if(PERSONAL_ANDROID&&/^\/sections\/region-(?:yorkshire|cumbria|peak-district|wales|scottish-highlands)\.html$/.test(location.pathname)){location.replace('/sections/regions.html');return;}
     // Hide archived content before deriving page navigation, reading aids or diagrams.
     if(PERSONAL_ANDROID)document.querySelectorAll('[data-personal-hide],[data-legacy-reference]').forEach(e=>{e.hidden=true;e.style.display='none';});
+    if(PERSONAL_ANDROID)document.body.classList.add('ll-personal-static-art');
     addSkipNav();
     injectNightFilter();
     injectManifest();
@@ -988,9 +989,11 @@
         '<circle class="hs-glow" cy="20" r="46" fill="url(#hs-l)" opacity="' + glow.toFixed(2) + '"/><rect x="-4" y="16" width="8" height="9" rx="1" fill="#ffcf6a" opacity="' + (.45 + .55 * night).toFixed(2) + '"/></g>' +
         '</svg>';
       const greet = h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-      note.textContent = greet + ' · ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' · ' + (h >= 17 || h < 7 ? 'tonight: ' : 'moon: ') + m.name + ', ' + Math.round(m.lit * 100) + '% lit';
+      note.textContent = (PERSONAL_ANDROID?'At page opening / resume: ':'') + greet + ' · ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' · ' + (h >= 17 || h < 7 ? 'tonight: ' : 'moon: ') + m.name + ', ' + Math.round(m.lit * 100) + '% lit';
     }
-    draw(); setInterval(draw, 60000);
+    draw();
+    if(PERSONAL_ANDROID){document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw();});}
+    else setInterval(()=>{if(!document.hidden)draw();},60000);
   }
 
   /* =================== SECTION BANNER ART =================== */

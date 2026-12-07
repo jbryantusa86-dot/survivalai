@@ -651,6 +651,11 @@ async function browserChecks() {
   });
   await personal.addInitScript(()=>{window.LastLightAI={status:()=>JSON.stringify({available:true,model:'',state:'idle'}),start:()=>false,cancel:()=>{}};});
   const pHome = await personal.newPage();
+  await pHome.goto('http://last-light.reference.local/sections/bug-out-bag.html');
+  const bagText=await pHome.locator('.content-wrapper').innerText();
+  if(!bagText.includes('At least 1 US gallon/person/day')||!bagText.includes('At least 3 US gallons of stored water')||bagText.includes('3 L/person/day')||bagText.includes('local/BBC'))fail('bag-us-consistency','Inconsistent water or broadcast guidance');
+  if(!await pHome.locator('body').evaluate(e=>e.classList.contains('ll-personal-static-art')))fail('personal-art','Static decoration mode missing');
+  if(await pHome.locator('.sec-art .sa-ring').count()&&await pHome.locator('.sec-art .sa-ring').first().evaluate(e=>getComputedStyle(e).animationName)!=='none')fail('personal-art','Decorative animations still running');
   // Cross-section combustion guidance must not contradict the US home safety guidance.
   for(const [page,required,forbidden] of [['bug-out-bag','An open window or CO alarm does not make indoor use safe','used outdoors or in a well-ventilated space'],['fire-warmth','without obstructing exits, required ventilation','HETAS-installed'],['field-shelter','A smoke hole does not establish safety','a stone hearth with a smoke hole'],['shelter','Do not substitute improvised ductwork','two cardboard tubes']]){
     await pHome.goto('http://last-light.reference.local/sections/'+page+'.html');
