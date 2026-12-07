@@ -54,6 +54,10 @@ function run(h) {
  const original=fixtures.filter(x=>x.type==='original').map(x=>({s:x.title,t:x.text}));
  const titleOf=x=>x?.h.book||x?.h.title||x?.h.s;
  for(const [title,...questions] of topics)for(const q of questions)add('fixture retrieval',q,()=>titleOf(h.rankAndroidEvidence(q,pdfs,zims,original)[0])===title);
+ const duplicateSource={id:'archive-a',path:'solar',book:'Solar reference',title:'Solar panels',text:'Solar panels convert sunlight to electricity.'};
+ add('source identity','Repeated exact Kiwix article',()=>h.rankAndroidEvidence('solar panels',[],[duplicateSource,{...duplicateSource}],[]).length===1);
+ add('source identity','Distinct titles with identical text and no locator',()=>h.rankAndroidEvidence('solar panels',[],[{title:'Solar panels A',text:duplicateSource.text},{title:'Solar panels B',text:duplicateSource.text}],[]).length===2);
+ add('source identity','Detailed answer distinguishes archives with same title',()=>{const r=h.rankAndroidEvidence('solar panels',[],[duplicateSource,{...duplicateSource,id:'archive-b'}],[]);return h.selectAndroidEvidence(r,true,false,true).length===2;});
  const unrelated=['What is a violin concerto?','Explain Renaissance painting.','What is a lunar eclipse?','How does a sewing machine work?','What is a ballet recital?','Explain algebraic topology.','What is a coral reef?','How do penguins migrate?','Explain ceramic glazing.','What is a jazz chord?','How does a telescope work?','What is a parliamentary coalition?','Explain poetry meter.','What is a prime number?','What is a chess opening?','Explain ocean tides.','What is a dental crown?','What is a butterfly chrysalis?','Explain classical sculpture.','What is a violin bow?'];
  for(const q of unrelated)add('irrelevant reference rejection',q,()=>h.rankAndroidEvidence(q,pdfs,zims,original).length===0);
  // Keep the original 100 checks; add independent prompt-context regression cases.

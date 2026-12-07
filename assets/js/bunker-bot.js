@@ -288,7 +288,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     try{
       const r=await fetch('/native/ai-zim-search.json?q='+encodeURIComponent(words.join(' ').slice(0,160)),{signal:ctl.signal,cache:'no-store'});
       if(!r.ok)throw Error('Kiwix search unavailable');
-      const data=await r.json();const hits=Array.isArray(data.hits)?data.hits.filter(h=>h&&/^[a-f0-9-]{36}$/.test(h.id)&&typeof h.path==='string'&&typeof h.text==='string'&&typeof h.title==='string'&&typeof h.book==='string'&&h.path.length>0&&h.path.length<=4096).slice(0,4):[];
+      const data=await r.json();const hits=Array.isArray(data.hits)?data.hits.filter(h=>h&&/^[a-f0-9-]{36}$/.test(h.id)&&typeof h.path==='string'&&typeof h.text==='string'&&typeof h.title==='string'&&typeof h.book==='string'&&h.path.length>0&&h.path.length<=4096).slice(0,16):[];
       return {...data,hits};
     }catch{return {hits:[],error:'Linked Kiwix search unavailable or timed out'};}
     finally{clearTimeout(timer);}
@@ -379,7 +379,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
   }
   function rankAndroidEvidence(q,pdfs,zims,original){
     const ranked=[...pdfs.map(h=>({type:'pdf',h,score:evidenceScore(q,h.book,h.text)})),...zims.map(h=>({type:'zim',h,score:evidenceScore(q,h.title,h.text)})),...original.map(h=>({type:'original',h,score:evidenceScore(q,h.s,h.t)}))].filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
-    const seen=new Set();return ranked.filter(x=>{const key=JSON.stringify(x.type==='pdf'?['pdf',x.h.id||x.h.book,x.h.page,x.h.text]:x.type==='zim'?['zim',x.h.id,x.h.path,x.h.text]:['original',x.h.s,x.h.p,x.h.t]);if(seen.has(key))return false;seen.add(key);return true;});
+    const seen=new Set();return ranked.filter(x=>{const key=JSON.stringify(x.type==='pdf'?['pdf',x.h.id||x.h.book,x.h.page,x.h.text]:x.type==='zim'?['zim',x.h.id||x.h.book,x.h.path||x.h.title,x.h.text]:['original',x.h.s,x.h.p,x.h.t]);if(seen.has(key))return false;seen.add(key);return true;});
   }
   // Keep the mobile prompt compact while admitting a second relevant source for detailed answers.
   function selectAndroidEvidence(ranked,useAI,referenceOnly,detailed){
@@ -387,7 +387,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     if(!ranked.length)return [];
     const first=ranked[0];
     if(!detailed)return [first];
-    const key=x=>x.type==='pdf'?x.h.id||x.h.book:x.type==='zim'?x.h.book||x.h.title:x.h.s;
+    const key=x=>x.type==='pdf'?x.h.id||x.h.book:x.type==='zim'?x.h.id||x.h.book||x.h.title:x.h.s;
     const second=ranked.slice(1).find(x=>x.score>=first.score*0.65&&(x.type!==first.type||key(x)!==key(first)));
     return second?[first,second]:[first];
   }

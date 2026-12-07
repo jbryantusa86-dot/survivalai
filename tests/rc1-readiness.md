@@ -32,3 +32,8 @@ RC4 signed-package run 47480247266 and site run 47480247344 passed. Actual site 
 ## 1.1.4 — Offline package and search validation
 
 Baseline 1.1.3 site checks 47862744172 and native package 47862744203 passed, including the new responsive library test at 390/600/800/1280 CSS pixels. Review Android packaging: no INTERNET permission, local site assets and both search indexes copied into APK. Expand signed package assertions for critical guide, library, map UI, search, AI and calculator assets, requiring nonempty files. Synchronize targeted US search labels and remove obsolete UK utility registration keywords; index only the active medical readiness quick-reference section, not archived remedies. Existing guide retrieval removes archived nodes before scoring. This is not an exhaustive offline dependency audit or clinical review. Real device airplane-mode tests and durable signed APK preservation remain outstanding.
+
+
+## 1.1.5 — Source identity and library availability
+
+Baseline 1.1.4 site checks 47865364194 and native package 47865364415 passed. Distinguish identical Kiwix titles from different archive IDs, retain bounded candidate pool for relevance scoring, and preserve distinct source titles when locator fields are absent. Add three deterministic source identity checks. Distinguish unlinked originals from linked but inaccessible files and invalidate displayed read availability on failed refresh without deleting saved links. Add fixture coverage for real possible-duplicate groups, disconnected originals and failed/recovered library refresh. No claim of byte-level duplicate comparison or independently verified factual correctness of retrieved materials. Physical device validation remains outstanding.

@@ -99,7 +99,7 @@ function sample(padding=0,withText=false){
  },{encoded:fixture.toString('base64'),id});
  await nativeContext.route('https://last-light.reference.local/**',async route=>{
   const url=new URL(route.request().url());
-  if(url.pathname==='/native/resources.json')return route.fulfill({contentType:'application/json',body:JSON.stringify(await libraryFixtures())});
+  if(url.pathname==='/native/resources.json')return libraryMode==='failure'?route.fulfill({status:503,body:'Unavailable'}):route.fulfill({contentType:'application/json',body:JSON.stringify(await libraryFixtures())});
   if(url.pathname==='/native/zims.json')return route.fulfill({json:[{id:'22222222-2222-2222-2222-222222222222',name:'Embedded test.zim',size:999999,available:true}]});
   if(url.pathname==='/native/zim-pdfs.json')return route.fulfill({json:{status:'Complete',files:[{path:'docs/field.pdf',name:'Field handbook.pdf',size:fixture.length}]}});
   if(url.pathname.startsWith('/native/'))return route.abort();
@@ -109,7 +109,8 @@ function sample(padding=0,withText=false){
   return route.fulfill({status:200,contentType:type,body:fs.readFileSync(p)});
  });
  const vm=require('node:vm');
- function libraryFixtures(){const sandbox={window:{}};vm.runInNewContext(fs.readFileSync('assets/js/library-data.js','utf8'),sandbox);const original=sandbox.window.LIBRARY_PDFS[0];return [{id,name:original.file,size:fixture.length,available:true},{id,name:original.file,size:fixture.length,available:true},...Array.from({length:20},(_,i)=>({id:'personal-'+i,name:'Personal reference '+i+'.pdf',size:1000,available:true}))];}
+ let libraryMode='normal';
+ function libraryFixtures(){const sandbox={window:{}};vm.runInNewContext(fs.readFileSync('assets/js/library-data.js','utf8'),sandbox);const original=sandbox.window.LIBRARY_PDFS[0];return [{id,name:original.file,size:fixture.length,available:libraryMode!=='disconnected'},{id,name:original.file,size:fixture.length,available:libraryMode!=='disconnected'},...Array.from({length:20},(_,i)=>({id:'personal-'+i,name:'Personal reference '+(libraryMode==='duplicates'&&i===18?19:i)+'.pdf',size:1000,available:libraryMode!=='disconnected'||i!==19}))];}
  const library=await nativeContext.newPage();
  let bundledIndexRequests=0;library.on('request',req=>{if(new URL(req.url()).pathname.endsWith('/search/pdf-chunks.json'))bundledIndexRequests++;});
  await library.goto('https://last-light.reference.local/literature.html');
@@ -146,6 +147,20 @@ function sample(padding=0,withText=false){
 
  await library.locator('#personal-pdf-search').fill('');await library.locator('#personal-show-originals').check();
  assert.equal(await library.locator('#native-resources-grid .pdf-card[data-original="1"]:visible').count(),1);
+ libraryMode='duplicates';await library.evaluate(()=>window.dispatchEvent(new CustomEvent('ll-native-resources')));
+ await library.waitForFunction(()=>document.querySelectorAll('#native-resources-grid .pdf-card[data-possible-duplicate="1"]').length===2);
+ await library.locator('#personal-duplicates-only').check();assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),2);
+ await library.locator('#personal-reset-filters').click();
+ libraryMode='disconnected';await library.evaluate(()=>window.dispatchEvent(new CustomEvent('ll-native-resources')));
+ await library.waitForFunction(()=>document.querySelector('#native-collection-grid').textContent.includes('Linked file unavailable'));
+ await library.locator('#personal-pdf-search').fill('Personal reference 19');
+ assert.equal(await library.locator('#native-resources-grid .pdf-card:visible a.pdf-open-btn').count(),0);
+ await library.locator('#personal-ready-only').check();assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),0);
+ libraryMode='failure';await library.evaluate(()=>window.dispatchEvent(new CustomEvent('ll-native-resources')));
+ await library.waitForFunction(()=>document.querySelector('#native-resources-status').textContent.includes('Unable to load'));
+ assert.equal(await library.locator('#native-collection-grid').getByText('Available offline',{exact:false}).count(),0);
+ libraryMode='normal';await library.evaluate(()=>window.dispatchEvent(new CustomEvent('ll-native-resources')));
+ await library.waitForFunction(()=>document.querySelector('#native-collection-grid').textContent.includes('Available offline'));
  const outcome=await library.evaluate(async id=>{
   const mod=await import('/assets/js/personal-pdf-index.mjs');
   const item=(await mod.linkedPdfs()).find(x=>x.id===id);
