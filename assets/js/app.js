@@ -216,6 +216,8 @@
   document.addEventListener('DOMContentLoaded', init);
 
   function init() {
+    // Old bookmarks must not open jurisdiction-specific emergency instructions in the US edition.
+    if(PERSONAL_ANDROID&&/^\/sections\/region-(?:yorkshire|cumbria|peak-district|wales|scottish-highlands)\.html$/.test(location.pathname)){location.replace('/sections/regions.html');return;}
     addSkipNav();
     injectNightFilter();
     injectManifest();

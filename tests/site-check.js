@@ -943,6 +943,11 @@ async function browserChecks() {
     for(const a of await archives.all())if(await a.isVisible())fail('personal-us-archive','British archive visible: '+page);
     if(page!=='prep-rural'&&!(await pHome.locator('#'+anchor).isVisible()))fail('personal-us-archive','US section missing: '+page);
   }
+  // Previously saved bookmarks must not bypass the US regional navigation.
+  for(const region of ['yorkshire','cumbria','peak-district','wales','scottish-highlands']){
+    await pHome.goto('http://last-light.reference.local/sections/region-'+region+'.html');
+    await pHome.waitForURL('**/sections/regions.html');
+  }
   await pHome.goto('http://last-light.reference.local/ai-setup.html');
   await pHome.waitForFunction(()=>document.querySelector('#android-ai-setup')?.hidden===false);
   if(await pHome.locator('#desktop-ai-setup').isVisible()||!(await pHome.locator('#android-ai-setup').isVisible()))fail('personal-ai-setup','Desktop instructions visible or Android instructions missing');
