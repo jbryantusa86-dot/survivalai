@@ -240,25 +240,34 @@ jobs:
           LL_ANDROID_SIGNING_BUNDLE: ${{ secrets.LL_ANDROID_SIGNING_BUNDLE }}
         run: bash android/build-preview.sh
       - name: Prepare versioned Android release package
+        id: release_package
         shell: bash
         run: |
           set -euo pipefail
           VERSION=$(python3 -c 'import xml.etree.ElementTree as E; print(E.parse("android/AndroidManifest.xml").getroot().attrib["{http://schemas.android.com/apk/res/android}versionName"])')
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-a-zA-Z0-9.]+)?$ ]]
+          CHANNEL=development
+          RETENTION=7
+          if [[ -f android/release-candidate.txt && "$(cat android/release-candidate.txt)" == "$VERSION" ]]; then
+            CHANNEL=release-candidate
+            RETENTION=90
+          fi
+          echo "retention_days=$RETENTION" >> "$GITHUB_OUTPUT"
+          echo "Release channel: $CHANNEL; requested artifact retention: $RETENTION days"
           APK="dist/Last-Light-Android-$VERSION.apk"
           mv dist/Last-Light-Preview.apk "$APK"
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" > android-build/package-info.txt
           grep -F "versionName='$VERSION'" android-build/package-info.txt
           grep -Fxq 'Signer #1 certificate SHA-256 digest: 928f0c6da03355c2651e0da9e9c9114b960a04e3e6ea9d6448092dd47d588247' android-build/signature.txt
-          cp docs/ANDROID-RELEASE-v1.0.md dist/INSTALL-AND-RELEASE-NOTES.md
-          printf 'Version: %s\nCommit: %s\nArchitecture: arm64-v8a\n' "$VERSION" "$GITHUB_SHA" > dist/RELEASE-INFO.txt
+          sed -e "s/Android 1\.0\.0$/Android $VERSION/" -e "s/Last-Light-Android-1\.0\.0\.apk/Last-Light-Android-$VERSION.apk/g" docs/ANDROID-RELEASE-v1.0.md > dist/INSTALL-AND-RELEASE-NOTES.md
+          printf 'Version: %s\nCommit: %s\nArchitecture: arm64-v8a\nChannel: %s\nRequested artifact retention: %s days\n' "$VERSION" "$GITHUB_SHA" "$CHANNEL" "$RETENTION" > dist/RELEASE-INFO.txt
           sha256sum "$APK" dist/Last-Light-Kiwix-corresponding-source.tar.gz dist/INSTALL-AND-RELEASE-NOTES.md dist/RELEASE-INFO.txt android-build/signature.txt android-build/permissions.txt android-build/package-info.txt > dist/SHA256SUMS.txt
           sha256sum -c dist/SHA256SUMS.txt
       - name: Retain build for review with corresponding source
         uses: actions/upload-artifact@v4
         with:
           name: Last-Light-Kiwix-review-personal
-          retention-days: 3
+          retention-days: ${{ steps.release_package.outputs.retention_days }}
           path: |
             dist/Last-Light-Android-*.apk
             dist/Last-Light-Kiwix-corresponding-source.tar.gz

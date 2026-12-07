@@ -27,3 +27,7 @@ Pass only when all applicable items succeed on each intended device. Mark unavai
 ## Latest candidate changes
 
 1.1.6 site checks 47870680017 and native package 47870679863 passed. 1.1.7 reconciles the bag guide's household water quantities with the existing US home guidance, removes stale BBC references, updates selected US terminology and both search indexes, and makes personal Android decorative artwork static while preserving instructional interactive content. Home sky updates on opening/resume, not every minute in the personal edition. Performance benefits are not yet measured. Verify both workflows for 1.1.7 before device acceptance.
+
+## Artifact retention and stable release procedure
+
+Designated release candidate: 1.1.7 (126). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
