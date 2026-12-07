@@ -48,7 +48,7 @@
 
   <div class="section-header">
     <h1 style="display:flex;align-items:center;gap:.5rem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="width:1.4rem;height:1.4rem;flex-shrink:0;color:var(--amber)"><path d="M4 11h16l-2 9H6l-2-9z"/><path d="M12 5v6"/><path d="M9 7h6"/><path d="M2 20h20"/></svg>Compounding Basic Medicines</h1>
-    <p class="section-desc">Emergency preparations from plants, raw honey, and common materials — for scenarios where commercial pharmaceuticals are completely unavailable. Compiled from historical use and documented chemistry.</p>
+    <p class="section-desc">Medical readiness and safe reference use. Historical preparation instructions require clinical review and are excluded from the personal Android edition.</p>
     <div class="section-meta">
       <span class="meta-item">📅 Updated: <span data-updated="2026-06"></span></span>
       <span class="meta-item">⏱️ <span id="reading-time"></span></span>
@@ -67,13 +67,13 @@
     <div class="toc-title">Contents</div>
     <ol>
       <li><a href="#ors">Oral Rehydration Solution — Start Here</a></li>
-      <li><a href="#tinctures">Tinctures — Alcohol-Based Plant Extracts</a></li>
-      <li><a href="#salves">Salves &amp; Poultices</a></li>
-      <li><a href="#antiseptics">Improvised Antiseptics</a></li>
-      <li><a href="#pain">Pain Management</a></li>
-      <li><a href="#fever">Fever Management</a></li>
-      <li><a href="#antibiotics">Antibiotic Alternatives</a></li>
-      <li><a href="#plants">Medicinal Plant Identification</a></li>
+      <li data-personal-hide><a href="#tinctures">Tinctures — Alcohol-Based Plant Extracts</a></li>
+      <li data-personal-hide><a href="#salves">Salves &amp; Poultices</a></li>
+      <li data-personal-hide><a href="#antiseptics">Improvised Antiseptics</a></li>
+      <li data-personal-hide><a href="#pain">Pain Management</a></li>
+      <li data-personal-hide><a href="#fever">Fever Management</a></li>
+      <li data-personal-hide><a href="#antibiotics">Antibiotic Alternatives</a></li>
+      <li><a href="#plants">Medicinal Plant Safety — US</a></li>
       <li><a href="#quick-ref">Quick Reference Card</a></li>
     </ol>
   </nav>
@@ -121,7 +121,7 @@
   </section>
 
   <!-- =================== TINCTURES =================== -->
-  <section id="tinctures">
+  <section id="tinctures" data-personal-hide data-legacy-reference>
     <h2>2. Tinctures — Alcohol-Based Plant Extracts</h2>
     <div class="section-tags">
       <span class="skill-tag skill-intermediate">Intermediate</span>
@@ -160,7 +160,7 @@
   </section>
 
   <!-- =================== SALVES =================== -->
-  <section id="salves">
+  <section id="salves" data-personal-hide data-legacy-reference>
     <h2>3. Salves &amp; Poultices</h2>
     <div class="section-tags">
       <span class="skill-tag skill-beginner">Beginner</span>
@@ -195,7 +195,7 @@
   </section>
 
   <!-- =================== ANTISEPTICS =================== -->
-  <section id="antiseptics">
+  <section id="antiseptics" data-personal-hide data-legacy-reference>
     <h2>4. Improvised Antiseptics</h2>
     <div class="section-tags">
       <span class="skill-tag skill-beginner">Beginner</span>
@@ -217,7 +217,7 @@
   </section>
 
   <!-- =================== PAIN =================== -->
-  <section id="pain">
+  <section id="pain" data-personal-hide data-legacy-reference>
     <h2>5. Pain Management</h2>
     <div class="section-tags">
       <span class="skill-tag skill-intermediate">Intermediate</span>
@@ -240,7 +240,7 @@
   </section>
 
   <!-- =================== FEVER =================== -->
-  <section id="fever">
+  <section id="fever" data-personal-hide data-legacy-reference>
     <h2>6. Fever Management</h2>
     <div class="section-tags">
       <span class="skill-tag skill-beginner">Beginner</span>
@@ -283,7 +283,7 @@
   </section>
 
   <!-- =================== ANTIBIOTICS =================== -->
-  <section id="antibiotics">
+  <section id="antibiotics" data-personal-hide data-legacy-reference>
     <h2>7. Antibiotic Alternatives</h2>
     <div class="section-tags">
       <span class="skill-tag skill-intermediate">Intermediate</span>
@@ -313,174 +313,22 @@
 
   <!-- =================== PLANTS =================== -->
   <section id="plants">
-    <h2>8. Medicinal Plant Identification</h2>
-    <div class="section-tags">
-      <span class="skill-tag skill-beginner">Beginner</span>
-      <span class="timeline-tag tag-3month">Learn Now — Before Crisis</span>
-      <span class="climate-tag">🌿 Temperate (UK &amp; Western Europe)</span>
-    </div>
-
-    <div class="callout callout-danger">
-      <span class="callout-icon">☠️</span>
-      <div class="callout-content">
-        <strong>Plant Identification Safety</strong>
-        <p>Correct identification is critical. Many medicinal plants have toxic lookalikes. If you are not certain of identification, do not use the plant. Learn plants from a qualified teacher or verified field guide before relying on this text alone. When in doubt: <strong>do not use.</strong></p>
-      </div>
-    </div>
-
-    <!-- WOUND & SKIN GROUP -->
-    <h3>Wound &amp; Skin</h3>
-
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Plant</th><th>ID Features</th><th>Habitat</th><th>Use</th><th>Lookalike Warning</th></tr></thead>
-        <tbody>
-          <tr>
-            <td><strong>Plantain</strong><br><em>Plantago major / lanceolata</em></td>
-            <td>Oval (major) or lance-shaped (lanceolata) ribbed leaves; 5–7 parallel veins; rosette growing flat to ground; inconspicuous flower spike</td>
-            <td>Paths, lawns, disturbed ground — everywhere</td>
-            <td>Instant poultice: chew fresh leaf, apply to wound, sting, or splinter. Draws infection. Infused oil → salve.</td>
-            <td>None dangerous. Easy to identify.</td>
-          </tr>
-          <tr>
-            <td><strong>Comfrey</strong><br><em>Symphytum officinale</em></td>
-            <td>Large (30–60cm) rough hairy leaves; thick hairy stems; drooping clusters of tubular purple/cream flowers; very thick fleshy root</td>
-            <td>Riversides, damp roadsides, ditches</td>
-            <td>Salve for bruises, sprains, closed fractures, bone pain. Do NOT use on open or infected wounds.</td>
-            <td>Foxglove (highly toxic) has soft, downy leaves in a flat rosette in its first year. Comfrey leaves are rough and bristly, and their bases run down the stem as narrow “wings”.</td>
-          </tr>
-          <tr>
-            <td><strong>Calendula</strong><br><em>Calendula officinalis</em></td>
-            <td>Bright orange/yellow daisy flowers; sticky hairy stems; lance-shaped leaves; flowers all summer</td>
-            <td>Garden herb; self-seeds widely</td>
-            <td>Salve/infused oil for wounds, burns, fungal conditions. Tincture for internal anti-inflammatory.</td>
-            <td>Other orange daisies: check sticky stems and leaves unique to calendula.</td>
-          </tr>
-          <tr>
-            <td><strong>Chickweed</strong><br><em>Stellaria media</em></td>
-            <td>Tiny white star-shaped flowers; small oval leaves in pairs; key ID: single line of hairs down one side of stem, switching sides at each pair of leaves</td>
-            <td>Gardens, disturbed ground, waste places — ubiquitous</td>
-            <td>Poultice or salve for itch, eczema, rashes, dry skin. Gentle — safe for children.</td>
-            <td>No dangerous lookalike among common species in UK.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- FEVER & INFECTION GROUP -->
-    <h3>Fever &amp; Infection</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Plant</th><th>ID Features</th><th>Habitat</th><th>Use</th><th>Lookalike Warning</th></tr></thead>
-        <tbody>
-          <tr>
-            <td><strong>Yarrow</strong><br><em>Achillea millefolium</em></td>
-            <td>Feathery grey-green finely divided leaves (like a fern but not); flat-topped clusters of white (rarely pink) flowers; strong aromatic smell</td>
-            <td>Grassland, roadsides, meadows — extremely common</td>
-            <td>Tea for fever (induces sweating); poultice or infused oil for wound bleeding (styptic)</td>
-            <td><strong>Hemlock</strong> (Conium maculatum) — also has white flowers but: hollow stem with purple blotches, smells of mice/rank, not aromatic. Hemlock is deadly. Always check for aromatic yarrow smell.</td>
-          </tr>
-          <tr>
-            <td><strong>Elder</strong><br><em>Sambucus nigra</em></td>
-            <td>Small tree/large shrub; flat-topped creamy flower clusters (elderflowers, summer); pinnate leaves; glossy black berries in autumn; bark has corky lenticels</td>
-            <td>Hedgerows, woodland edges, waste ground</td>
-            <td>Elderflower tea: fever, sweating, anti-inflammatory. Ripe black elderberry: antiviral syrup or tincture.</td>
-            <td><strong>Ripe black berries only</strong>. Unripe berries, all leaves, bark, roots cause severe vomiting/purging. Dwarf elder (S. ebulus) has horizontal growth, smells unpleasant — avoid entirely.</td>
-          </tr>
-          <tr>
-            <td><strong>Wild Garlic</strong><br><em>Allium ursinum</em></td>
-            <td>Broad lance-shaped bright green leaves; white star flowers in spring; entire plant smells strongly of garlic; forms carpets in woodland</td>
-            <td>Damp woodland — often carpets entire woodland floors in spring</td>
-            <td>Antimicrobial; cardiovascular support; raw in food.</td>
-            <td><strong>Lily of the Valley</strong> (Convallaria majalis) — similar broad leaves but NO garlic smell; highly toxic. <strong>Always smell-test first.</strong> Lords-and-ladies (<em>Arum maculatum</em>) has arrow-shaped leaves with branching veins; autumn crocus is another toxic lookalike. The garlic smell lingers on your hands, so smell each leaf, not just the first.</td>
-          </tr>
-          <tr>
-            <td><strong>Thyme</strong><br><em>Thymus serpyllum / vulgaris</em></td>
-            <td>Very small leaves, low creeping growth, square stem; tiny pink/purple flowers; very strongly aromatic (thyme smell)</td>
-            <td>Wild on chalk downland; widely cultivated in gardens</td>
-            <td>Strong tea for throat infections; steam for chest; topical antimicrobial. Contains thymol.</td>
-            <td>No dangerous lookalike — distinctive smell makes identification safe.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- NERVOUS SYSTEM GROUP -->
-    <h3>Nervous System &amp; Pain</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Plant</th><th>ID Features</th><th>Use</th><th>Key Warning</th></tr></thead>
-        <tbody>
-          <tr>
-            <td><strong>St John's Wort</strong><br><em>Hypericum perforatum</em></td>
-            <td>Yellow 5-petalled flowers with black dots on petal edges; narrow oval leaves; key: hold leaf up to light — see tiny translucent oil glands (dots)</td>
-            <td>Grassland, hedgerows, woodland edges</td>
-            <td>Tincture/tea for mild-moderate depression, nerve pain. Takes 4–6 weeks for full effect.</td>
-            <td><strong>Multiple serious drug interactions</strong>: contraceptive pill, antiretrovirals, cyclosporine, anticoagulants. Can cause photosensitivity.</td>
-          </tr>
-          <tr>
-            <td><strong>Valerian</strong><br><em>Valeriana officinalis</em></td>
-            <td>Pinnate (feathered) leaves; clusters of tiny pink/white flowers at stem top; distinctive earthy/musty smell when root crushed</td>
-            <td>Damp ground, riversides, hedgerows</td>
-            <td>Root tincture for sleep, anxiety, muscle spasm, tension headache. Sedating.</td>
-            <td>Sedating — do not combine with alcohol or other sedatives.</td>
-          </tr>
-          <tr>
-            <td><strong>Meadowsweet</strong><br><em>Filipendula ulmaria</em></td>
-            <td>Creamy frothy fragrant flowers (almond smell when crushed); pinnate leaves with large terminal leaflet; dark green above, white-downy below</td>
-            <td>Riversides, wet meadows, damp woodland edges</td>
-            <td>Tea for pain, fever, stomach/ulcer conditions; contains salicylates. Historically the plant that inspired aspirin synthesis.</td>
-            <td>Same precautions as aspirin/willow bark; but soothing to stomach (opposite of aspirin irritation).</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- NUTRITION GROUP -->
-    <h3>Nutrition &amp; General Wellness</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Plant</th><th>ID</th><th>Use</th><th>Notes</th></tr></thead>
-        <tbody>
-          <tr><td><strong>Stinging Nettle</strong> <em>(Urtica dioica)</em></td><td>Serrated oval leaves, stinging hairs, square stem, grows in rich soil near habitation</td><td>Nutrition (iron, calcium, vitamin C, protein); anti-inflammatory; cook or blanch to remove sting</td><td>Best harvested young spring growth; use gloves</td></tr>
-          <tr><td><strong>Rosehip</strong> <em>(Rosa canina)</em></td><td>Wild rose; scratchy arching canes; red/orange oval fruits after flowering; 5 petals on flowers</td><td>Vitamin C (20× oranges), immune support; syrup or tea from hips</td><td>Remove seeds before consumption — hairs cause irritation</td></tr>
-          <tr><td><strong>Dandelion</strong> <em>(Taraxacum officinale)</em></td><td>Toothed leaves in rosette; hollow stems; single yellow flower; white seed clock; unmistakeable</td><td>Whole plant edible; liver support (roots); diuretic; leaves in salad or tea</td><td>Leaves bitter when mature — harvest young or blanch</td></tr>
-          <tr><td><strong>Hawthorn</strong> <em>(Crataegus monogyna)</em></td><td>Thorny; deeply lobed leaves; white blossom (May); red berries (haws) in autumn</td><td>Berries and flowers for cardiovascular support, blood pressure; tea or tincture from berries</td><td>Long-term use for cardiovascular conditions; take 3+ months consistently</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- URINARY & LYMPHATIC -->
-    <h3>Urinary &amp; Lymphatic</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Plant</th><th>ID</th><th>Use</th></tr></thead>
-        <tbody>
-          <tr><td><strong>Cleavers / Goosegrass</strong> <em>(Galium aparine)</em></td><td>Sticky velcro-like sprawling plant; whorled narrow leaves; tiny white flowers; clings to clothing and animal fur</td><td>Lymphatic support, urinary tract health; spring tonic; infuse in cold water overnight — best remedy made cold, not hot</td></tr>
-          <tr><td><strong>Horsetail</strong> <em>(Equisetum arvense)</em></td><td>Segmented hollow green stems, no true leaves; prehistoric-looking; does not flower</td><td>High silica content — wound healing, bone/connective tissue support; tea from fresh or dried stems. Short courses only (it contains thiaminase), and be sure of the species — marsh horsetail is toxic</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <h2>8. Medicinal Plant Safety — US</h2>
+    <p>The earlier regional plant tables have been retired from the active guide because they were not validated for US species, lookalikes, or clinical use. Do not identify or consume a wild plant based on this guide, an image, or an AI answer.</p>
+    <p>Use qualified local botanical identification and a clinician or pharmacist for advice on medicinal products, interactions and contraindications. Natural products can be toxic and must not replace prescribed care.</p>
+    <p>For suspected poisoning, call US Poison Control at <strong>1-800-222-1222</strong>. If a person collapses, has a seizure, has trouble breathing or cannot be awakened, call <strong>911</strong>. Do not induce vomiting. Source: <a href="https://www.poison.org/first-aid-for-poisonings">Poison Control first aid</a>.</p>
+    <p><a href="climate.html#plant-safety">Plant identification safety</a> · <a href="medical.html">Medical and first aid</a></p>
   </section>
 
   <!-- =================== QUICK REF =================== -->
   <section id="quick-ref">
-    <h2>9. Quick Reference Card</h2>
+    <h2>9. Medical Readiness Quick Reference</h2>
     <div class="print-card">
-      <h3>🌿 Medicine Making Quick Reference</h3>
-      <p><strong>ORS (most important):</strong> 1L clean water + 6 level tsp sugar + ½ tsp salt. Give continuously during diarrhoea.</p>
-      <p><strong>Tincture base ratio:</strong> 1 part dried herb : 5 parts 60% alcohol. Macerate 4–6 weeks, strain, bottle.</p>
-      <p><strong>Basic salve:</strong> Infuse herb in olive oil 4–6 wks. Strain. Melt in 30g beeswax per cup oil. Pour into tins.</p>
-      <p><strong>Wound care priority:</strong></p>
-      <ol style="padding-left:1.2rem;font-size:.82rem">
-        <li>Irrigate with saline (1L boiled water + 9g salt) under pressure</li>
-        <li>Remove all debris and foreign matter</li>
-        <li>Apply raw honey dressing</li>
-        <li>Change dressing daily; watch for spreading redness (cellulitis)</li>
-        <li>If spreading redness or fever develops: consider antibiotic alternatives above</li>
-      </ol>
-      <p><strong>Fever action:</strong> Below 39°C — monitor. 39–40°C — yarrow tea, cool cloths. Above 40.5°C — physical cooling immediately. Above 41.5°C — usually heat stroke rather than fever: life-threatening, and here cold-water immersion is right (Medical §4).</p>
-      <p style="font-size:.72rem;color:var(--text-3);margin-top:.5rem">This card is not medical advice. Use pharmaceutical treatment when available. ⚡ Last Light Survival Guide</p>
+      <h3>Medical readiness</h3>
+      <p>Keep prescribed medicines, medication lists, allergies, oral rehydration products, first aid supplies and emergency contacts available. Follow product instructions and your clinician's advice.</p>
+      <p>Do not substitute homemade remedies for antibiotics or other prescribed treatment. Seek medical evaluation for suspected infection or serious illness.</p>
+      <p>US emergency services: <strong>911</strong>. Poison Control: <strong>1-800-222-1222</strong>.</p>
+      <p>See <a href="medical.html">Medical &amp; First Aid</a> for the current guide. The historical preparations on this page need separate clinical review.</p>
     </div>
   </section>
 

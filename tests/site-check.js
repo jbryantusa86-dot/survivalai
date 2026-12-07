@@ -678,10 +678,11 @@ async function browserChecks() {
       livestock:check('livestock poultry state agriculture','prep-rural-4')?.title,
       water:check('water systems rainwater harvesting head pressure','build-water-overview')?.file,
       structures:check('rafter span timber framing','build-structures-overview')?.file,
-      legacy:window.guideSearch('Yorkshire Cumbria Wales Scottish Highlands',100).some(e=>/^region-/.test(e.section))
+      legacy:window.guideSearch('Yorkshire Cumbria Wales Scottish Highlands',100).some(e=>/^region-/.test(e.section)),
+      hiddenBotany:!!check('Botanical Illustrations and Lookalike Practice','climate-uk-edibles')
     };
   });
-  if(usSearch.bunker!=='US Safe Room Permits and Building Rules'||usSearch.livestock!=='US Livestock Care and Local Rules'||usSearch.water!=='sections/build-water.html'||usSearch.structures!=='sections/build-structures.html'||usSearch.legacy)fail('personal-us-search','US metadata or legacy filtering incorrect: '+JSON.stringify(usSearch));
+  if(usSearch.bunker!=='US Safe Room Permits and Building Rules'||usSearch.livestock!=='US Livestock Care and Local Rules'||usSearch.water!=='sections/build-water.html'||usSearch.structures!=='sections/build-structures.html'||usSearch.legacy||usSearch.hiddenBotany)fail('personal-us-search','US metadata or legacy filtering incorrect: '+JSON.stringify(usSearch));
   await pHome.goto('http://last-light.reference.local/index.html');
   await pHome.locator('#aria-toggle').click();
   await pHome.waitForFunction(()=>document.querySelector('.aria-status-label')?.textContent.includes('Offline reference search'));
