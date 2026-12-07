@@ -27,6 +27,7 @@
     .tier-pen { background:rgba(75,158,106,.15); color:#6ecca8; border:1px solid rgba(75,158,106,.3); }
     .tier-big { background:rgba(200,122,64,.15); color:var(--orange,var(--orange)); border:1px solid rgba(200,122,64,.3); }
     .sizing-table td:first-child { font-weight:700; color:var(--text-0); white-space:normal; }
+    .exp-scene[hidden]{display:none!important;}
     .exp-view-controls{display:flex;justify-content:flex-end;margin:.4rem 0 .6rem;}
     .exp-lead .btn{max-width:100%;white-space:normal;}
     /* animated brain → library scene */
@@ -371,6 +372,7 @@ if(location.hostname==='last-light.reference.local'){
  }
  document.querySelectorAll('.step-row').forEach(e=>e.hidden=true);
  document.getElementById('personal-map-formats').hidden=false;
+ const scene=document.querySelector('.exp-scene');if(scene)scene.hidden=true;
  document.getElementById('external-map-resources').hidden=true;
  document.getElementById('desktop-download-instructions').hidden=true;
 }

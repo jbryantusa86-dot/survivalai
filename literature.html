@@ -75,6 +75,7 @@
     #personal-library-section > summary{cursor:pointer;color:var(--amber);font-weight:700;padding:.4rem 0;}
     #personal-library-count{font-weight:400;color:var(--text-2);font-size:.84em;margin-left:.4rem;}
     #native-original-panel .pdf-section-header{flex-wrap:wrap;}
+    #native-original-search{width:100%;box-sizing:border-box;background:var(--bg-1);color:var(--text-1);border:1px solid var(--border-hi);border-radius:6px;padding:.65rem;font:inherit;margin:.5rem 0;}
     #native-original-category{max-width:100%;font:inherit;background:var(--bg-1);color:var(--text-1);border:1px solid var(--border-hi);border-radius:6px;padding:.45rem;}
     .ll-library-fold{border:1px solid var(--border);border-radius:8px;padding:.8rem;margin:1rem 0;min-width:0;}
     .ll-library-fold>summary{cursor:pointer;color:var(--amber);font-weight:700;padding:.35rem 0;}
@@ -205,6 +206,8 @@
       </div>
       <p id="native-collection-count" role="status" style="color:var(--amber);font-weight:600;font-size:.9em;"></p>
       <label for="native-original-category">Browse by subject</label> <select id="native-original-category"><option value="all">All US and general references</option><option value="medical">Medical &amp; first aid</option><option value="power">Power &amp; fuel</option><option value="survival">Survival &amp; preparedness</option><option value="food">Food &amp; homesteading</option><option value="skills">Engineering &amp; practical skills</option><option value="comms">Communications &amp; navigation</option><option value="literature">Literature &amp; philosophy</option><option value="legacy">Legacy UK reference (not US guidance)</option></select>
+      <input id="native-original-search" type="search" placeholder="Find an original reference book" aria-label="Search original reference books" autocomplete="off">
+      <label style="display:block;margin:.4rem 0 .8rem;"><input id="native-original-ready" type="checkbox"> Available offline only</label>
       <div id="native-original-shelf"></div>
       <div id="native-collection-grid" class="pdf-grid"></div>
     </div>
@@ -2035,7 +2038,10 @@
       const subject=document.getElementById('native-original-category').value;
       const ready=catalogue.filter(b=>originalCategory(b)!=='legacy'&&linkedResources.some(r=>r.available!==false&&String(r.name||'').toLowerCase()===b.file.toLowerCase())).length;
       const total=catalogue.filter(b=>originalCategory(b)!=='legacy').length;
-      for(const b of catalogue.filter(b=>subject==='all'?originalCategory(b)!=='legacy':originalCategory(b)===subject).sort((a,b)=>a.title.localeCompare(b.title))){
+      const query=document.getElementById('native-original-search').value.trim().toLowerCase();
+      const readyOnly=document.getElementById('native-original-ready').checked;
+      const visible=catalogue.filter(b=>subject==='all'?originalCategory(b)!=='legacy':originalCategory(b)===subject).filter(b=>!query||[b.title,b.author,b.file,...(b.tags||[])].join(' ').toLowerCase().includes(query)).filter(b=>!readyOnly||linkedResources.some(r=>r.available!==false&&String(r.name||'').toLowerCase()===b.file.toLowerCase())).sort((a,b)=>a.title.localeCompare(b.title));
+      for(const b of visible){
         const item=linkedResources.find(r=>r.available!==false&&String(r.name||'').toLowerCase()===b.file.toLowerCase());
         const state=item?'Available offline':originalAvailabilityKnown?'Not linked':'Checking files';
         const readHref=item?'pdfs/reader.html?native='+encodeURIComponent(item.id):null;
@@ -2054,7 +2060,7 @@
           actions:[{text:actionLabel,href:actionHref,primary:true,sameWindow:true}],
           ribbon:!!item,spineNote:item?'Ready':'Link'});
       }
-      document.getElementById('native-collection-count').textContent=originalAvailabilityKnown?ready+' of '+total+' US and general books ready offline · '+count+' ready in this view':'Checking linked original books…';
+      document.getElementById('native-collection-count').textContent=originalAvailabilityKnown?ready+' of '+total+' US and general books ready offline · '+count+' ready of '+visible.length+' shown':'Checking linked original books…';
       document.querySelectorAll('[data-count="bundled"]').forEach(el=>el.textContent=ready);
       if(window.Bookshelf){
         const host=document.getElementById('native-original-shelf');
@@ -2063,7 +2069,7 @@
           const toggle=Bookshelf.viewToggle('native-original-pdfs',mode=>{
             host.classList.toggle('is-shelf-hidden',mode!=='shelf');
             grid.classList.toggle('is-shelf-hidden',mode==='shelf');
-          });
+          },'list');
           toggle.style.marginLeft='auto';
           document.getElementById('native-original-heading').append(toggle);
         }else{Bookshelf.hide();originalShelf.update(shelfItems);}
@@ -2139,6 +2145,8 @@
     if(isNativeLibrary){
       document.getElementById('personal-library-section').open=false;
       document.getElementById('native-original-category').addEventListener('change',renderOriginalCollection);
+      document.getElementById('native-original-search').addEventListener('input',renderOriginalCollection);
+      document.getElementById('native-original-ready').addEventListener('change',renderOriginalCollection);
       document.querySelector('.section-subtitle').textContent='Browse original books by subject, manage your own PDFs, or expand the curated reference collection. Linked files stay in their original folders.';
       const intro=document.querySelector('.section-badges');if(intro)intro.hidden=true;
       const indexPanel=document.getElementById('personal-ai-index');const fold=document.createElement('details');fold.className='ll-library-fold';const summary=document.createElement('summary');summary.textContent='PDF search and indexing';fold.append(summary);indexPanel.before(fold);fold.append(indexPanel);

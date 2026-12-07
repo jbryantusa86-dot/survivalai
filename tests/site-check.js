@@ -961,6 +961,13 @@ async function browserChecks() {
   const expectedCategories={'4':'survival','12':'survival','30':'agriculture','41':'survival','45':'survival','46':'survival','47':'comms','48':'comms','57':'comms','58':'survival','59':'survival','60':'comms'};
   for(const [id,cat] of Object.entries(expectedCategories))if(categoryCheck[id]!==cat)fail('library-subjects','Wrong category for '+id);
   if(await pHome.locator('#native-collection-grid .pdf-card').count()!==32)fail('library-subjects','Default original collection must exclude legacy UK manual');
+  await pHome.locator('#native-original-search').fill('Bowditch');
+  if(await pHome.locator('#native-collection-grid .pdf-card').count()!==1)fail('library-search','Original title search failed');
+  await pHome.locator('#native-original-search').fill('');
+  await pHome.locator('#native-original-ready').check();
+  if(await pHome.locator('#native-collection-grid .pdf-card').count()!==0)fail('library-search','Unlinked originals shown in available-only filter');
+  await pHome.locator('#native-original-ready').uncheck();
+
   await pHome.locator('#native-original-category').selectOption('legacy');
   if(await pHome.locator('#native-collection-grid .pdf-card').count()!==1||!(await pHome.locator('#native-collection-grid').textContent()).includes('not US guidance'))fail('library-subjects','Legacy reference isolation failed');
   await pHome.locator('#native-original-category').selectOption('all');
