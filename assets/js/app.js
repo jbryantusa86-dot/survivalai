@@ -218,6 +218,8 @@
   function init() {
     // Old bookmarks must not open jurisdiction-specific emergency instructions in the US edition.
     if(PERSONAL_ANDROID&&/^\/sections\/region-(?:yorkshire|cumbria|peak-district|wales|scottish-highlands)\.html$/.test(location.pathname)){location.replace('/sections/regions.html');return;}
+    // Hide archived content before deriving page navigation, reading aids or diagrams.
+    if(PERSONAL_ANDROID)document.querySelectorAll('[data-personal-hide],[data-legacy-reference]').forEach(e=>{e.hidden=true;e.style.display='none';});
     addSkipNav();
     injectNightFilter();
     injectManifest();
@@ -489,7 +491,7 @@
     const wrap = document.querySelector('.content-wrapper');
     if (!wrap) return;
     const heads = [...wrap.querySelectorAll('h2')].filter(h =>
-      h.offsetParent !== null && !h.closest('.toc, .callout, .aria-panel, .modal, dialog, [hidden], .shelf-pop'));
+      h.offsetParent !== null && !h.closest('.toc, .callout, .aria-panel, .modal, dialog, [hidden], .shelf-pop') && (!PERSONAL_ANDROID || !h.closest('[data-personal-hide],[data-legacy-reference]')));
     if (heads.length < 3) return;
     const slug = t => t.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
     const used = new Set();

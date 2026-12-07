@@ -934,6 +934,12 @@ async function browserChecks() {
 
 
 
+  // Active apartment guidance must not suggest indoor use of outdoor-only stoves.
+  await pHome.goto('http://last-light.reference.local/sections/prep-urban.html');
+  const urbanText=await pHome.locator('.content-wrapper').innerText();
+  if(!urbanText.includes('Never use outdoor-only camping stoves')||urbanText.includes('Cook on a camping stove by an open window'))fail('personal-urban','Unsafe indoor cooking guidance');
+  await pHome.goto('http://last-light.reference.local/sections/climate.html');
+  if(await pHome.locator('.otp-list a[href="#uk-edibles"]').count()||await pHome.locator('.toc a[href="#uk-edibles-table"]').isVisible())fail('personal-us-archive','Hidden botanical navigation leaked');
   // Original British archives are retained in HTML but not displayed in the personal US edition.
   for(const [page,count,anchor] of [['prep-van',2,'weight'],['prep-rural',1,'fig-petrol-law-archive'],['prep-urban',1,'official-guidance'],['prep-bunkers',2,'law'],['field-shelter',1,'law']]){
     await pHome.goto('http://last-light.reference.local/sections/'+page+'.html');
@@ -984,6 +990,12 @@ async function browserChecks() {
   await pHome.locator('#native-original-category').selectOption('legacy');
   if(await pHome.locator('#native-collection-grid .pdf-card').count()!==1||!(await pHome.locator('#native-collection-grid').textContent()).includes('not US guidance'))fail('library-subjects','Legacy reference isolation failed');
   await pHome.locator('#native-original-category').selectOption('all');
+  // Verify personal library layout at representative phone and tablet widths.
+  for(const width of [390,600,800,1280]){
+    await pHome.setViewportSize({width,height:900});
+    if(await pHome.evaluate(()=>document.documentElement.scrollWidth)>width+2)fail('personal-library-layout','Horizontal overflow at '+width+'px');
+  }
+  await pHome.setViewportSize({width:390,height:844});
 
   await pHome.goto('http://last-light.reference.local/expansion.html');
   await pHome.waitForFunction(()=>!!document.querySelector('#tier1 a[href="/native/kiwix-open/22222222-2222-2222-2222-222222222222"]'));
