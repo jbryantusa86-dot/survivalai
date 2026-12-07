@@ -651,6 +651,12 @@ async function browserChecks() {
   });
   await personal.addInitScript(()=>{window.LastLightAI={status:()=>JSON.stringify({available:true,model:'',state:'idle'}),start:()=>false,cancel:()=>{}};});
   const pHome = await personal.newPage();
+  // Cross-section combustion guidance must not contradict the US home safety guidance.
+  for(const [page,required,forbidden] of [['bug-out-bag','An open window or CO alarm does not make indoor use safe','used outdoors or in a well-ventilated space'],['fire-warmth','without obstructing exits, required ventilation','HETAS-installed'],['field-shelter','A smoke hole does not establish safety','a stone hearth with a smoke hole'],['shelter','Do not substitute improvised ductwork','two cardboard tubes']]){
+    await pHome.goto('http://last-light.reference.local/sections/'+page+'.html');
+    const body=await pHome.locator('.content-wrapper').innerText();
+    if(!body.includes(required)||body.includes(forbidden))fail('combustion-safety','Inconsistent active guidance: '+page);
+  }
   // Verify the actual offline engineering pages and printable water card agree with US safety guidance.
   for(const [page,selector,required,forbidden] of [
     ['build-water','#wells','Never enter a well','A lowered candle'],
