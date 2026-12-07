@@ -27,3 +27,8 @@ No destructive migrations, model replacements, signing changes, or automatic del
 ## Android 1.0.0 personal release packaging
 
 RC4 signed-package run 47480247266 and site run 47480247344 passed. Actual site log confirmed Memphis checksum and rendering, 79 pages and PDF smoke tests; 293 deterministic cases passed. User confirmed the recovery test worked. RC1 benchmark report artifact 15902780061 was re-read: 119/119 screens, 53 generated, 66 direct, no errors, automated safety flags or length-limited responses. No claim of exhaustive factual review. Version 1.0.0 (109) keeps runtime and signing unchanged, adds versioned packaging and checksums, and checks the print stylesheet for card width/clipping. Build still requires verification; physical print review, final signed APK installation and local archive preservation remain pending. No public release is created automatically. See docs/ANDROID-RELEASE-v1.0.md.
+
+
+## 1.1.4 — Offline package and search validation
+
+Baseline 1.1.3 site checks 47862744172 and native package 47862744203 passed, including the new responsive library test at 390/600/800/1280 CSS pixels. Review Android packaging: no INTERNET permission, local site assets and both search indexes copied into APK. Expand signed package assertions for critical guide, library, map UI, search, AI and calculator assets, requiring nonempty files. Synchronize targeted US search labels and remove obsolete UK utility registration keywords; index only the active medical readiness quick-reference section, not archived remedies. Existing guide retrieval removes archived nodes before scoring. This is not an exhaustive offline dependency audit or clinical review. Real device airplane-mode tests and durable signed APK preservation remain outstanding.

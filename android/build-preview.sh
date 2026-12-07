@@ -98,6 +98,8 @@ with ZipFile('dist/Last-Light-Preview.apk') as z:
     required=['classes.dex','assets/site/index.html','assets/site/pdfs/reader.html','assets/site/assets/js/pdf-reader.mjs','assets/site/assets/js/pdf-library.mjs','assets/site/assets/js/personal-pdf-index.mjs','assets/site/assets/js/native-pdf-range.mjs','assets/site/assets/vendor/pdfjs/pdf.mjs','assets/site/assets/vendor/pdfjs/pdf.worker.mjs','assets/site/search/search-index.json']
     required += ['lib/arm64-v8a/'+name for name in ('liblastlight_zim.so','libzim.so','libc++_shared.so','liblastlight_llama.so')]
     required += ['assets/site/KIWIX-NOTICE.md','assets/site/LLAMA-LICENSE.txt','assets/site/search/pdf-chunks.json']
-    assert all(name in z.namelist() for name in required), 'APK is missing required assets'
+    required += ['assets/site/'+name for name in ('literature.html','expansion.html','maps.html','quick-reference.html','assets/css/style.css','assets/js/app.js','assets/js/search.js','assets/js/bunker-bot.js','assets/js/librarian.js','assets/js/calc.js','assets/js/model3d.js','sections/medicine-making.html','sections/prep-urban.html','sections/regions.html')]
+    missing=[name for name in required if name not in z.namelist() or z.getinfo(name).file_size==0]
+    assert not missing, 'APK missing or empty required assets: '+', '.join(missing)
 print('APK asset checks passed')
 PY
