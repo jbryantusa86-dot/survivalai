@@ -377,7 +377,8 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     return (matched/terms.length)*12+2*bm+4*tm+5*phraseHits+(tm===terms.length&&terms.length>=2?8:0);
   }
   function rankAndroidEvidence(q,pdfs,zims,original){
-    return [...pdfs.map(h=>({type:'pdf',h,score:evidenceScore(q,h.book,h.text)})),...zims.map(h=>({type:'zim',h,score:evidenceScore(q,h.title,h.text)})),...original.map(h=>({type:'original',h,score:evidenceScore(q,h.s,h.t)}))].filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+    const ranked=[...pdfs.map(h=>({type:'pdf',h,score:evidenceScore(q,h.book,h.text)})),...zims.map(h=>({type:'zim',h,score:evidenceScore(q,h.title,h.text)})),...original.map(h=>({type:'original',h,score:evidenceScore(q,h.s,h.t)}))].filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+    const seen=new Set();return ranked.filter(x=>{const key=JSON.stringify(x.type==='pdf'?['pdf',x.h.id||x.h.book,x.h.page,x.h.text]:x.type==='zim'?['zim',x.h.id,x.h.path,x.h.text]:['original',x.h.s,x.h.p,x.h.t]);if(seen.has(key))return false;seen.add(key);return true;});
   }
   // Keep the mobile prompt compact while admitting a second relevant source for detailed answers.
   function selectAndroidEvidence(ranked,useAI,referenceOnly,detailed){

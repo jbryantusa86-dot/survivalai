@@ -109,7 +109,7 @@ function sample(padding=0,withText=false){
   return route.fulfill({status:200,contentType:type,body:fs.readFileSync(p)});
  });
  const vm=require('node:vm');
- function libraryFixtures(){const sandbox={window:{}};vm.runInNewContext(fs.readFileSync('assets/js/library-data.js','utf8'),sandbox);const original=sandbox.window.LIBRARY_PDFS[0];return [{id,name:original.file,size:fixture.length,available:true},...Array.from({length:20},(_,i)=>({id:'personal-'+i,name:'Personal reference '+i+'.pdf',size:1000,available:true}))];}
+ function libraryFixtures(){const sandbox={window:{}};vm.runInNewContext(fs.readFileSync('assets/js/library-data.js','utf8'),sandbox);const original=sandbox.window.LIBRARY_PDFS[0];return [{id,name:original.file,size:fixture.length,available:true},{id,name:original.file,size:fixture.length,available:true},...Array.from({length:20},(_,i)=>({id:'personal-'+i,name:'Personal reference '+i+'.pdf',size:1000,available:true}))];}
  const library=await nativeContext.newPage();
  await library.goto('https://last-light.reference.local/literature.html');
  await library.waitForFunction(()=>document.querySelector('#personal-library-count').textContent.includes('20 personal PDFs'));
@@ -123,6 +123,10 @@ function sample(padding=0,withText=false){
   assert(await library.locator('#native-collection-grid .pdf-card').first().isVisible(),'Switching back to List must work');
  await library.locator('#personal-library-section > summary').click();
  assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),12);
+ assert.equal(await library.locator('#native-resources-grid .pdf-card').count(),21,'Repeated ID must not create another card');
+ await library.locator('#personal-duplicates-only').check();
+ assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),0,'Repeated IDs must not be flagged as separate files');
+ await library.locator('#personal-duplicates-only').uncheck();
  await library.locator('#personal-show-more').click();assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),20);
  await library.locator('#personal-pdf-search').fill('Personal reference 19');assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),1);
   await library.locator('#native-resources-grid .pdf-card:visible button', {hasText:'Edit'}).click();

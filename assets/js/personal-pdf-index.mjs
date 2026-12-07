@@ -28,7 +28,7 @@ const pause=()=>new Promise(r=>setTimeout(r,0));
 export async function linkedPdfs(){
  const r=await fetch('/native/resources.json',{cache:'no-store'});if(!r.ok)throw Error('Linked PDF list unavailable');
  const items=await r.json();if(!Array.isArray(items))throw Error('Invalid PDF library');
- return items.filter(valid);
+ const byId=new Map();for(const item of items.filter(valid)){const old=byId.get(item.id);if(!old||(old.available===false&&item.available!==false))byId.set(item.id,item);}return [...byId.values()];
 }
 async function linkedZims(){
  const r=await fetch('/native/zims.json',{cache:'no-store'});if(!r.ok)throw Error('Linked Kiwix list unavailable');
