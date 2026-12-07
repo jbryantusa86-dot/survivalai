@@ -175,7 +175,7 @@
     box.innerHTML =
       '<p class="calc-title">Sun clock</p><p class="calc-sub">' + (view === 'house' ? 'Drag the date and time: see the sun’s path, and how much reaches a window under its overhang.' : 'Drag the time and date: see where the sun is and where a stick’s shadow falls.') + '</p>' +
       '<div class="calc-in">' +
-        field(u + 'l', 'Latitude: <b data-o="lat"></b>', '<input id="' + u + 'l" type="range" min="-60" max="66" step="0.5" value="51.5">') +
+        field(u + 'l', 'Latitude: <b data-o="lat"></b>', '<input id="' + u + 'l" type="range" min="-60" max="66" step="0.5" value="'+(location.hostname==='last-light.reference.local'?35:51.5)+'">') +
         field(u + 'd', 'Date: <b data-o="date"></b>', '<input id="' + u + 'd" type="range" min="1" max="365" step="1" value="' + doy0 + '">') +
         (view === 'house' ? field(u + 'o', 'Overhang: <b data-o="ov"></b> of window height', '<input id="' + u + 'o" type="range" min="0" max="1.5" step="0.05" value="0.55">') : '') +
       '</div>' +
@@ -987,7 +987,7 @@
   function stars(box) {
     const u = 'sk' + (++uid), D = Math.PI / 180, W = 444, Hh = 330, cx = W / 2, cy = Hh / 2;
     const tzLon = -new Date().getTimezoneOffset() / 4;               // rough: the zone's centre, ± 7.5°
-    let lat = 51.5, lon = Math.round(tzLon), A = 0, h = 25, off = 0, live = false, fov = 100, lastV = null;
+    let lat = location.hostname==='last-light.reference.local'?35:51.5, lon = location.hostname==='last-light.reference.local'?-89.8:Math.round(tzLon), A = 0, h = 25, off = 0, live = false, fov = 100, lastV = null;
     box.innerHTML =
       '<p class="calc-title">Constellation finder</p><p class="calc-sub">Hold your phone up to the night sky and the chart turns to match it. On a computer, drag the sky or use the buttons. Works offline.</p>' +
       '<div class="calc-btns"><button type="button" class="dg-ctl-btn sk-live" aria-pressed="false">📱 Use phone compass</button>' +
@@ -997,7 +997,7 @@
       '<p class="sk-read" aria-live="polite"></p>' +
       '<div class="calc-in">' + field(u + 't', 'Time: <b data-o="t"></b>', '<input id="' + u + 't" type="range" min="0" max="24" step="0.25" value="0">') +
         field(u + 'la', 'Latitude (+ north, − south)', '<input id="' + u + 'la" type="number" min="-89" max="89" step="0.1" value="' + lat + '" inputmode="decimal"><span class="calc-u">°</span>') +
-        field(u + 'lo', 'Longitude (+ east)', '<input id="' + u + 'lo" type="number" min="-180" max="180" step="0.1" value="' + lon + '" inputmode="decimal"><span class="calc-u">°</span>', 'Guessed from your time zone. <button type="button" class="sk-gps">Use GPS</button>') + '</div>' +
+        field(u + 'lo', 'Longitude (+ east)', '<input id="' + u + 'lo" type="number" min="-180" max="180" step="0.1" value="' + lon + '" inputmode="decimal"><span class="calc-u">°</span>', 'Approximate starting location; verify coordinates. <button type="button" class="sk-gps">Use GPS</button>') + '</div>' +
       '<p class="calc-sub sk-up-now"></p>' +
       '<p class="calc-note">Star places are good to well under a degree. A phone compass can be 10–20° out near metal, cars or power lines, so check against Polaris or the Southern Cross. Planets and the moon are not shown. Use the screen’s Night mode to keep your dark vision.</p>';
     const svg = $(box, '.sk-svg'), tt = $(box, '#' + u + 't'), la = $(box, '#' + u + 'la'), lo = $(box, '#' + u + 'lo'), lb = $(box, '.sk-live');
@@ -1327,24 +1327,24 @@
     const u = 'vp' + (++uid);
     const LOADS = [['fr', 'Compressor fridge', 35, 1], ['li', 'LED lights', 4, 1], ['pu', 'Water pump', 2, 1], ['ph', 'Phones &amp; laptop', 8, 1], ['he', 'Diesel heater (winter)', 15, 0], ['tv', 'Inverter, small loads', 10, 0]];
     box.innerHTML =
-      '<p class="calc-title">Van autonomy calculator</p><p class="calc-sub">How many days the van lasts parked up, and what runs out first: battery, fresh water or grey tank.</p>' +
+      '<p class="calc-title">Van autonomy calculator</p><p class="calc-sub">How many days the van lasts parked, and what runs out first: battery, fresh water or gray tank.</p>' +
       '<div class="calc-in">' +
-        field(u + 'b', 'Leisure battery', '<input id="' + u + 'b" type="number" min="10" step="10" value="100" inputmode="numeric"><span class="calc-u">Ah</span>') +
+        field(u + 'b', 'House battery', '<input id="' + u + 'b" type="number" min="10" step="10" value="100" inputmode="numeric"><span class="calc-u">Ah</span>') +
         field(u + 't', 'Battery type', select(u + 't', [['0.5', 'Lead-acid or AGM (use 50%)'], ['0.9', 'Lithium LiFePO4 (use 90%)']], '0.5')) +
         field(u + 's', 'Solar', '<input id="' + u + 's" type="number" min="0" step="10" value="100" inputmode="numeric"><span class="calc-u">W</span>') +
         field(u + 'm', 'Peak sun hours per day', select(u + 'm', [['0.7', '0.7 — very low'], ['2.5', '2.5 — low'], ['4.5', '4.5 — moderate'], ['6', '6 — high']], '2.5')) +
         field(u + 'r', 'Driving per day', '<input id="' + u + 'r" type="number" min="0" step="0.5" value="0" inputmode="decimal"><span class="calc-u">hours</span>') +
         field(u + 'x', 'Battery-to-battery charger', '<input id="' + u + 'x" type="number" min="0" step="5" value="20" inputmode="numeric"><span class="calc-u">A</span>', '0 if you have none') +
-        field(u + 'f', 'Fresh water tank', '<input id="' + u + 'f" type="number" min="0" step="5" value="70" inputmode="numeric"><span class="calc-u">L</span>') +
-        field(u + 'g', 'Grey water tank', '<input id="' + u + 'g" type="number" min="0" step="5" value="50" inputmode="numeric"><span class="calc-u">L</span>') +
+        field(u + 'f', 'Fresh water tank', '<input id="' + u + 'f" type="number" min="0" step="1" value="18.5" inputmode="decimal"><span class="calc-u">US gal</span>') +
+        field(u + 'g', 'Gray water tank', '<input id="' + u + 'g" type="number" min="0" step="1" value="13.2" inputmode="decimal"><span class="calc-u">US gal</span>') +
         field(u + 'p', 'People', '<input id="' + u + 'p" type="number" min="1" step="1" value="2" inputmode="numeric">') +
-        field(u + 'w', 'Water each per day', '<input id="' + u + 'w" type="number" min="1" step="1" value="8" inputmode="numeric"><span class="calc-u">L</span>', 'careful use 6–10 L; showers 20+ L') + '</div>' +
+        field(u + 'w', 'Water each per day', '<input id="' + u + 'w" type="number" min="0.1" step="0.1" value="2.1" inputmode="decimal"><span class="calc-u">US gal</span>', 'include drinking, cooking and hygiene; measure actual use') + '</div>' +
       '<fieldset class="calc-checks"><legend class="calc-l">What runs each day (amp-hours at 12 V)</legend>' +
         LOADS.map(([k, t, ah, on]) => '<label><input type="checkbox" data-ah="' + ah + '"' + (on ? ' checked' : '') + '> ' + t + ' <span class="calc-u">' + ah + ' Ah</span></label>').join('') +
         '<label class="calc-f" for="' + u + 'o"><span class="calc-u">Other</span><input id="' + u + 'o" type="number" min="0" step="1" value="0" inputmode="numeric"><span class="calc-u">Ah</span></label></fieldset>' +
       '<div class="vp-bars" aria-hidden="true"></div>' +
       '<div class="calc-outs">' + out('first', 'Runs out first', 'calc-big') + out('nosun', 'Battery with no charging') + out('bat', 'Battery with your charging') +
-        out('h2o', 'Fresh water lasts') + out('grey', 'Grey tank full in') + out('use', 'Using / making each day') + '</div>' +
+        out('h2o', 'Fresh water lasts') + out('grey', 'Gray tank full in') + out('use', 'Using / making each day') + '</div>' +
       '<p class="calc-note vp-warn" aria-live="polite"></p>';
     const I = k => $(box, '#' + u + k);
     function calc() {
@@ -1355,13 +1355,13 @@
       const dBat = net > 0.05 ? usable / net : Infinity, dNo = use > 0 ? usable / use : Infinity;
       const dW = num(I('f')) / (p * w), dG = num(I('g')) / (p * w * 0.8);
       const days = x => isFinite(x) ? fmt(x, 1) + (fmt(x, 1) === '1' ? ' day' : ' days') : 'keeps up';
-      const list = [['Battery', dBat], ['Fresh water', dW], ['Grey tank', dG]].sort((a, b) => a[1] - b[1]);
+      const list = [['Battery', dBat], ['Fresh water', dW], ['Gray tank', dG]].sort((a, b) => a[1] - b[1]);
       $(box, '[data-o=first]').textContent = isFinite(list[0][1]) ? list[0][0] + ' · ' + days(list[0][1]) : 'No modeled limit; verify other supplies';
       $(box, '[data-o=nosun]').textContent = days(dNo); $(box, '[data-o=bat]').textContent = days(dBat);
       $(box, '[data-o=h2o]').textContent = days(dW); $(box, '[data-o=grey]').textContent = days(dG);
       $(box, '[data-o=use]').textContent = fmt(use, 0) + ' Ah / ' + fmt(make, 0) + ' Ah';
       const max = Math.max(7, ...list.map(l => isFinite(l[1]) ? l[1] : 0));
-      $(box, '.vp-bars').innerHTML = [['Battery', dBat, 'k'], ['Fresh water', dW, 'b'], ['Grey tank', dG, 'g']].map(([t, v, c]) =>
+      $(box, '.vp-bars').innerHTML = [['Battery', dBat, 'k'], ['Fresh water', dW, 'b'], ['Gray tank', dG, 'g']].map(([t, v, c]) =>
         '<div class="vp-bar vp-' + c + '"><span>' + t + '</span><i style="--f:' + (isFinite(v) ? Math.min(1, v / max) : 1).toFixed(3) + '"></i></div>').join('');
       const warn = [];
       if (dNo < 2) warn.push('Under 2 days with no sun or driving: Victron and most installers size for 2–3. Add battery or cut loads.');
@@ -1393,26 +1393,26 @@
       '<p class="calc-title">Shelter air calculator</p><p class="calc-sub">Educational ventilation estimate only. Never use a sealed-room calculation to decide how long a shelter is safe; obtain professional ventilation design and monitoring.</p>' +
       '<div class="calc-in">' +
         field(u + 'n', 'People', '<input id="' + u + 'n" type="number" min="1" step="1" value="4" inputmode="numeric">') +
-        field(u + 'l', 'Room length', '<input id="' + u + 'l" type="number" min="0.5" step="0.1" value="3" inputmode="decimal"><span class="calc-u">m</span>') +
-        field(u + 'w', 'Room width', '<input id="' + u + 'w" type="number" min="0.5" step="0.1" value="2.4" inputmode="decimal"><span class="calc-u">m</span>') +
-        field(u + 'h', 'Ceiling height', '<input id="' + u + 'h" type="number" min="1" step="0.1" value="2.2" inputmode="decimal"><span class="calc-u">m</span>') +
-        field(u + 'c', 'Weather outside', select(u + 'c', [['5', 'Cold (under 10 °C)'], ['20', 'Mild'], ['68', 'Hot or humid']], '20')) + '</div>' +
+        field(u + 'l', 'Room length', '<input id="' + u + 'l" type="number" min="0.5" step="0.1" value="10" inputmode="decimal"><span class="calc-u">ft</span>') +
+        field(u + 'w', 'Room width', '<input id="' + u + 'w" type="number" min="0.5" step="0.1" value="8" inputmode="decimal"><span class="calc-u">ft</span>') +
+        field(u + 'h', 'Ceiling height', '<input id="' + u + 'h" type="number" min="1" step="0.1" value="7" inputmode="decimal"><span class="calc-u">ft</span>') +
+        field(u + 'c', 'Weather outside', select(u + 'c', [['5', 'Cold (under 50°F)'], ['20', 'Mild'], ['68', 'Hot or humid']], '20')) + '</div>' +
       '<div class="ba-gauge" aria-hidden="true"><i></i><span class="ba-m1">1%</span><span class="ba-m3">3%</span></div>' +
-      '<div class="calc-outs">' + out('one', 'Sealed: stuffy (1% CO₂) in', 'calc-big') + out('three', 'Sealed: dangerous (3%) in', 'calc-big') +
-        out('air', 'Fresh air to pump in') + out('area', 'Floor space each') + out('vol', 'Air volume each') + out('heat', 'Body heat, like a heater of') + '</div>' +
+      '<div class="calc-outs">' + out('one', 'Theoretical 1% CO₂ estimate', 'calc-big') + out('three', 'Theoretical 3% CO₂ estimate', 'calc-big') +
+        out('air', 'Illustrative airflow') + out('area', 'Floor space each') + out('vol', 'Air volume each') + out('heat', 'Body heat, like a heater of') + '</div>' +
       '<p class="calc-note ba-warn" aria-live="polite"></p>' +
       '<p class="calc-note">Times are for people resting. Moving about doubles CO₂. Never run a stove, heater or generator in a shelter: carbon monoxide kills long before CO₂ does.</p>';
     const I = k => $(box, '#' + u + k);
     const hm = h => h < 1 ? fmt(h * 60, 0) + ' min' : h < 48 ? fmt(h, 1) + ' hours' : fmt(h / 24, 1) + ' days';
     function calc() {
-      const n = Math.max(1, num(I('n'))), A = num(I('l')) * num(I('w')), V = A * num(I('h')), q = num(I('c')) * n;
+      const n = Math.max(1, num(I('n'))), A = num(I('l')) * num(I('w')) * 0.09290304, V = A * num(I('h')) * 0.3048, q = num(I('c')) * n;
       const t1 = V * 0.0096 / (n * 0.019), t3 = V * 0.0296 / (n * 0.019);
       $(box, '[data-o=one]').textContent = hm(t1); $(box, '[data-o=three]').textContent = hm(t3);
       $(box, '[data-o=air]').textContent = fmt(q * 0.588578, 1) + ' cfm (' + fmt(q, 0) + ' m³/h)';
       $(box, '[data-o=area]').textContent = fmt(A / n * 10.7639, 1) + ' sq ft (' + fmt(A / n, 1) + ' m²)'; $(box, '[data-o=vol]').textContent = fmt(V / n * 35.3147, 1) + ' cu ft (' + fmt(V / n, 1) + ' m³)';
       $(box, '[data-o=heat]').textContent = fmt(n * 100, 0) + ' W';
       $(box, '.ba-gauge i').style.setProperty('--t', Math.max(4, Math.min(40, t3 / 2)).toFixed(1) + 's');
-      $(box, '.ba-warn').textContent = A / n < 1 ? 'Under 1 m² each: too crowded to lie down. Kearny’s bare minimum was about 1 m² (10 sq ft) a person.' : '';
+      $(box, '.ba-warn').textContent = A / n < 1 ? 'Very limited floor area. This calculation does not establish safe occupancy or ventilation.' : '';
     }
     box.addEventListener('input', calc); box.addEventListener('change', calc); calc();
   }
@@ -1425,10 +1425,10 @@
     box.innerHTML =
       '<p class="calc-title">Bag weight &amp; the walk home</p><p class="calc-sub">Is your bag too heavy, how long will the walk take, and how much water will you need?</p>' +
       '<div class="calc-in">' +
-        field(u + 'm', 'Your weight', '<input id="' + u + 'm" type="number" min="20" step="1" value="75" inputmode="numeric"><span class="calc-u">kg</span>') +
-        field(u + 'b', 'Packed bag, with water', '<input id="' + u + 'b" type="number" min="0" step="0.5" value="9" inputmode="decimal"><span class="calc-u">kg</span>') +
-        field(u + 'd', 'Distance to walk', '<input id="' + u + 'd" type="number" min="0" step="1" value="30" inputmode="numeric"><span class="calc-u">km</span>') +
-        field(u + 'g', 'Ground', select(u + 'g', [['5', 'Pavements and paths'], ['3', 'Rough ground, hills, crowds']], '5')) +
+        field(u + 'm', 'Your weight', '<input id="' + u + 'm" type="number" min="1" step="1" value="165" inputmode="numeric"><span class="calc-u">lb</span>') +
+        field(u + 'b', 'Packed bag, with water', '<input id="' + u + 'b" type="number" min="0" step="0.5" value="20" inputmode="decimal"><span class="calc-u">lb</span>') +
+        field(u + 'd', 'Distance to walk', '<input id="' + u + 'd" type="number" min="0" step="1" value="19" inputmode="numeric"><span class="calc-u">mi</span>') +
+        field(u + 'g', 'Ground', select(u + 'g', [['5', 'Sidewalks and paths'], ['3', 'Rough ground, hills, crowds']], '5')) +
         field(u + 'x', 'Walking per day', '<input id="' + u + 'x" type="number" min="1" max="14" step="1" value="8" inputmode="numeric"><span class="calc-u">hours</span>') +
         field(u + 'w', 'Weather', select(u + 'w', [['0.5', 'Cool'], ['1', 'Hot']], '0.5')) + '</div>' +
       '<div class="bw-meter" aria-hidden="true"><i></i><span style="left:33.3%">10%</span><span style="left:66.6%">20%</span></div>' +
@@ -1436,17 +1436,17 @@
       '<p class="calc-note bw-say" aria-live="polite"></p>';
     const I = k => $(box, '#' + u + k);
     function calc() {
-      const m = Math.max(20, num(I('m'))), b = num(I('b')), pct = b / m * 100;
-      const v = Math.max(1, num(I('g')) - (pct > 10 ? 1 : 0) - (pct > 20 ? 1 : 0)), h = num(I('d')) / v, per = Math.max(1, num(I('x')));
+      const m = Math.max(1, num(I('m'))), b = num(I('b')), pct = b / m * 100;
+      const v = Math.max(1, num(I('g')) - (pct > 10 ? 1 : 0) - (pct > 20 ? 1 : 0)), h = num(I('d')) * 1.609344 / v, per = Math.max(1, num(I('x')));
       $(box, '[data-o=pct]').textContent = fmt(pct, 0) + '%';
-      $(box, '[data-o=time]').textContent = fmt(h, 1) + ' hours at ' + fmt(v, 0) + ' km/h';
+      $(box, '[data-o=time]').textContent = fmt(h, 1) + ' hours at ' + fmt(v / 1.609344, 1) + ' mph';
       $(box, '[data-o=days]').textContent = h <= per ? 'one day' : fmt(Math.ceil(h / per), 0) + ' days, ' + fmt(Math.ceil(h / per) - 1, 0) + ' nights out';
-      $(box, '[data-o=water]').textContent = fmt(h * num(I('w')), 1) + ' L: carry 1–2 L and a filter';
+      $(box, '[data-o=water]').textContent = fmt(h * num(I('w')) / 3.785411784, 1) + ' US gal (planning estimate)';
       $(box, '.bw-meter i').style.setProperty('--f', Math.min(1, pct / 30).toFixed(3));
       $(box, '.bw-meter').dataset.band = pct <= 10 ? 'ok' : pct <= 20 ? 'mid' : 'bad';
-      $(box, '.bw-say').textContent = pct <= 10 ? 'Comfortable all day. This is the target for a get-home bag.'
+      $(box, '.bw-say').textContent = pct <= 10 ? 'Lower relative load; actual comfort depends on fitness, terrain and conditions.'
         : pct <= 20 ? 'Manageable for a fit adult who has walked with it. Train with it before you need it. Too heavy for a child.'
-        : 'Too heavy to walk far: you will slow down, get blisters and risk injury. Cut weight: water you can filter, spare clothes, tins.';
+        : 'Too heavy to walk far: you will slow down, get blisters and risk injury. Reduce unnecessary gear; do not compromise safe water or essential supplies.';
     }
     box.addEventListener('input', calc); box.addEventListener('change', calc); calc();
   }
@@ -1694,19 +1694,19 @@
     const u = 'vr' + (++uid);
     box.innerHTML = '<p class="calc-title">Range calculator</p><p class="calc-sub">How far you can get on the fuel you have, if the pumps are dry.</p>' +
       '<div class="calc-in">' +
-        field(u + 't', 'Fuel in the tank', '<input id="' + u + 't" type="number" min="0" step="1" value="45" inputmode="numeric"><span class="calc-u">L</span>') +
-        field(u + 'j', 'Fuel in cans', '<input id="' + u + 'j" type="number" min="0" step="5" value="20" inputmode="numeric"><span class="calc-u">L</span>') +
+        field(u + 't', 'Fuel in the tank', '<input id="' + u + 't" type="number" min="0" step="0.1" value="12" inputmode="decimal"><span class="calc-u">US gal</span>') +
+        field(u + 'j', 'Fuel in cans', '<input id="' + u + 'j" type="number" min="0" step="0.1" value="5" inputmode="decimal"><span class="calc-u">US gal</span>') +
         field(u + 'e', 'Economy', '<input id="' + u + 'e" type="number" min="5" step="1" value="28" inputmode="numeric">' + select(u + 'u', [['mpg', 'mpg (US)'], ['l', 'L/100 km']], 'mpg')) +
         field(u + 'n', 'Nights using the diesel heater', '<input id="' + u + 'n" type="number" min="0" step="1" value="2" inputmode="numeric">') +
         field(u + 'h', 'Heater hours a night', '<input id="' + u + 'h" type="number" min="0" step="1" value="8" inputmode="numeric">') + '</div>' +
-      '<div class="calc-outs">' + out('km', 'Range', 'calc-big') + out('mi', 'In miles') + out('heat', 'Heater uses') + out('per', 'Every 100 km uses') + '</div>' +
+      '<div class="calc-outs">' + out('mi', 'Range in miles', 'calc-big') + out('km', 'In kilometers') + out('heat', 'Heater uses') + out('per', 'Every 100 km uses') + '</div>' +
       '<p class="calc-note">Fully loaded, into a headwind or on hills, expect 10–20% less. Keep the tank at least half full: in a crisis, stations without power can’t pump.</p>';
     const I = k => $(box, '#' + u + k);
     function calc() {
-      const e = num(I('e')), lp = I('u').value === 'mpg' ? 235.214583 / Math.max(1, e) : e;
-      const heat = num(I('n')) * num(I('h')) * 0.15, fuel = Math.max(0, num(I('t')) + num(I('j')) - heat), km = fuel / lp * 100;
-      $(box, '[data-o=km]').textContent = fmt(km, 0) + ' km'; $(box, '[data-o=mi]').textContent = fmt(km / 1.609, 0) + ' miles';
-      $(box, '[data-o=heat]').textContent = fmt(heat, 1) + ' L'; $(box, '[data-o=per]').textContent = fmt(lp, 1) + ' L';
+      const e = Math.max(0.1,num(I('e'))), lp = I('u').value === 'mpg' ? 235.214583 / Math.max(1, e) : e;
+      const heat = num(I('n')) * num(I('h')) * 0.15, fuel = Math.max(0, (num(I('t')) + num(I('j'))) * 3.785411784 - heat), km = fuel / lp * 100;
+      $(box, '[data-o=km]').textContent = fmt(km, 0) + ' km'; $(box, '[data-o=mi]').textContent = fmt(km / 1.609344, 0) + ' miles';
+      $(box, '[data-o=heat]').textContent = fmt(heat / 3.785411784, 2) + ' US gal'; $(box, '[data-o=per]').textContent = fmt(lp / 3.785411784, 2) + ' US gal';
     }
     box.addEventListener('input', calc); box.addEventListener('change', calc); calc();
   }

@@ -452,9 +452,12 @@ async function browserChecks() {
   if(!(await desk.$eval(vl+' .vl-bar',e=>e.classList.contains('over')))) fail('calc-us','vehicle overload warning not activated');
   const vr = '.calc[data-calc=vanrange]';
   await desk.waitForSelector(vr+' [data-o=mi]', {state:'attached'});
-  for(const [k,v] of [['t',37.85411784],['j',0],['e',20],['n',0],['h',0]]) await setCalc(vr+' input[id$='+k+']',v);
+  for(const [k,v] of [['t',10],['j',0],['e',20],['n',0],['h',0]]) await setCalc(vr+' input[id$='+k+']',v);
   await setCalc(vr+' select[id$=u]','mpg');
   if(await amount(vr+' [data-o=mi]')!==200) fail('calc-us','10 US gallons at 20 mpg should give 200 miles');
+  const vp='.calc[data-calc=vanpower]';
+  for(const [k,v] of [['f',20],['g',16],['p',2],['w',2]]) await setCalc(vp+' input[id$='+k+']',v);
+  if(await desk.$eval(vp+' [data-o=h2o]',e=>e.textContent)!=='5 days')fail('calc-us','RV 20 gal / 2 people / 2 gal should last 5 days');
 
   // Sun clock: London midsummer noon sun stands about 62° high; the overhang shades the window then.
   await desk.goto(BASE_URL + 'sections/shelter.html'); await desk.waitForSelector('.calc[data-calc=sun] .calc-ov', { timeout: 5000 }).catch(() => fail('calc', 'shelter.html: sun clock did not render'));
