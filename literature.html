@@ -1771,7 +1771,7 @@
       const active=pdfs.filter(r=>r.available!==false);
       const chosen=active.find(r=>r.id===explicit);if(chosen)return chosen;
       const catalogue=(window.LIBRARY_PDFS||[]).filter(b=>normalize(b.title)===key);
-      const aliases={'us army survival manual fm 3 05 70':'fm-3-05-70-survival.pdf','usda complete guide to home canning':'usda-home-canning.pdf','nuclear war survival skills nwss':'nuclear-war-survival.pdf','us army survival manual fm 21 76':'fm-21-76-survival-1957.pdf'};
+      const aliases={'us army survival manual fm 3 05 70':'fm-3-05-70-survival.pdf','usda complete guide to home canning':'usda-home-canning.pdf','nuclear war survival skills nwss':'nuclear-war-survival.pdf'};
       const known=active.filter(r=>catalogue.some(b=>b.file.toLowerCase()===String(r.name).toLowerCase())||aliases[key]===String(r.name).toLowerCase());if(known.length===1)return known[0];
       const matches=active.filter(r=>{
         let meta={};try{meta=JSON.parse(localStorage.getItem('ll-native-meta:'+r.id)||'{}')}catch(e){}

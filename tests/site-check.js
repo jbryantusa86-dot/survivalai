@@ -955,6 +955,15 @@ async function browserChecks() {
   await pHome.emulateMedia({media:'screen'});
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
+  // Android shelf categories must describe the replacement titles, not the original IDs.
+  const categoryCheck=await pHome.evaluate(()=>Object.fromEntries(['4','12','30','41','45','46','47','48','57','58','59','60'].map(id=>[id,document.querySelector('.book-card[data-id="'+id+'"]')?.dataset.cat])));
+  const expectedCategories={'4':'survival','12':'survival','30':'agriculture','41':'survival','45':'survival','46':'survival','47':'comms','48':'comms','57':'comms','58':'survival','59':'survival','60':'comms'};
+  for(const [id,cat] of Object.entries(expectedCategories))if(categoryCheck[id]!==cat)fail('library-subjects','Wrong category for '+id);
+  if(await pHome.locator('#native-collection-grid .pdf-card').count()!==32)fail('library-subjects','Default original collection must exclude legacy UK manual');
+  await pHome.locator('#native-original-category').selectOption('legacy');
+  if(await pHome.locator('#native-collection-grid .pdf-card').count()!==1||!(await pHome.locator('#native-collection-grid').textContent()).includes('not US guidance'))fail('library-subjects','Legacy reference isolation failed');
+  await pHome.locator('#native-original-category').selectOption('all');
+
   await pHome.goto('http://last-light.reference.local/expansion.html');
   await pHome.waitForFunction(()=>!!document.querySelector('#tier1 a[href="/native/kiwix-open/22222222-2222-2222-2222-222222222222"]'));
   await pHome.goto('http://last-light.reference.local/maps.html');
