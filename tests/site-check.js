@@ -967,6 +967,7 @@ async function browserChecks() {
   await pHome.locator('#native-original-ready').check();
   if(await pHome.locator('#native-collection-grid .pdf-card').count()!==0)fail('library-search','Unlinked originals shown in available-only filter');
   await pHome.locator('#native-original-ready').uncheck();
+  if(await pHome.locator('#personal-ready-only').count()!==1)fail('library-search','Personal available-only control missing');
 
   await pHome.locator('#native-original-category').selectOption('legacy');
   if(await pHome.locator('#native-collection-grid .pdf-card').count()!==1||!(await pHome.locator('#native-collection-grid').textContent()).includes('not US guidance'))fail('library-subjects','Legacy reference isolation failed');
