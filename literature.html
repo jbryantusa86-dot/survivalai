@@ -205,7 +205,7 @@
         <a class="btn btn-outline" href="/native/change-pdf-folder">Change PDF Folder</a>
       </div>
       <p id="native-collection-count" role="status" style="color:var(--amber);font-weight:600;font-size:.9em;"></p>
-      <label for="native-original-category">Browse by subject</label> <select id="native-original-category"><option value="all">All US and general references</option><option value="medical">Medical &amp; first aid</option><option value="power">Power &amp; fuel</option><option value="survival">Survival &amp; preparedness</option><option value="food">Food &amp; homesteading</option><option value="skills">Engineering &amp; practical skills</option><option value="comms">Communications &amp; navigation</option><option value="literature">Literature &amp; philosophy</option><option value="legacy">Legacy UK reference (not US guidance)</option></select>
+      <label for="native-original-category">Browse by subject</label> <select id="native-original-category"><option value="all">All US and general references</option><option value="medical">Medical &amp; first aid</option><option value="power">Power &amp; fuel</option><option value="survival">Survival &amp; preparedness</option><option value="food">Food &amp; homesteading</option><option value="skills">Engineering &amp; practical skills</option><option value="comms">Communications &amp; navigation</option><option value="literature">Literature &amp; philosophy</option><option value="sanitation">Water &amp; Sanitation</option><option value="security">Security</option><option value="reference">General Reference</option><option value="legacy">Legacy UK reference (not US guidance)</option></select>
       <input id="native-original-search" type="search" placeholder="Find an original reference book" aria-label="Search original reference books" autocomplete="off">
       <label style="display:block;margin:.4rem 0 .8rem;"><input id="native-original-ready" type="checkbox"> Available offline only</label>
       <div id="native-original-shelf"></div>
@@ -246,7 +246,7 @@
       <p id="native-resources-status" role="status" style="font-size:.82em;color:var(--text-2);"></p>
       <label for="personal-pdf-search" style="font-size:.85em;color:var(--text-2);">Find a linked PDF</label>
       <input id="personal-pdf-search" type="search" placeholder="Search title, author or tags…" autocomplete="off">
-    <label for="personal-category" style="display:block;margin:.4rem 0;">Subject</label><select id="personal-category" style="max-width:100%;width:100%;padding:.5rem;"><option value="all">All subjects</option><option value="uncategorized">Uncategorized</option><option value="medical">Medical &amp; First Aid</option><option value="power">Power &amp; Fuel</option><option value="survival">Survival &amp; Preparedness</option><option value="food">Food &amp; Homesteading</option><option value="skills">Engineering &amp; Practical Skills</option><option value="comms">Communications &amp; Navigation</option><option value="literature">Literature &amp; Philosophy</option><option value="other">Other</option></select>
+    <label for="personal-category" style="display:block;margin:.4rem 0;">Subject</label><select id="personal-category" style="max-width:100%;width:100%;padding:.5rem;"><option value="all">All subjects</option><option value="uncategorized">Uncategorized</option><option value="medical">Medical &amp; First Aid</option><option value="power">Power &amp; Fuel</option><option value="survival">Survival &amp; Preparedness</option><option value="food">Food &amp; Homesteading</option><option value="skills">Engineering &amp; Practical Skills</option><option value="comms">Communications &amp; Navigation</option><option value="literature">Literature &amp; Philosophy</option><option value="sanitation">Water &amp; Sanitation</option><option value="security">Security</option><option value="reference">General Reference</option><option value="other">Other</option></select>
     <label style="display:block;margin:.4rem 0;"><input id="personal-ready-only" type="checkbox"> Available offline only</label>
       <label style="display:block;margin:.65rem 0;font-size:.85em;color:var(--text-2);"><input type="checkbox" id="personal-show-originals"> Include original collection (manage links)</label>
       <p id="personal-pdf-results" role="status" style="font-size:.8em;color:var(--text-2);"></p>
@@ -1428,7 +1428,7 @@
         <textarea id="modal-desc-input" rows="2" placeholder="Brief description of what this covers..."
           style="width:100%;background:var(--bg-3);border:1px solid var(--border);border-radius:4px;color:var(--text-1);padding:0.4rem 0.6rem;font-size:0.85em;box-sizing:border-box;resize:vertical;font-family:inherit;"></textarea>
       </label>
-      <label id="modal-category-row" hidden style="margin-bottom:.75rem;">Subject <select id="modal-category-input" style="width:100%;padding:.5rem;"><option value="uncategorized">Uncategorized</option><option value="medical">Medical &amp; First Aid</option><option value="power">Power &amp; Fuel</option><option value="survival">Survival &amp; Preparedness</option><option value="food">Food &amp; Homesteading</option><option value="skills">Engineering &amp; Practical Skills</option><option value="comms">Communications &amp; Navigation</option><option value="literature">Literature &amp; Philosophy</option><option value="other">Other</option></select></label>
+      <label id="modal-category-row" hidden style="margin-bottom:.75rem;">Subject <select id="modal-category-input" style="width:100%;padding:.5rem;"><option value="uncategorized">Uncategorized</option><option value="medical">Medical &amp; First Aid</option><option value="power">Power &amp; Fuel</option><option value="survival">Survival &amp; Preparedness</option><option value="food">Food &amp; Homesteading</option><option value="skills">Engineering &amp; Practical Skills</option><option value="comms">Communications &amp; Navigation</option><option value="literature">Literature &amp; Philosophy</option><option value="sanitation">Water &amp; Sanitation</option><option value="security">Security</option><option value="reference">General Reference</option><option value="other">Other</option></select></label>
       <label style="display:block;margin-bottom:0.75rem;">
         <span style="font-size:0.8em;color:var(--text-2);display:block;margin-bottom:0.25rem;">Tags (comma-separated)</span>
         <input id="modal-tags-input" type="text" placeholder="e.g. first aid, wilderness, communications"
@@ -2024,24 +2024,17 @@
       document.getElementById("personal-show-more").hidden=shown>=matches;
     }
     function personalCategory(item,meta,catalogueBook){
-      const allowed=new Set(["uncategorized","medical","power","survival","food","skills","comms","literature","other"]);
+      const allowed=new Set(["uncategorized","medical","power","survival","food","skills","comms","literature","sanitation","security","reference","other"]);
       if(allowed.has(meta.category))return meta.category;
       if(catalogueBook){const c=originalCategory(catalogueBook);return allowed.has(c)?c:"other";}
-      return "uncategorized";
+      const tagged=(String(meta.tags||"").toLowerCase().split(",").map(t=>t.trim()));
+      const tagMap={"first aid":"medical","medical":"medical","medicine":"medical","radio":"comms","communications":"comms","navigation":"comms","gardening":"food","homesteading":"food","food preservation":"food","solar power":"power","generator":"power","sanitation":"sanitation","water treatment":"sanitation","engineering":"skills","carpentry":"skills","literature":"literature","security":"security","preparedness":"survival"};
+      const matches=[...new Set(tagged.map(t=>tagMap[t]).filter(Boolean))];return matches.length===1?matches[0]:"uncategorized";
     }
     function nativeMeta(id){try{return JSON.parse(localStorage.getItem('ll-native-meta:'+id)||'{}')||{};}catch{return {};}}
     let originalShelf=null, originalAvailabilityKnown=false;
-    function originalCategory(b){
-      const f=b.file,t=b.tags||[];
-      if(f==='uk-emergency-preparedness.pdf')return 'legacy';
-      if(t.includes('medical'))return 'medical';
-      if(t.includes('fuel')||t.includes('power'))return 'power';
-      if(t.includes('food')||f==='humanure-handbook.pdf')return 'food';
-      if(t.includes('literature')||f==='art-of-war-sun-tzu.pdf')return 'literature';
-      if(t.includes('building')||['henleys-formulas.pdf','knots-splices-ropework.pdf'].includes(f))return 'skills';
-      if(['fm-6-02-signal-ops.pdf','bowditch-navigator.pdf'].includes(f))return 'comms';
-      return 'survival';
-    }
+    const originalSubjects=Object.freeze({"bunkerbot-compendium.pdf":"reference","tm5-685-generators.pdf":"power","fema-wood-gas-generator.pdf":"power","nrel-biodiesel-guide.pdf":"power","fuel-from-farms-ethanol.pdf":"power","fm-3-05-70-survival.pdf":"survival","fm-21-76-survival-1957.pdf":"survival","nuclear-war-survival.pdf":"survival","fm-4-25-11-first-aid.pdf":"medical","emergency-war-surgery.pdf":"medical","where-there-is-no-doctor.pdf":"medical","where-there-is-no-dentist.pdf":"medical","aerie-backcountry-medicine.pdf":"medical","book-for-midwives.pdf":"medical","sf-medical-handbook.pdf":"medical","ships-medicine-chest.pdf":"medical","fm-21-10-field-hygiene.pdf":"sanitation","humanure-handbook.pdf":"sanitation","ranger-handbook.pdf":"security","fm-6-02-signal-ops.pdf":"comms","bowditch-navigator.pdf":"comms","uk-emergency-preparedness.pdf":"legacy","usda-home-canning.pdf":"food","sturtevant-edible-plants.pdf":"food","farm-household-cyclopedia.pdf":"food","fm-5-426-carpentry.pdf":"skills","henleys-formulas.pdf":"skills","knots-splices-ropework.pdf":"skills","art-of-war-sun-tzu.pdf":"literature","kjv-bible.pdf":"literature","shakespeare-complete.pdf":"literature","meditations-marcus-aurelius.pdf":"literature","aesops-fables.pdf":"literature"});
+    function originalCategory(b){return originalSubjects[String(b.file).toLowerCase()]||"reference";}
     function renderOriginalCollection(){
       const catalogue=window.LIBRARY_PDFS||[],grid=document.getElementById('native-collection-grid');
       if(!grid)return;grid.replaceChildren();let count=0;

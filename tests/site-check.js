@@ -969,6 +969,10 @@ async function browserChecks() {
   await pHome.locator('#native-original-ready').uncheck();
   if(await pHome.locator('#personal-ready-only').count()!==1)fail('library-search','Personal available-only control missing');
 
+  await pHome.locator('#native-original-category').selectOption('sanitation');
+  if(await pHome.locator('#native-collection-grid .pdf-card').count()!==2)fail('library-subjects','Sanitation category should contain two original references');
+  await pHome.locator('#native-original-category').selectOption('security');
+  if(await pHome.locator('#native-collection-grid .pdf-card').count()!==1)fail('library-subjects','Security category should contain one original reference');
   await pHome.locator('#native-original-category').selectOption('legacy');
   if(await pHome.locator('#native-collection-grid .pdf-card').count()!==1||!(await pHome.locator('#native-collection-grid').textContent()).includes('not US guidance'))fail('library-subjects','Legacy reference isolation failed');
   await pHome.locator('#native-original-category').selectOption('all');
