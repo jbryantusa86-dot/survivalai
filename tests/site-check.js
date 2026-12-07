@@ -993,7 +993,8 @@ async function browserChecks() {
   // Verify personal library layout at representative phone and tablet widths.
   for(const width of [390,600,800,1280]){
     await pHome.setViewportSize({width,height:900});
-    if(await pHome.evaluate(()=>document.documentElement.scrollWidth)>width+2)fail('personal-library-layout','Horizontal overflow at '+width+'px');
+    const layout=await pHome.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('main *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>document.documentElement.clientWidth+2&&!e.closest('.shelf-row,.table-scroll');}).slice(0,8).map(e=>({tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className:'svg',right:Math.round(e.getBoundingClientRect().right)}))}));
+    if(layout.scroll>width+2)fail('personal-library-layout','Horizontal overflow at '+width+'px: '+JSON.stringify(layout));
   }
   await pHome.setViewportSize({width:390,height:844});
 

@@ -2723,7 +2723,7 @@ body.mode-hc .sec-art { --art: #fff; }
 /* One divider under a section header, not two (meta row + header both drew one) */
 .section-header .section-meta, .section-hero .section-meta { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
 .section-header { padding-bottom: var(--sp-lg); margin-bottom: var(--sp-xl); }
-@media (max-width: 900px) { .sec-art { opacity: .3; top: -0.25rem; right: -1.5rem; } }
+@media (max-width: 900px) { .sec-art { opacity: .3; top: -0.25rem; right: 0; max-width:100%; } }
 
 /* =============================================
    EMERGENCY DIAGRAMS (assets/js/emergency-figs.js)
