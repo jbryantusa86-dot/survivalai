@@ -149,7 +149,7 @@
     { id: 'prepping',        href: 'sections/prepping.html',         icon: ICONS.prep,    label: 'Prepping: Start Here', section: 'Prepping' },
     { id: 'prep-24h',        href: 'sections/prep-24h.html',         icon: ICONS.clock,   label: 'First 24 Hours' },
     { id: 'prep-home',       href: 'sections/prep-home.html',        icon: ICONS.home,    label: 'The Prepped Home' },
-    { id: 'prep-urban',      href: 'sections/prep-urban.html',       icon: ICONS.flats,   label: 'Urban & Flats' },
+    { id: 'prep-urban',      href: 'sections/prep-urban.html',       icon: ICONS.flats,   label: 'Urban & Apartments' },
     { id: 'prep-van',        href: 'sections/prep-van.html',         icon: ICONS.van,     label: 'Campervan & Mobile' },
     { id: 'prep-rural',      href: 'sections/prep-rural.html',       icon: ICONS.barn,    label: 'Rural & Homestead' },
     { id: 'prep-bunkers',    href: 'sections/prep-bunkers.html',     icon: ICONS.bunker,  label: 'Bunkers & Shelter Rooms' },
@@ -172,7 +172,7 @@
     { id: 'agriculture',      href: 'sections/agriculture.html',       icon: ICONS.leaf,     label: 'Agriculture', section: 'Homesteading & Animals' },
     { id: 'animal',           href: 'sections/animal.html',            icon: ICONS.paw,      label: 'Animal Husbandry' },
     { id: 'veterinary',       href: 'sections/veterinary.html',        icon: ICONS.vet,      label: 'Veterinary Care' },
-    { id: 'smallholding',      href: 'sections/smallholding.html',            icon: ICONS.farm, label: 'Smallholding Livestock' },
+    { id: 'smallholding',      href: 'sections/smallholding.html',            icon: ICONS.farm, label: 'Homestead Livestock' },
     { id: 'hunting-trapping',  href: 'sections/hunting-trapping.html',        icon: ICONS.arrow, label: 'Hunting & Trapping' },
     { id: 'fishing',           href: 'sections/fishing.html',                 icon: ICONS.fish, label: 'Fishing' },
     { id: 'butchery',          href: 'sections/butchery.html',                icon: ICONS.cleaver, label: 'Butchery & Game' },
@@ -735,7 +735,7 @@
     food: ['now', [['#water-purification', 'Make water safe', 'Boil or disinfect safely', 'water', 'blue'], ['#water-sourcing', 'Find water', 'Where to look first', 'tap', 'blue'],
       ['s:dehydration', 'Diarrhoea', 'Oral rehydration', 'water', 'red'], ['#foraging', 'Is this plant safe?', 'Edibility rules and lookalikes', 'leaf', 'amber']]],
     'build-water': ['start', [['#testing', 'Is it safe to drink?', 'Treat and test', 'water', 'blue'], ['#rainwater', 'Collect rain', 'Roof, gutter, tank', 'cloud', 'blue'],
-      ['#firstflush', 'First flush', 'Throw the dirty water away', 'tap', 'amber'], ['#wells', 'Dig a well', 'Siting and lining', 'hammer', 'amber']]],
+      ['#firstflush', 'First flush', 'Throw the dirty water away', 'tap', 'amber'], ['#wells', 'Well water', 'Licensed contractor and testing', 'hammer', 'amber']]],
     nbc: ['now', [['#nuclear', 'Flash or blast', 'Drop, cover, then get inside', 'nbc', 'red'], ['#fallout', 'Fallout coming', 'Shelter and the 7-10 rule', 'nbc', 'red'],
       ['#ki-dosing', 'Iodine tablets', 'Who takes what, when', 'pill', 'orange'], ['#decon', 'Contaminated', 'Strip, wash, bag it', 'alert', 'orange']]],
     disasters: ['now', [['#earthquake', 'Earthquake', 'Drop, cover, hold on', 'alert', 'red'], ['#flood', 'Flood', 'Get high, stay out of water', 'water', 'blue'],
@@ -744,7 +744,7 @@
       ['#opsec', 'Keep a low profile', 'What not to show', 'lock', 'amber'], ['#fortification', 'Secure the house', 'Doors, windows, safe room', 'shield', 'amber']]],
     psychology: ['now', [['#breathing', 'Panic attack', 'Box breathing, now', 'brain', 'blue'], ['#suicide', 'Talking about suicide', 'Ask directly, stay with them', 'heart', 'red'],
       ['#grief', 'Grief', 'Helping someone through loss', 'heart', 'amber'], ['#children', 'Frightened children', 'What they need', 'baby', 'amber']]],
-    climate: ['now', [['s:poison', 'Ate an unknown plant', 'Poisoning steps', 'alert', 'red'], ['#lookalikes', 'Deadly lookalikes', 'Check before you eat', 'leaf', 'orange'],
+    climate: ['now', [['s:poison', 'Ate an unknown plant', 'Poisoning steps', 'alert', 'red'], ['#plant-safety', 'Plant identification safety', 'Never rely on an image alone', 'leaf', 'orange'],
       ['#uk-hazards', 'Weather hazards', 'Floods, storms, heat', 'cloud', 'amber'], ['#uk-edibles', 'Botanical reference', 'Not an identification key', 'leaf', 'green']]],
     navigation: ['now', [['#fig-polaris', 'North at night', 'Find Polaris', 'compass', 'blue'], ['#fig-shadowstick', 'North by day', 'Shadow stick', 'solar', 'amber'],
       ['#compass', 'Use a compass', 'Bearings and declination', 'compass', 'amber'], ['#natural', 'No compass', 'Signs in nature', 'leaf', 'green']]],
@@ -810,7 +810,7 @@
     const page = (location.pathname.split('/').pop() || '').replace(/\.html$/, '');
     const conf = NOW[page]; if (!conf) return;
     const [kind, items] = conf;
-    const live = items.filter(([t]) => t.startsWith('s:') || document.getElementById(t.slice(1)));
+    const live = items.filter(([t]) => {if(t.startsWith('s:'))return true;const target=document.getElementById(t.slice(1));return !!target&&(!PERSONAL_ANDROID||!target.closest('[data-personal-hide],[data-legacy-reference],[hidden]'));});
     if (live.length < 2) return;
     const nav = document.createElement('nav');
     nav.className = 'now-strip no-print now-' + kind;

@@ -125,6 +125,15 @@ function sample(padding=0,withText=false){
  assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),12);
  await library.locator('#personal-show-more').click();assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),20);
  await library.locator('#personal-pdf-search').fill('Personal reference 19');assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),1);
+  await library.locator('#native-resources-grid .pdf-card:visible button', {hasText:'Edit'}).click();
+  await library.locator('#modal-category-input').selectOption('comms');
+  await library.locator('#add-modal-overlay button', {hasText:'Save'}).click();
+  await library.waitForFunction(()=>document.querySelector('#native-resources-grid .pdf-card[data-category="comms"]'));
+  await library.locator('#personal-pdf-search').fill('');
+  await library.locator('#personal-category').selectOption('comms');
+  assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),1);
+  await library.locator('#personal-category').selectOption('all');
+
  await library.locator('#personal-pdf-search').fill('');await library.locator('#personal-show-originals').check();
  assert.equal(await library.locator('#native-resources-grid .pdf-card[data-original="1"]:visible').count(),1);
  const outcome=await library.evaluate(async id=>{

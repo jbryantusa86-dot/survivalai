@@ -1154,7 +1154,7 @@
      outputs follow the guide's tables (treadmill motor about 20 V per 1,000 RPM; car alternator charges
      from about 1,500 RPM and loses 25–50 W to its field). Human power: 50–100 W pedalling, 20–50 W
      cranking. Direct-drive washing-machine figures are rough: they depend on how it is rewired. ── */
-  const GDRV = { hand: ['Hand crank (two hands)', 60, 35, 'crank'], pedal: ['Pedal, roller on the back tyre', 175, 75, 'tyre'], engine: ['Small petrol engine (mower)', 3000, 1100, 'pulley'], water: ['Water wheel, overshot (slow)', 12, 150, 'pulley'] };
+  const GDRV = { hand: ['Hand crank (two hands)', 60, 35, 'crank'], pedal: ['Pedal, roller on the rear tire', 175, 75, 'tyre'], engine: ['Small gasoline engine (mower)', 3000, 1100, 'pulley'], water: ['Water wheel, overshot (slow)', 12, 150, 'pulley'] };
   const GGEN = {
     treadmill: { n: 'Treadmill motor (PM DC)', charge: 700, vk: 20, max: 4000, cap: 900, loss: 0, ac: false, note: 'Gives DC straight away. Above about 30 V you need an MPPT controller rated for it.' },
     alternator: { n: 'Car alternator', charge: 1500, full: 6000, max: 15000, cap: 900, loss: 40, ac: false, note: 'Needs its field excited from the battery, and uses 25–50 W doing it — fine on an engine, a heavy tax on muscle.' },
@@ -1390,7 +1390,7 @@
   function bunkerair(box) {
     const u = 'ba' + (++uid);
     box.innerHTML =
-      '<p class="calc-title">Shelter air calculator</p><p class="calc-sub">How long the air lasts in a sealed room, and how much fresh air to pump in.</p>' +
+      '<p class="calc-title">Shelter air calculator</p><p class="calc-sub">Educational ventilation estimate only. Never use a sealed-room calculation to decide how long a shelter is safe; obtain professional ventilation design and monitoring.</p>' +
       '<div class="calc-in">' +
         field(u + 'n', 'People', '<input id="' + u + 'n" type="number" min="1" step="1" value="4" inputmode="numeric">') +
         field(u + 'l', 'Room length', '<input id="' + u + 'l" type="number" min="0.5" step="0.1" value="3" inputmode="decimal"><span class="calc-u">m</span>') +
@@ -1408,8 +1408,8 @@
       const n = Math.max(1, num(I('n'))), A = num(I('l')) * num(I('w')), V = A * num(I('h')), q = num(I('c')) * n;
       const t1 = V * 0.0096 / (n * 0.019), t3 = V * 0.0296 / (n * 0.019);
       $(box, '[data-o=one]').textContent = hm(t1); $(box, '[data-o=three]').textContent = hm(t3);
-      $(box, '[data-o=air]').textContent = fmt(q, 0) + ' m³/h (' + fmt(q / 3.6, 0) + ' L/s)';
-      $(box, '[data-o=area]').textContent = fmt(A / n, 1) + ' m²'; $(box, '[data-o=vol]').textContent = fmt(V / n, 1) + ' m³';
+      $(box, '[data-o=air]').textContent = fmt(q * 0.588578, 1) + ' cfm (' + fmt(q, 0) + ' m³/h)';
+      $(box, '[data-o=area]').textContent = fmt(A / n * 10.7639, 1) + ' sq ft (' + fmt(A / n, 1) + ' m²)'; $(box, '[data-o=vol]').textContent = fmt(V / n * 35.3147, 1) + ' cu ft (' + fmt(V / n, 1) + ' m³)';
       $(box, '[data-o=heat]').textContent = fmt(n * 100, 0) + ' W';
       $(box, '.ba-gauge i').style.setProperty('--t', Math.max(4, Math.min(40, t3 / 2)).toFixed(1) + 's');
       $(box, '.ba-warn').textContent = A / n < 1 ? 'Under 1 m² each: too crowded to lie down. Kearny’s bare minimum was about 1 m² (10 sq ft) a person.' : '';

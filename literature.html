@@ -246,6 +246,7 @@
       <p id="native-resources-status" role="status" style="font-size:.82em;color:var(--text-2);"></p>
       <label for="personal-pdf-search" style="font-size:.85em;color:var(--text-2);">Find a linked PDF</label>
       <input id="personal-pdf-search" type="search" placeholder="Search title, author or tags…" autocomplete="off">
+    <label for="personal-category" style="display:block;margin:.4rem 0;">Subject</label><select id="personal-category" style="max-width:100%;width:100%;padding:.5rem;"><option value="all">All subjects</option><option value="uncategorized">Uncategorized</option><option value="medical">Medical &amp; First Aid</option><option value="power">Power &amp; Fuel</option><option value="survival">Survival &amp; Preparedness</option><option value="food">Food &amp; Homesteading</option><option value="skills">Engineering &amp; Practical Skills</option><option value="comms">Communications &amp; Navigation</option><option value="literature">Literature &amp; Philosophy</option><option value="other">Other</option></select>
     <label style="display:block;margin:.4rem 0;"><input id="personal-ready-only" type="checkbox"> Available offline only</label>
       <label style="display:block;margin:.65rem 0;font-size:.85em;color:var(--text-2);"><input type="checkbox" id="personal-show-originals"> Include original collection (manage links)</label>
       <p id="personal-pdf-results" role="status" style="font-size:.8em;color:var(--text-2);"></p>
@@ -1427,6 +1428,7 @@
         <textarea id="modal-desc-input" rows="2" placeholder="Brief description of what this covers..."
           style="width:100%;background:var(--bg-3);border:1px solid var(--border);border-radius:4px;color:var(--text-1);padding:0.4rem 0.6rem;font-size:0.85em;box-sizing:border-box;resize:vertical;font-family:inherit;"></textarea>
       </label>
+      <label id="modal-category-row" hidden style="margin-bottom:.75rem;">Subject <select id="modal-category-input" style="width:100%;padding:.5rem;"><option value="uncategorized">Uncategorized</option><option value="medical">Medical &amp; First Aid</option><option value="power">Power &amp; Fuel</option><option value="survival">Survival &amp; Preparedness</option><option value="food">Food &amp; Homesteading</option><option value="skills">Engineering &amp; Practical Skills</option><option value="comms">Communications &amp; Navigation</option><option value="literature">Literature &amp; Philosophy</option><option value="other">Other</option></select></label>
       <label style="display:block;margin-bottom:0.75rem;">
         <span style="font-size:0.8em;color:var(--text-2);display:block;margin-bottom:0.25rem;">Tags (comma-separated)</span>
         <input id="modal-tags-input" type="text" placeholder="e.g. first aid, wilderness, communications"
@@ -2009,16 +2011,23 @@
       if(reset)personalLimit=12;
       const query=document.getElementById("personal-pdf-search").value.trim().toLowerCase();
       const readyOnly=document.getElementById("personal-ready-only").checked;
+      const category=document.getElementById("personal-category").value;
       const showOriginals=document.getElementById("personal-show-originals").checked;
       let matches=0,shown=0;
       for(const card of document.querySelectorAll("#native-resources-grid .pdf-card")){
-        const match=(showOriginals||card.dataset.original!=="1")&&(!readyOnly||card.dataset.available==="1")&&(!query||card.dataset.search.includes(query));
+        const match=(showOriginals||card.dataset.original!=="1")&&(!readyOnly||card.dataset.available==="1")&&(category==="all"||card.dataset.category===category)&&(!query||card.dataset.search.includes(query));
         if(match)matches++;
         card.hidden=!match||shown>=personalLimit;
         if(!card.hidden)shown++;
       }
       document.getElementById("personal-pdf-results").textContent=matches?`Showing ${shown} of ${matches} matching PDFs`:"No matching PDFs";
       document.getElementById("personal-show-more").hidden=shown>=matches;
+    }
+    function personalCategory(item,meta,catalogueBook){
+      const allowed=new Set(["uncategorized","medical","power","survival","food","skills","comms","literature","other"]);
+      if(allowed.has(meta.category))return meta.category;
+      if(catalogueBook){const c=originalCategory(catalogueBook);return allowed.has(c)?c:"other";}
+      return "uncategorized";
     }
     function nativeMeta(id){try{return JSON.parse(localStorage.getItem('ll-native-meta:'+id)||'{}')||{};}catch{return {};}}
     let originalShelf=null, originalAvailabilityKnown=false;
@@ -2089,10 +2098,11 @@
           const name=document.createElement('div');name.className='pdf-card-title';name.textContent=meta.title||(catalogueBook&&catalogueBook.title)||item.name.replace(/\.pdf$/i,'').replace(/_/g,' ');
           card.dataset.original=isOriginalResource(item)?'1':'0';
           card.dataset.available=item.available===false?"0":"1";
+          card.dataset.category=personalCategory(item,meta,catalogueBook);
         card.dataset.search=[name.textContent,item.name,meta.author,meta.tags,meta.desc].filter(Boolean).join(' ').toLowerCase();
           const info=document.createElement('div');info.className='pdf-card-author';info.textContent=(meta.author?meta.author+' · ':'')+(item.available===false?'Original unavailable — reselect file':'Linked original PDF')+(item.size>=0?' · '+(item.size/1048576).toFixed(1)+' MB':'');
           const desc=document.createElement('div');desc.className='pdf-card-desc';desc.textContent=meta.desc||'';
-          const tags=document.createElement('div');tags.className='pdf-card-meta';for(const tag of (meta.tags||'').split(',').map(x=>x.trim()).filter(Boolean)){const badge=document.createElement('span');badge.className='pdf-badge';badge.textContent=tag;tags.append(badge);}
+          const tags=document.createElement('div');tags.className='pdf-card-meta';const categoryTag=document.createElement("span");categoryTag.className="pdf-badge";categoryTag.textContent=Array.from(document.getElementById("personal-category").options).find(o=>o.value===card.dataset.category)?.textContent||"Uncategorized";tags.append(categoryTag);for(const tag of (meta.tags||'').split(',').map(x=>x.trim()).filter(Boolean)){const badge=document.createElement('span');badge.className='pdf-badge';badge.textContent=tag;tags.append(badge);}
           const actions=document.createElement('div');actions.className='pdf-card-actions';
           const read=document.createElement('a');read.className='pdf-open-btn';read.textContent='Read';read.href='pdfs/reader.html?native='+encodeURIComponent(item.id);
           const edit=document.createElement('button');edit.type='button';edit.className='pdf-open-btn';edit.textContent='Edit';edit.onclick=()=>{openAddModal();fillLinkedResource(item,meta);};
@@ -2140,6 +2150,7 @@
     }
     function fillLinkedResource(item,meta={}){
       document.getElementById('modal-native-id').value=item.id;
+      const cat=document.getElementById('modal-category-row');cat.hidden=false;cat.style.display='block';document.getElementById('modal-category-input').value=personalCategory(item,meta,(window.LIBRARY_PDFS||[]).find(b=>b.file.toLowerCase()===item.name.toLowerCase()));
       document.getElementById('native-selected-name').textContent=item.name;
       document.getElementById('modal-title-input').value=meta.title||item.name.replace(/\.pdf$/i,'').replace(/_/g,' ');
       document.getElementById('modal-url-input').value='';document.getElementById('modal-url-input').disabled=true;
@@ -2160,6 +2171,7 @@
       foldRange(document.querySelector('.lib-stats'),document.getElementById('book-grid'),'Curated reference books by subject');
       document.getElementById('personal-pdf-search').addEventListener('input',()=>filterPersonalPdfs(true));
       document.getElementById('personal-ready-only').addEventListener('change',()=>filterPersonalPdfs(true));
+      document.getElementById('personal-category').addEventListener('change',()=>filterPersonalPdfs(true));
       document.getElementById('personal-show-originals').addEventListener('change',()=>filterPersonalPdfs(true));
       document.getElementById('personal-show-more').addEventListener('click',()=>{personalLimit+=12;filterPersonalPdfs();});
       document.getElementById('native-resource-picker').hidden=false;
@@ -2184,6 +2196,7 @@
     function openAddModal(entry) {
       const overlay = document.getElementById('add-modal-overlay');
       document.getElementById('modal-native-id').value='';
+      document.getElementById('modal-category-row').hidden=true;document.getElementById('modal-category-row').style.display='none';document.getElementById('modal-category-input').value='uncategorized';
       document.getElementById('native-selected-name').textContent='No file selected';
       document.getElementById('modal-url-input').disabled=false;
       document.getElementById('modal-title').textContent = entry ? 'Edit Resource' : 'Add Resource';
@@ -2214,6 +2227,7 @@
       };
       const nativeId=document.getElementById('modal-native-id').value;
       if(nativeId){
+        data.category=document.getElementById('modal-category-input').value;
         try{localStorage.setItem('ll-native-meta:'+nativeId,JSON.stringify(data));}catch(e){alert('Could not save resource details.');return;}
         closeAddModal();refreshNative('Resource details saved.');return;
       }

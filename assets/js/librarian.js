@@ -104,6 +104,7 @@ const Librarian = (() => {
       onProgress?.('Parsing index...');
       const data = await r.json();
       pdfChunks = data.chunks || [];
+      if(window.location.hostname==='last-light.reference.local')pdfChunks=pdfChunks.filter(c=>!/(?:UK Emergency Preparedness|uk-emergency-preparedness)/i.test(String(c.s||'')));
       pdfLoaded = pdfChunks.length > 0;
       onProgress?.(pdfLoaded ? `Loaded ${pdfChunks.length} chunks.` : 'Empty index.');
     } catch (e) {
