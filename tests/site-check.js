@@ -267,7 +267,9 @@ async function browserChecks() {
       }
       document.getElementById("sm-close").click();
     }
-    if(reused<28)issues.push("Expected at least 28 reused step-specific diagrams, found "+reused);
+    if(reused<45)issues.push("Expected at least 45 reused step-specific diagrams, found "+reused);
+    const original=SKILLS.flatMap(s=>s.steps).filter(step=>step.svg?.includes("data-original-schematic")).length;
+    if(original!==12)issues.push("Expected 12 new schematic illustrations, found "+original);
     return issues;
   });
   for(const issue of skillArtIssues)fail("skills-artwork",issue);
