@@ -988,9 +988,12 @@ async function browserChecks() {
   const categoryCheck=await pHome.evaluate(()=>Object.fromEntries(['4','12','30','41','45','46','47','48','57','58','59','60'].map(id=>[id,document.querySelector('.book-card[data-id="'+id+'"]')?.dataset.cat])));
   const expectedCategories={'4':'survival','12':'survival','30':'agriculture','41':'survival','45':'survival','46':'survival','47':'comms','48':'comms','57':'comms','58':'survival','59':'survival','60':'comms'};
   for(const [id,cat] of Object.entries(expectedCategories))if(categoryCheck[id]!==cat)fail('library-subjects','Wrong category for '+id);
-  if(await pHome.locator('#native-collection-grid .pdf-card').count()!==32)fail('library-subjects','Default original collection must exclude legacy UK manual');
+  if(await pHome.locator('#native-collection-grid .pdf-card').count()!==34)fail('library-subjects','32 active original titles plus two priority extras expected');
   if(await pHome.locator('#library-settings').evaluate(e=>e.open))fail('library-settings','Settings must start collapsed');
-  if(await pHome.locator('#essential-priority .pdf-card').count()!==5)fail('library-settings','Five priority books missing');
+  if(await pHome.locator('#native-collection-grid .pdf-card[data-priority="1"]').count()!==5)fail('library-settings','Five priority books must appear once in essential collection');
+  if(await pHome.locator('#essential-priority').count())fail('library-settings','Separate priority list must be removed');
+  const libraryOrder=await pHome.evaluate(()=>{const a=document.getElementById('native-original-panel'),b=document.getElementById('library-settings'),c=document.getElementById('native-collection-count'),g=document.getElementById('native-collection-grid');const essential=[...g.querySelectorAll('.pdf-card-title')].map(e=>e.textContent);const refs=[...document.querySelectorAll('#book-grid .book-card[data-essential="1"]')];return {settingsLast:b===b.parentElement.lastElementChild,booksFirst:!!(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING),countAfter:!!(g.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING),unique:new Set(essential).size===essential.length,subjects:refs.length,files:new Set(refs.map(x=>x.dataset.essentialFile).filter(Boolean)).size,priority:refs.filter(x=>x.dataset.priority==='1').length};});
+  if(!libraryOrder.settingsLast||!libraryOrder.booksFirst||!libraryOrder.countAfter||!libraryOrder.unique||libraryOrder.subjects!==34||libraryOrder.files!==32||libraryOrder.priority!==5)fail('library-settings','Essential catalogue or settings order incorrect: '+JSON.stringify(libraryOrder));
   await pHome.locator('#library-settings > summary').click();
   await pHome.locator('#native-original-search').fill('Bowditch');
   if(await pHome.locator('#native-collection-grid .pdf-card').count()!==1)fail('library-search','Original title search failed');
