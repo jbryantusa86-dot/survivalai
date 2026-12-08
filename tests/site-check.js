@@ -226,6 +226,10 @@ async function browserChecks() {
   if(await printCard.isVisible())fail("emergency-print","Print controls visible on printed card");
   await page.emulateMedia({media:"screen"});
 
+  // Keep the two links to the quick reference sheet distinct from emergency step cards.
+  await page.goto(BASE_URL + "print-essentials.html");
+  if(await page.locator('.pe-actions a[href="quick-reference.html"]').innerText()!=="Quick Reference Sheet"||await page.locator('.pe-kit a[href="quick-reference.html"] strong').innerText()!=="2 · Quick Reference Sheet")fail("print-kit-labels","Quick Reference Sheet labels inconsistent");
+
   // Prev/Next walks the guide in menu order and never repeats a page.
   const deskContext = await structuralContext({ viewport: { width: 1280, height: 900 } });
   const desk = await deskContext.newPage();
