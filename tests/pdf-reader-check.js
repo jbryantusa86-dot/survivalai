@@ -163,6 +163,24 @@ function sample(padding=0,withText=false){
  assert.equal(await library.locator('#native-collection-grid').getByText('Available offline',{exact:false}).count(),0);
  libraryMode='normal';await library.evaluate(()=>window.dispatchEvent(new CustomEvent('ll-native-resources')));
  await library.waitForFunction(()=>document.querySelector('#native-collection-grid').textContent.includes('Available offline'));
+ // Assign a differently named linked file to an essential book, then verify both views and persistence.
+ const essentialCard=library.locator('#native-collection-grid .pdf-card').filter({hasText:'Where There Is No Doctor'});
+ await essentialCard.getByText('Link PDF',{exact:true}).click();
+ await library.locator('#essential-link-search').fill('Personal reference 19');
+ await library.locator('#essential-link-select').selectOption('personal-19');
+ await library.locator('#essential-link-save').click();
+ await library.waitForFunction(()=>[...document.querySelectorAll('#native-collection-grid .pdf-card')].some(c=>c.querySelector('.pdf-card-title').textContent==='Where There Is No Doctor'&&c.querySelector('a[href*="native=personal-19"]')));
+ assert.equal(await library.locator('#book-grid .book-card[data-id="1"] .book-link').getAttribute('href'),'pdfs/reader.html?native=personal-19');
+ await library.reload();
+ await library.waitForFunction(()=>document.querySelector('#book-grid .book-card[data-id="1"] .book-link')?.getAttribute('href')==='pdfs/reader.html?native=personal-19');
+ await essentialCard.getByText('Change linked PDF',{exact:true}).click();
+ await library.locator('#essential-link-select').selectOption('personal-18');
+ await library.locator('#essential-link-save').click();
+ await library.waitForFunction(()=>document.querySelector('#book-grid .book-card[data-id="1"] .book-link')?.getAttribute('href')==='pdfs/reader.html?native=personal-18');
+ await essentialCard.getByText('Change linked PDF',{exact:true}).click();
+ await library.locator('#essential-link-auto').click();
+ await library.waitForFunction(()=>[...document.querySelectorAll('#native-collection-grid .pdf-card')].some(c=>c.querySelector('.pdf-card-title').textContent==='Where There Is No Doctor'&&c.textContent.includes('Not linked')));
+ assert.equal(await library.locator('#native-resources-grid .pdf-card').count(),21,'Manual mapping must not create duplicate file records');
  const outcome=await library.evaluate(async id=>{
   const mod=await import('/assets/js/personal-pdf-index.mjs');
   const item=(await mod.linkedPdfs()).find(x=>x.id===id);

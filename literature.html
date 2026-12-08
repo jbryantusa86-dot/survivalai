@@ -1800,6 +1800,7 @@ const originalSubjects=Object.freeze({"bunkerbot-compendium.pdf":"reference","tm
     }
     function linkedFor(card){
       const title=txt(card,'.book-title'), key=normalize(title);
+      if(card.dataset.essential==='1'&&typeof window.resolveEssentialCard==='function')return window.resolveEssentialCard(card);
       let explicit;
       try{explicit=localStorage.getItem('ll-shelf-link:'+key);}catch(e){}
       const active=pdfs.filter(r=>r.available!==false);
@@ -1847,7 +1848,7 @@ const originalSubjects=Object.freeze({"bunkerbot-compendium.pdf":"reference","tm
         hidden: card.classList.contains('hidden'),
         ribbon: personal?!!linked:cb && cb.checked,
         spineNote: personal?(linked?'Ready':'Link'):card.dataset.tier === 'CRITICAL' ? '★' : '',
-        actions: personal?(linked?[{text:'Read PDF',href:'pdfs/reader.html?native='+encodeURIComponent(linked.id),primary:true,sameWindow:true}]:[{text:'Link this PDF',href:'/native/add-pdfs',primary:true,sameWindow:true,onClick:()=>beginLink(card)},{text:'Scan PDF folder',href:'/native/scan-pdf-folder',sameWindow:true}]):link ? [{ text: link.textContent.trim(), href: link.getAttribute('href') }] : [],
+        actions: personal&&card.dataset.essential==='1'?(linked?[{text:'Read PDF',href:'pdfs/reader.html?native='+encodeURIComponent(linked.id),primary:true,sameWindow:true},{text:'Change linked PDF',href:'#',sameWindow:true,onClick:e=>{e.preventDefault();window.openEssentialCardLink(card);}}]:[{text:'Link PDF',href:'#',primary:true,sameWindow:true,onClick:e=>{e.preventDefault();window.openEssentialCardLink(card);}}]):personal?(linked?[{text:'Read PDF',href:'pdfs/reader.html?native='+encodeURIComponent(linked.id),primary:true,sameWindow:true}]:[{text:'Link this PDF',href:'/native/add-pdfs',primary:true,sameWindow:true,onClick:()=>beginLink(card)},{text:'Scan PDF folder',href:'/native/scan-pdf-folder',sameWindow:true}]):link ? [{ text: link.textContent.trim(), href: link.getAttribute('href') }] : [],
         check: personal?null:cb ? { label: 'I have this', checked: cb.checked, onChange: function (on) {
           cb.checked = on; toggleObtained(cb, card.dataset.id); redraw();
         } } : null
@@ -1899,6 +1900,7 @@ const originalSubjects=Object.freeze({"bunkerbot-compendium.pdf":"reference","tm
           if(!a){a=document.createElement('a');a.className='book-link';c.appendChild(a);}
           a.removeAttribute('target');a.href=r?'pdfs/reader.html?native='+encodeURIComponent(r.id):'/native/add-pdfs';
           a.textContent=r?'Read PDF':'Link this PDF';a.onclick=r?null:()=>beginLink(c);
+          if(c.dataset.essential==='1'){if(!r){a.href='#';a.onclick=e=>{e.preventDefault();window.openEssentialCardLink(c);};}let change=c.querySelector('.essential-change-link');if(!change){change=document.createElement('button');change.type='button';change.className='btn btn-sm essential-change-link';change.textContent='Change linked PDF';change.onclick=()=>window.openEssentialCardLink(c);c.append(change);}change.hidden=!r;}
         }));
         const count=document.getElementById('stat-obtained');if(count)count.textContent=total;
         redraw();
@@ -2072,17 +2074,49 @@ const originalSubjects=Object.freeze({"bunkerbot-compendium.pdf":"reference","tm
     function originalCategory(b){return b.subject||originalSubjects[String(b.file).toLowerCase()]||"reference";}
     const priorityExtras=[{file:null,title:'The Encyclopedia of Country Living',author:'Carla Emery',subject:'food',desc:'Food and homesteading reference.',tags:['72-hour essential']},{file:null,title:'Deep Survival: Who Lives, Who Dies, and Why',author:'Laurence Gonzales',subject:'psychology',desc:'Decision-making and resilience.',tags:['72-hour essential']}];
     const priorityFiles=new Set(['where-there-is-no-doctor.pdf','nuclear-war-survival.pdf','fm-3-05-70-survival.pdf']);
+    function essentialKey(b){return 'll-shelf-link:'+String(b.title).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+    function essentialCatalogue(){return [...(window.LIBRARY_PDFS||[]),...priorityExtras];}
+    function essentialFromCard(card){return essentialCatalogue().find(b=>card.dataset.essentialFile?b.file===card.dataset.essentialFile:!b.file&&b.title===card.querySelector('.book-title')?.textContent.trim());}
+    function explicitEssential(b){try{return localStorage.getItem(essentialKey(b));}catch{return null;}}
     function essentialMatches(b){
       if(!originalAvailabilityKnown)return [];
+      const manual=explicitEssential(b);
+      // Manual selection is authoritative, even if disconnected: never silently switch editions.
+      if(manual)return linkedResources.filter(r=>r.id===manual);
       if(b.file)return linkedResources.filter(r=>String(r.name||'').toLowerCase()===b.file.toLowerCase());
       const norm=v=>String(v||'').normalize('NFKD').toLowerCase().replace(/\.pdf$/,'').replace(/[^a-z0-9]+/g,' ').trim();
-      const key=norm(b.title);let explicit;try{explicit=localStorage.getItem('ll-shelf-link:'+key);}catch{}
-      const chosen=linkedResources.find(r=>r.id===explicit);if(chosen)return [chosen];
-      return linkedResources.filter(r=>norm(r.name)===key||norm(nativeMeta(r.id).title)===key);
+      const key=norm(b.title);return linkedResources.filter(r=>norm(r.name)===key||norm(nativeMeta(r.id).title)===key);
+    }
+    window.resolveEssentialCard=card=>{const b=essentialFromCard(card);return b?essentialReady(b):null;};
+    window.openEssentialCardLink=card=>{const b=essentialFromCard(card);if(b)openEssentialLink(b);};
+    let essentialLinkDialog=null;
+    function openEssentialLink(b){
+      if(window.Bookshelf)Bookshelf.hide(true);
+      if(!essentialLinkDialog){
+        const dlg=document.createElement('dialog');dlg.id='essential-link-dialog';dlg.style.cssText='width:min(92vw,520px);max-height:85vh;overflow:auto;padding:1rem;border:1px solid var(--border);border-radius:10px;background:var(--bg-1);color:var(--text-1);';
+        document.body.append(dlg);essentialLinkDialog=dlg;
+      }
+      const dlg=essentialLinkDialog;dlg.replaceChildren();
+      const title=document.createElement('h2');title.textContent='Link PDF — '+b.title;
+      const note=document.createElement('p');note.textContent='Choose an existing linked PDF or browse for the correct local file. Your selected file overrides automatic filename matching. No PDF is copied or deleted.';
+      const current=document.createElement('p');const ready=essentialReady(b);current.textContent=ready?'Current file: '+ready.name:explicitEssential(b)?'Saved manual link is unavailable. Select a replacement.':'No confirmed linked file.';
+      const search=document.createElement('input');search.id='essential-link-search';search.type='search';search.placeholder='Filter linked filenames…';search.setAttribute('aria-label','Filter linked PDFs');search.style.cssText='width:100%;max-width:100%;margin:.5rem 0;';
+      const select=document.createElement('select');select.id='essential-link-select';select.setAttribute('aria-label','Choose linked PDF');select.style.cssText='width:100%;max-width:100%;margin:.5rem 0;';
+      const save=document.createElement('button');save.type='button';save.className='btn btn-primary';save.textContent='Use selected PDF';save.id='essential-link-save';
+      const browse=document.createElement('a');browse.className='btn btn-outline';browse.textContent='Browse for PDF';browse.href='/native/add-pdfs';browse.id='essential-link-browse';
+      const automatic=document.createElement('button');automatic.type='button';automatic.className='btn btn-outline';automatic.textContent='Restore automatic matching';automatic.hidden=!explicitEssential(b);automatic.id='essential-link-auto';
+      const cancel=document.createElement('button');cancel.type='button';cancel.className='btn btn-outline';cancel.textContent='Cancel';cancel.onclick=()=>dlg.close();
+      const status=document.createElement('p');status.setAttribute('role','status');
+      function choices(){const q=search.value.trim().toLowerCase(),previous=select.value;select.replaceChildren();const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Select a linked PDF';select.append(placeholder);for(const item of linkedResources.filter(x=>originalAvailabilityKnown&&x.available!==false&&[x.name,nativeMeta(x.id).title].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name))){const option=document.createElement('option');option.value=item.id;option.textContent=item.name+(item.size>0?' · '+(item.size/1048576).toFixed(1)+' MB':'');select.append(option);}if([...select.options].some(o=>o.value===previous))select.value=previous;save.disabled=!select.value;}
+      search.oninput=choices;select.onchange=()=>{save.disabled=!select.value;};choices();
+      save.onclick=()=>{if(!linkedResources.some(x=>originalAvailabilityKnown&&x.id===select.value&&x.available!==false))return;try{localStorage.setItem(essentialKey(b),select.value);}catch{status.textContent='Unable to save link.';return;}dlg.close();refreshNative('Essential PDF linked.');};
+      automatic.onclick=()=>{try{localStorage.removeItem(essentialKey(b));}catch{status.textContent='Unable to reset link.';return;}dlg.close();refreshNative('Automatic matching restored.');};
+      browse.onclick=e=>{try{sessionStorage.setItem('ll-pending-shelf',JSON.stringify({key:essentialKey(b).slice('ll-shelf-link:'.length),time:Date.now()}));dlg.close();}catch{e.preventDefault();status.textContent='Unable to start file selection.';}};
+      const actions=document.createElement('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem;';actions.append(save,browse,automatic,cancel);dlg.append(title,note,current,search,select,actions,status);if(!dlg.open)dlg.showModal();
     }
     function essentialReady(b){const rows=essentialMatches(b).filter(r=>r.available!==false);return rows.length===1?rows[0]:null;}
     function renderOriginalCollection(){
-      const catalogue=[...(window.LIBRARY_PDFS||[]),...priorityExtras],grid=document.getElementById('native-collection-grid');
+      const catalogue=essentialCatalogue(),grid=document.getElementById('native-collection-grid');
       if(!grid)return;grid.replaceChildren();let count=0;
       const shelfItems=[];
       const subject=document.getElementById('native-original-category').value;
@@ -2093,22 +2127,22 @@ const originalSubjects=Object.freeze({"bunkerbot-compendium.pdf":"reference","tm
       const visible=catalogue.filter(b=>subject==='all'?originalCategory(b)!=='legacy':originalCategory(b)===subject).filter(b=>!query||[b.title,b.author,b.file,...(b.tags||[])].join(' ').toLowerCase().includes(query)).filter(b=>!readyOnly||(originalAvailabilityKnown&&!!essentialReady(b))).sort((a,b)=>a.title.localeCompare(b.title));
       for(const b of visible){
         const item=essentialReady(b),matches=essentialMatches(b),ambiguous=matches.filter(r=>r.available!==false).length>1;
-        const disconnected=!item&&matches.some(r=>r.available===false);
-        const state=item?'Available offline':ambiguous?'Multiple matches — check My Library':disconnected?'Linked file unavailable':originalAvailabilityKnown?'Not linked':'Availability not confirmed';
+        const disconnected=!item&&(matches.some(r=>r.available===false)||(originalAvailabilityKnown&&!!explicitEssential(b)&&!matches.length));
+        const state=item?'Available offline':ambiguous?'Multiple matches — select correct PDF':disconnected?'Linked file unavailable':originalAvailabilityKnown?'Not linked':'Availability not confirmed';
         const readHref=item?'pdfs/reader.html?native='+encodeURIComponent(item.id):null;
-        const actionHref=readHref||(b.file&&!ambiguous?'/native/scan-pdf-folder':'#library-settings');
-        const actionLabel=item?'Read PDF':ambiguous||!b.file?'Library settings':disconnected?'Relink PDF folder':'Link PDF folder';
+        const actionHref=readHref||'#';
+        const actionLabel=item?'Read PDF':disconnected?'Relink PDF':'Link PDF';
         const cover=b.file?'assets/covers/'+b.file.replace(/\.pdf$/i,'')+'.jpg':null;
         const card=document.createElement('div');card.className='pdf-card';card.dataset.subject=originalCategory(b);card.dataset.priority=(!b.file||priorityFiles.has(b.file))?'1':'0';
         const title=document.createElement('div');title.className='pdf-card-title';title.textContent=b.title+(originalCategory(b)==='legacy'?' — historical UK reference, not US guidance':'');
         const info=document.createElement('div');info.className='pdf-card-author';info.textContent=state+(b.size?' · '+b.size:'')+(card.dataset.priority==='1'?' · 72-hour essential':'');
         const a=document.createElement('a');a.className='pdf-open-btn';a.textContent=actionLabel;a.href=actionHref;
-        card.append(title,info,a);grid.append(card);
+        const actions=document.createElement('div');actions.className='pdf-card-actions';actions.append(a);if(!item)a.onclick=e=>{e.preventDefault();openEssentialLink(b);};else{const change=document.createElement('button');change.type='button';change.className='pdf-open-btn';change.textContent='Change linked PDF';change.onclick=()=>openEssentialLink(b);actions.append(change);}if(item&&explicitEssential(b))info.textContent+=' · Manually linked: '+item.name;card.append(title,info,actions);grid.append(card);
         if(item)count++;
         shelfItems.push({title:b.title,author:b.author,desc:b.desc,cover,
           tags:[{text:state,tone:item?'ok':'muted'},...(b.size?[{text:b.size,tone:'muted'}]:[]),...(card.dataset.priority==='1'?[{text:'72-hour essential',tone:'info'}]:[])],
-          note:originalCategory(b)==='legacy'?'Historical UK material only; do not rely on it for US emergency guidance.':item?'Ready to read without internet.':disconnected?'The saved link cannot currently be opened. Reselect the file or folder.':'The PDF must be present in your linked original collection.',
-          actions:[{text:actionLabel,href:actionHref,primary:true,sameWindow:true}],
+          note:originalCategory(b)==='legacy'?'Historical UK material only; do not rely on it for US emergency guidance.':item?'Ready to read without internet.':disconnected?'The saved link cannot currently be opened. Reselect the file or folder.':'Choose the correct local PDF manually if its filename differs from the catalogue.',
+          actions:item?[{text:actionLabel,href:actionHref,primary:true,sameWindow:true},{text:'Change linked PDF',href:'#',sameWindow:true,onClick:e=>{e.preventDefault();openEssentialLink(b);}}]:[{text:actionLabel,href:'#',primary:true,sameWindow:true,onClick:e=>{e.preventDefault();openEssentialLink(b);}}],
           ribbon:!!item,spineNote:item?'Ready':'Link'});
       }
       document.getElementById('native-collection-count').textContent=originalAvailabilityKnown?ready+' of '+total+' essential books ready offline · '+count+' ready of '+visible.length+' shown':'Checking linked original books…';
@@ -2132,7 +2166,7 @@ const originalSubjects=Object.freeze({"bunkerbot-compendium.pdf":"reference","tm
       const status=document.getElementById('native-resources-status'),grid=document.getElementById('native-resources-grid');
       try{
         const res=await fetch('/native/resources.json',{cache:'no-store'});if(!res.ok)throw Error('Library unavailable');
-        const rawResources=await res.json();linkedResources=uniqueLibraryLinks(rawResources);const duplicateKeys=duplicateLinkKeys(linkedResources);window.dispatchEvent(new CustomEvent('ll-shelf-resources',{detail:linkedResources}));originalAvailabilityKnown=true;grid.replaceChildren();renderOriginalCollection();
+        const rawResources=await res.json();linkedResources=uniqueLibraryLinks(rawResources);const duplicateKeys=duplicateLinkKeys(linkedResources);originalAvailabilityKnown=true;window.dispatchEvent(new CustomEvent('ll-shelf-resources',{detail:linkedResources}));grid.replaceChildren();renderOriginalCollection();
         for(const item of [...linkedResources].sort((a,b)=>String(nativeMeta(a.id).title||a.name).localeCompare(String(nativeMeta(b.id).title||b.name),undefined,{numeric:true,sensitivity:"base"}))){
           const meta=nativeMeta(item.id),card=document.createElement('div');card.className='pdf-card';const catalogueBook=(window.LIBRARY_PDFS||[]).find(b=>b.file.toLowerCase()===item.name.toLowerCase());
           const name=document.createElement('div');name.className='pdf-card-title';name.textContent=meta.title||(catalogueBook&&catalogueBook.title)||item.name.replace(/\.pdf$/i,'').replace(/_/g,' ');
