@@ -126,6 +126,8 @@ function sample(padding=0,withText=false){
   await library.locator('#native-original-heading .view-toggle-btn[data-mode="list"]').click();
   assert(await library.locator('#native-collection-grid .pdf-card').first().isVisible(),'Switching back to List must work');
  await library.locator('#personal-library-section > summary').click();
+ assert.equal(await library.locator('#library-settings').evaluate(e=>e.open),false);
+ await library.locator('#library-settings > summary').click();
  assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),12);
  assert.equal(await library.locator('#native-resources-grid .pdf-card').count(),21,'Repeated ID must not create another card');
  await library.locator('#personal-duplicates-only').check();

@@ -505,6 +505,17 @@ public final class KiwixActivity extends Activity {
         if(viewer!=null)applyReadingTheme(viewer);
         Toast.makeText(this,dark?"Dark reading mode":"Light reading mode",Toast.LENGTH_SHORT).show();
     }
+    private void launchEmbeddedPdf(String id,String entry){
+        if(closed||id==null||entry==null||entry.isEmpty()||entry.length()>4096)return;
+        startActivity(new Intent(this,EmbeddedPdfActivity.class).putExtra("zim-id",id).putExtra("zim-entry",entry));
+    }
+    private void showEmbeddedPdfs(){
+        if(closed||viewer==null)return;final String id; synchronized(archiveLock){id=currentId;}if(id==null)return;
+        worker.execute(()->{try{byte[][] rows;synchronized(archiveLock){if(handle==0||!id.equals(currentId))return;rows=ZimArchive.listPdfs(handle);}if(rows==null||rows.length<1||(rows.length-1)%3!=0)throw new IOException("Invalid catalogue");
+            String status=ZimArchive.decode(rows[0]);String[] entries=new String[(rows.length-1)/3],labels=new String[entries.length];for(int n=0;n<entries.length;n++){entries[n]=ZimArchive.decode(rows[1+n*3]);String name=ZimArchive.decode(rows[2+n*3]);labels[n]=name.isEmpty()?entries[n]:name;}
+            runOnUiThread(()->{if(closed||!id.equals(currentId))return;AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("PDFs in this book").setNegativeButton("Close",null);if(entries.length==0)dialog.setMessage("Complete".equals(status)?"No embedded PDFs found":status);else dialog.setItems(labels,(d,which)->launchEmbeddedPdf(id,entries[which]));dialog.show();});
+        }catch(Exception e){runOnUiThread(()->{if(!closed)Toast.makeText(this,"PDF catalogue unavailable",Toast.LENGTH_SHORT).show();});}});
+    }
     private void readerMenu(View anchor){
         PopupMenu menu=new PopupMenu(this,anchor);
         menu.getMenu().add(0,1,0,"Full screen");
@@ -512,11 +523,13 @@ public final class KiwixActivity extends Activity {
         menu.getMenu().add(1,4,2,"Dark reading mode").setCheckable(true).setChecked(darkReading);
         menu.getMenu().setGroupCheckable(1,true,true);
         menu.getMenu().add(0,3,3,"Reload article");
+        menu.getMenu().add(0,5,4,"PDFs in this book");
         menu.setOnMenuItemClickListener(item->{
             if(item.getItemId()==1)setReadingFullScreen(true);
             else if(item.getItemId()==2)setReadingTheme(false);
             else if(item.getItemId()==4)setReadingTheme(true);
             else if(item.getItemId()==3&&viewer!=null)viewer.reload();
+            else if(item.getItemId()==5)showEmbeddedPdfs();
             return true;
         });
         menu.show();
@@ -567,8 +580,9 @@ public final class KiwixActivity extends Activity {
                 final int generation=++navigationGeneration;resetHomeScroll=false;
                 worker.execute(()->{
                     try{
-                        Uri canonical;
-                        synchronized(archiveLock){if(!allowed(requested)||handle==0)return;canonical=address(ZimArchive.decode(ZimArchive.canonical(handle,ZimArchive.encode(path(requested)))));}
+                        Uri canonical;String pdfEntry=null,pdfId=null;
+                        synchronized(archiveLock){if(!allowed(requested)||handle==0)return;String resolved=ZimArchive.decode(ZimArchive.canonical(handle,ZimArchive.encode(path(requested))));canonical=address(resolved);if(resolved.toLowerCase(Locale.ROOT).endsWith(".pdf")){ZimArchive.pdfSize(handle,ZimArchive.encode(resolved));pdfEntry=resolved;pdfId=currentId;}}
+                        if(pdfEntry!=null){final String id=pdfId,entry=pdfEntry;runOnUiThread(()->{if(!closed&&viewer==v&&generation==navigationGeneration&&id.equals(currentId))launchEmbeddedPdf(id,entry);});return;}
                         if(requested.getEncodedQuery()!=null)canonical=canonical.buildUpon().encodedQuery(requested.getEncodedQuery()).build();
                         if(requested.getFragment()!=null)canonical=canonical.buildUpon().fragment(requested.getFragment()).build();
                         String next=canonical.toString();runOnUiThread(()->{if(!closed&&viewer==v&&generation==navigationGeneration&&allowed(Uri.parse(next)))v.loadUrl(next);});

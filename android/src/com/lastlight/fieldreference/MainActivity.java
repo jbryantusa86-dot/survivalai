@@ -16,7 +16,7 @@ import android.widget.Toast;
 import java.io.*;
 import java.util.*;
 
-public final class MainActivity extends Activity {
+public class MainActivity extends Activity {
  private static final String HOST = "last-light.reference.local";
  private static final String HOME = "https://" + HOST + "/index.html";
  private static final int PICK = 21, PICK_RESOURCES = 22, PICK_PDF_FOLDER = 23, PICK_PDF_BATCH = 24, PICK_REFERENCE_FOLDER = 25, PICK_MAPS = 26, SAVE_WAYPOINTS = 28, PICK_MAP_FOLDER = 29;
@@ -812,7 +812,8 @@ public final class MainActivity extends Activity {
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setMediaPlaybackRequiresUserGesture(true);
   web.addJavascriptInterface(new NativePdf(),"LastLightPdf");
-  localBunker=new LocalBunker(this,this::refreshInferenceScreen);web.addJavascriptInterface(localBunker,"LastLightAI");
+  final boolean embeddedOnly=this instanceof EmbeddedPdfActivity;
+  if(!embeddedOnly){localBunker=new LocalBunker(this,this::refreshInferenceScreen);web.addJavascriptInterface(localBunker,"LastLightAI");}
   web.setWebViewClient(new WebViewClient(){
    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon){stopGps();stopCompass();if(localBunker!=null)localBunker.cancel();super.onPageStarted(view,url,favicon);}
    @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req){return asset(req);}
@@ -822,6 +823,7 @@ public final class MainActivity extends Activity {
      if(req.isForMainFrame()&&"/native/reader-fullscreen/on".equals(path)){readerFullscreen(true);return true;}
      if(req.isForMainFrame()&&"/native/reader-fullscreen/off".equals(path)){readerFullscreen(false);return true;}
      if(req.isForMainFrame()&&readerFullscreen)readerFullscreen(false);
+     if(embeddedOnly)return !"/pdfs/reader.html".equals(path);
      if(req.isForMainFrame()&&"/native/select-ai-model".equals(path)){if(req.hasGesture())pickBunkerModel();return true;}
      if(req.isForMainFrame()&&"/native/kiwix-library".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class));return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/kiwix-open/")){
@@ -856,17 +858,18 @@ public final class MainActivity extends Activity {
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/unlink/")){unlinkResource(path.substring("/native/unlink/".length()));return true;}
      return false;
     }
-    if(req.isForMainFrame()&&req.hasGesture())openExternal(MainActivity.this,req.getUrl());
+    if(!embeddedOnly&&req.isForMainFrame()&&req.hasGesture())openExternal(MainActivity.this,req.getUrl());
     return true;
    }
   });
-  if(android.os.Build.VERSION.SDK_INT>=24){
+  if(!embeddedOnly&&android.os.Build.VERSION.SDK_INT>=24){
    ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient(){
     @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest req){return asset(req);}
    });
   }
   web.setWebChromeClient(new WebChromeClient(){
    @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> cb,FileChooserParams params){
+    if(embeddedOnly){cb.onReceiveValue(null);return true;}
     if(picker!=null)picker.onReceiveValue(null);picker=cb;
     Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
     intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -880,7 +883,8 @@ public final class MainActivity extends Activity {
     return true;
    }
   });
-  if(state==null||web.restoreState(state)==null)web.loadUrl(HOME);
+  if(embeddedOnly){String id=getIntent().getStringExtra("zim-id"),entry=getIntent().getStringExtra("zim-entry");if(!validId(id)||entry==null||entry.isEmpty()||entry.length()>4096||entry.indexOf('\0')>=0){finish();return;}web.loadUrl(new Uri.Builder().scheme("https").authority(HOST).path("/pdfs/reader.html").appendQueryParameter("zim",id).appendQueryParameter("entry",entry).build().toString());}
+  else if(state==null||web.restoreState(state)==null)web.loadUrl(HOME);
  }
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);

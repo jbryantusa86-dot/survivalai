@@ -315,7 +315,7 @@
       if (title && labelMap[title.textContent.trim()]) fold(el,labelMap[title.textContent.trim()]);
     });
     const hero = document.querySelector('.hero-dashboard');
-    if (hero) { const artwork=fold(hero,'Original Bunker Artwork & Guide'); if(artwork){home.before(artwork); artwork.open=true;} }
+    if (hero) { const artwork=fold(hero,'Last Light — Survival Guide'); if(artwork){home.before(artwork); artwork.open=true;} }
     // Direct anchor links should never land in a closed group.
     function revealAnchor() {
       let target;

@@ -989,6 +989,9 @@ async function browserChecks() {
   const expectedCategories={'4':'survival','12':'survival','30':'agriculture','41':'survival','45':'survival','46':'survival','47':'comms','48':'comms','57':'comms','58':'survival','59':'survival','60':'comms'};
   for(const [id,cat] of Object.entries(expectedCategories))if(categoryCheck[id]!==cat)fail('library-subjects','Wrong category for '+id);
   if(await pHome.locator('#native-collection-grid .pdf-card').count()!==32)fail('library-subjects','Default original collection must exclude legacy UK manual');
+  if(await pHome.locator('#library-settings').evaluate(e=>e.open))fail('library-settings','Settings must start collapsed');
+  if(await pHome.locator('#essential-priority .pdf-card').count()!==5)fail('library-settings','Five priority books missing');
+  await pHome.locator('#library-settings > summary').click();
   await pHome.locator('#native-original-search').fill('Bowditch');
   if(await pHome.locator('#native-collection-grid .pdf-card').count()!==1)fail('library-search','Original title search failed');
   await pHome.locator('#native-original-search').fill('');
@@ -1152,6 +1155,7 @@ async function browserChecks() {
   await pHome.goto('http://last-light.reference.local/sections/regions.html');
   if(await pHome.locator('#us-offline-map-note a[href="../maps.html"]').count()!==1||await pHome.getByText('US regional map tiles are not yet included in this build.',{exact:false}).count())fail('us-regions','Outdated map notice or missing offline map link');
   await pHome.goto('http://last-light.reference.local/literature.html');
+  if(!await pHome.locator('#library-settings').evaluate(e=>e.open))await pHome.locator('#library-settings > summary').click();
   await pHome.locator('#ll-recovery-panel > summary').click();
   await pHome.waitForFunction(()=>document.querySelector('#ll-recovery-status')?.textContent.includes('Inventory checked.'));
   const recovery=await pHome.evaluate(()=>{localStorage.setItem('aria-claude-key','private-test-only');localStorage.setItem('ll-ai-performance','fast-prompt');return window.llRecoveryBackup();});

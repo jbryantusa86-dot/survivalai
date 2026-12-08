@@ -201,17 +201,18 @@
     <!-- Filled from assets/js/library-data.js (the one list of bundled books) -->
     <div class="pdf-grid" id="bundled-grid"></div>
     <div id="native-original-panel" hidden>
-      <div class="pdf-section-header" id="native-original-heading">📚 Original Reference Books</div>
-      <p style="color:var(--text-2);font-size:.85em;">Your offline reference books. Scan your saved PDFs folder to add or refresh books without making copies.</p>
+      <div class="pdf-section-header" id="native-original-heading">📚 Essential Reference Books</div>
+      <p id="essential-library-intro" style="color:var(--text-2);font-size:.85em;">Scan your saved PDFs folder to link essential books without making copies.</p>
       <div id="native-pdf-toolbar" style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0;">
         <a class="btn btn-primary" href="/native/scan-pdf-folder">Scan PDF Folder</a>
         <a class="btn btn-outline" href="/native/add-pdf-batch">Select PDFs</a>
         <a class="btn btn-outline" href="/native/change-pdf-folder">Change PDF Folder</a>
       </div>
       <p id="native-collection-count" role="status" style="color:var(--amber);font-weight:600;font-size:.9em;"></p>
-      <label for="native-original-category">Browse by subject</label> <select id="native-original-category"><option value="all">All US and general references</option><option value="medical">Medical &amp; first aid</option><option value="power">Power &amp; fuel</option><option value="survival">Survival &amp; preparedness</option><option value="food">Food &amp; homesteading</option><option value="skills">Engineering &amp; practical skills</option><option value="comms">Communications &amp; navigation</option><option value="literature">Literature &amp; philosophy</option><option value="sanitation">Water &amp; Sanitation</option><option value="security">Security</option><option value="reference">General Reference</option><option value="legacy">Legacy UK reference (not US guidance)</option></select>
-      <input id="native-original-search" type="search" placeholder="Find an original reference book" aria-label="Search original reference books" autocomplete="off">
+      <div id="essential-filter-controls"><label for="native-original-category">Browse by subject</label> <select id="native-original-category"><option value="all">All US and general references</option><option value="medical">Medical &amp; first aid</option><option value="power">Power &amp; fuel</option><option value="survival">Survival &amp; preparedness</option><option value="food">Food &amp; homesteading</option><option value="skills">Engineering &amp; practical skills</option><option value="comms">Communications &amp; navigation</option><option value="literature">Literature &amp; philosophy</option><option value="sanitation">Water &amp; Sanitation</option><option value="security">Security</option><option value="reference">General Reference</option><option value="legacy">Legacy UK reference (not US guidance)</option></select>
+      <input id="native-original-search" type="search" placeholder="Find an essential reference book" aria-label="Search original reference books" autocomplete="off">
       <label style="display:block;margin:.4rem 0 .8rem;"><input id="native-original-ready" type="checkbox"> Available offline only</label>
+      </div><div id="essential-priority" aria-label="72-hour essential reading" style="margin:.65rem 0;"></div>
       <div id="native-original-shelf"></div>
       <div id="native-collection-grid" class="pdf-grid"></div>
     </div>
@@ -219,7 +220,7 @@
     <!-- ── PERSONAL LIBRARY ──────────────────────────────── -->
     <details id="personal-library-section" open>
     <summary>📚 My Library <span id="personal-library-count"></span></summary>
-    <div class="pdf-section-header" style="margin-top:.75rem;flex-wrap:wrap;">
+    <div id="personal-management"><div class="pdf-section-header" style="margin-top:.75rem;flex-wrap:wrap;">
       Manage resources
       <div style="margin-left:auto;display:flex;gap:0.5rem;flex-wrap:wrap;max-width:100%;">
         <button class="btn btn-sm" onclick="openAddModal()" style="font-size:0.75rem;padding:0.25rem 0.75rem;">+ Add Resource</button>
@@ -227,7 +228,7 @@
         <label class="btn btn-sm" style="font-size:0.75rem;padding:0.25rem 0.75rem;cursor:pointer;" title="Import from JSON">Import<input type="file" accept=".json" style="display:none" onchange="importLibraryFile(event)"></label>
       </div>
     </div>
-    <p style="color:var(--text-2);font-size:0.84em;margin:-0.25rem 0 0.85rem;">Add your own books, links, and notes. Bunker Bot can reference your notes when answering questions.</p>
+    <p style="color:var(--text-2);font-size:0.84em;margin:-0.25rem 0 0.85rem;">Add your own books, links, and notes. Bunker Bot can reference your notes when answering questions.</p></div>
 
     <div id="native-resources-panel" hidden>
       <details id="personal-ai-index" style="border:1px solid var(--border);padding:.8rem;border-radius:6px;margin:.5rem 0;">
@@ -242,19 +243,20 @@
         <p style="font-size:.8em;color:var(--text-2);">Index additional linked PDFs once. Text only; no original file copies. Keep this page open while indexing. Scanned pages without text may need OCR.</p>
         <div id="personal-ai-index-details" style="font-size:.8em;overflow-wrap:anywhere;"></div>
       </details>
-      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0;">
+      <div id="personal-add-controls" style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0;">
         <a class="btn btn-sm btn-outline" href="/native/add-pdf-batch">+ Add PDFs</a>
       </div>
-      <p style="color:var(--text-2);font-size:.85em;">Personal PDFs share the saved folder and scan controls above. Original files are not copied or deleted.</p>
+      <p id="personal-link-explanation" style="color:var(--text-2);font-size:.85em;">Personal PDFs share the saved folder and scan controls. Original files are not copied or deleted.</p>
       
       <p id="native-resources-status" role="status" style="font-size:.82em;color:var(--text-2);"></p>
-      <label for="personal-pdf-search" style="font-size:.85em;color:var(--text-2);">Find a linked PDF</label>
+      <div id="personal-filter-controls"><label for="personal-pdf-search" style="font-size:.85em;color:var(--text-2);">Find a linked PDF</label>
       <input id="personal-pdf-search" type="search" placeholder="Search title, author or tags…" autocomplete="off">
     <label for="personal-category" style="display:block;margin:.4rem 0;">Subject</label><select id="personal-category" style="max-width:100%;width:100%;padding:.5rem;"><option value="all">All subjects</option><option value="uncategorized">Uncategorized</option><option value="medical">Medical &amp; First Aid</option><option value="power">Power &amp; Fuel</option><option value="survival">Survival &amp; Preparedness</option><option value="food">Food &amp; Homesteading</option><option value="skills">Engineering &amp; Practical Skills</option><option value="comms">Communications &amp; Navigation</option><option value="literature">Literature &amp; Philosophy</option><option value="sanitation">Water &amp; Sanitation</option><option value="security">Security</option><option value="reference">General Reference</option><option value="other">Other</option></select>
     <label style="display:block;margin:.4rem 0;"><input id="personal-ready-only" type="checkbox"> Available offline only</label>
     <label style="display:block;margin:.4rem 0;"><input id="personal-duplicates-only" type="checkbox"> Possible duplicates only</label>
-      <label style="display:block;margin:.65rem 0;font-size:.85em;color:var(--text-2);"><input type="checkbox" id="personal-show-originals"> Include original collection (manage links)</label>
-      <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;"><p id="personal-pdf-results" role="status" style="font-size:.8em;color:var(--text-2);margin:.3rem 0;"></p><button type="button" class="btn btn-sm" id="personal-reset-filters">Clear filters</button></div>
+      <label style="display:block;margin:.65rem 0;font-size:.85em;color:var(--text-2);"><input type="checkbox" id="personal-show-originals"> Include essential collection (manage links)</label>
+      <button type="button" class="btn btn-sm" id="personal-reset-filters">Clear filters</button></div>
+      <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;"><p id="personal-pdf-results" role="status" style="font-size:.8em;color:var(--text-2);margin:.3rem 0;"></p></div>
       <div id="native-resources-grid" class="pdf-grid"></div>
       <button type="button" class="btn btn-sm" id="personal-show-more" hidden>Show more PDFs</button>
     </div>
@@ -267,7 +269,7 @@
     </details>
 
     <!-- ── BUNKER BOT KNOWLEDGE BASE ───────────────────────────── -->
-    <div class="pdf-section-header" style="margin-top:1.5rem;">
+    <div id="knowledge-base-content"><div class="pdf-section-header" style="margin-top:1.5rem;">
       🤖 Bunker Bot Knowledge Base
     </div>
     <p style="color:var(--text-2);font-size:0.84em;margin:-0.25rem 0 0.85rem;">
@@ -294,6 +296,7 @@
       <div style="font-size:0.75em;color:var(--text-3);margin-top:0.35rem;">Auto-saved to browser storage.</div>
     </div>
 
+    </div>
     <!-- ── ADD RESOURCE MODAL ────────────────────────────── -->
 
 
@@ -2048,7 +2051,15 @@
     let originalShelf=null, originalAvailabilityKnown=false;
     const originalSubjects=Object.freeze({"bunkerbot-compendium.pdf":"reference","tm5-685-generators.pdf":"power","fema-wood-gas-generator.pdf":"power","nrel-biodiesel-guide.pdf":"power","fuel-from-farms-ethanol.pdf":"power","fm-3-05-70-survival.pdf":"survival","fm-21-76-survival-1957.pdf":"survival","nuclear-war-survival.pdf":"survival","fm-4-25-11-first-aid.pdf":"medical","emergency-war-surgery.pdf":"medical","where-there-is-no-doctor.pdf":"medical","where-there-is-no-dentist.pdf":"medical","aerie-backcountry-medicine.pdf":"medical","book-for-midwives.pdf":"medical","sf-medical-handbook.pdf":"medical","ships-medicine-chest.pdf":"medical","fm-21-10-field-hygiene.pdf":"sanitation","humanure-handbook.pdf":"sanitation","ranger-handbook.pdf":"security","fm-6-02-signal-ops.pdf":"comms","bowditch-navigator.pdf":"comms","uk-emergency-preparedness.pdf":"legacy","usda-home-canning.pdf":"food","sturtevant-edible-plants.pdf":"food","farm-household-cyclopedia.pdf":"food","fm-5-426-carpentry.pdf":"skills","henleys-formulas.pdf":"skills","knots-splices-ropework.pdf":"skills","art-of-war-sun-tzu.pdf":"literature","kjv-bible.pdf":"literature","shakespeare-complete.pdf":"literature","meditations-marcus-aurelius.pdf":"literature","aesops-fables.pdf":"literature"});
     function originalCategory(b){return originalSubjects[String(b.file).toLowerCase()]||"reference";}
+    function renderEssentialPriority(){
+      const host=document.getElementById('essential-priority');if(!host)return;host.replaceChildren();
+      const heading=document.createElement('h3');heading.textContent='72-hour essentials';host.append(heading);
+      const books=[['Where There Is No Doctor','where-there-is-no-doctor.pdf'],['Nuclear War Survival Skills','nuclear-war-survival.pdf'],['The Encyclopedia of Country Living',null],['US Army Survival Manual FM 3-05.70','fm-3-05-70-survival.pdf'],['Deep Survival: Who Lives, Who Dies, and Why',null]];
+      const norm=v=>String(v||'').normalize('NFKD').toLowerCase().replace(/\.pdf$/,'').replace(/[^a-z0-9]+/g,' ').trim();
+      const list=document.createElement('div');list.className='pdf-grid';for(const [title,file] of books){const card=document.createElement('div');card.className='pdf-card';const name=document.createElement('div');name.className='pdf-card-title';name.textContent=title;const info=document.createElement('div');info.className='pdf-card-author';const matches=originalAvailabilityKnown?linkedResources.filter(r=>r.available!==false&&((file&&r.name.toLowerCase()===file)||norm(r.name)===norm(title)||norm(nativeMeta(r.id).title)===norm(title))):[];info.textContent=matches.length===1?'Available offline':matches.length>1?'Multiple matches — select in My Library':originalAvailabilityKnown?'Link your copy':'Availability not confirmed';const link=document.createElement('a');link.className='pdf-open-btn';link.textContent=matches.length===1?'Read PDF':'Library settings';link.href=matches.length===1?'pdfs/reader.html?native='+encodeURIComponent(matches[0].id):'#library-settings';card.append(name,info,link);list.append(card);}host.append(list);
+    }
     function renderOriginalCollection(){
+      renderEssentialPriority();
       const catalogue=window.LIBRARY_PDFS||[],grid=document.getElementById('native-collection-grid');
       if(!grid)return;grid.replaceChildren();let count=0;
       const shelfItems=[];
@@ -2083,7 +2094,7 @@
       if(window.Bookshelf){
         const host=document.getElementById('native-original-shelf');
         if(!originalShelf){
-          originalShelf=Bookshelf.mount(host,shelfItems,{label:'Original reference PDFs bookshelf'});
+          originalShelf=Bookshelf.mount(host,shelfItems,{label:'Essential reference PDFs bookshelf'});
           const toggle=Bookshelf.viewToggle('native-original-pdfs',mode=>{
             host.classList.toggle('is-shelf-hidden',mode!=='shelf');
             grid.classList.toggle('is-shelf-hidden',mode==='shelf');
@@ -2170,9 +2181,13 @@
       document.getElementById('native-original-category').addEventListener('change',renderOriginalCollection);
       document.getElementById('native-original-search').addEventListener('input',renderOriginalCollection);
       document.getElementById('native-original-ready').addEventListener('change',renderOriginalCollection);
-      document.querySelector('.section-subtitle').textContent='Browse original books by subject, manage your own PDFs, or expand the curated reference collection. Linked files stay in their original folders.';
+      document.querySelector('.section-subtitle').textContent='Essential references, personal PDFs and curated reading. Open Library settings to manage files, search filters and Bunker Bot.';
       const intro=document.querySelector('.section-badges');if(intro)intro.hidden=true;
-      const indexPanel=document.getElementById('personal-ai-index');const fold=document.createElement('details');fold.className='ll-library-fold';const summary=document.createElement('summary');summary.textContent='PDF search and indexing';fold.append(summary);indexPanel.before(fold);fold.append(indexPanel);
+      const settings=document.createElement('details');settings.id='library-settings';settings.className='ll-library-fold';const summary=document.createElement('summary');summary.textContent='Library settings & management';settings.append(summary);document.getElementById('native-original-panel').before(settings);
+      for(const id of ['essential-library-intro','native-pdf-toolbar','essential-filter-controls','personal-management','personal-add-controls','personal-link-explanation','personal-filter-controls','native-resources-status','personal-ai-index'])settings.append(document.getElementById(id));
+      const knowledge=document.createElement('details');knowledge.id='library-knowledge-settings';knowledge.className='ll-library-fold';const ks=document.createElement('summary');ks.textContent='Bunker Bot knowledge base';knowledge.append(ks,document.getElementById('knowledge-base-content'));settings.append(knowledge,document.getElementById('ll-recovery-panel'));
+      function revealLibraryAnchor(){let target;try{target=document.getElementById(decodeURIComponent(location.hash.slice(1)));}catch{}if(!target)return;for(let node=target;node;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;}
+      window.addEventListener('hashchange',revealLibraryAnchor);revealLibraryAnchor();
       const p72=document.querySelector('.reading-72'),pStart=document.querySelector('.reading-box');
       for(const p of [p72,pStart])if(p)p.innerHTML=p.innerHTML.replace(/<strong>SAS Survival Handbook<\/strong> \(Wiseman\)/g,'<strong>US Army Survival Manual FM 3-05.70</strong>');
       function foldRange(first,last,title){if(!first||!last||first.parentNode!==last.parentNode)return;const d=document.createElement('details');d.className='ll-library-fold';const s=document.createElement('summary');s.textContent=title;d.append(s);first.before(d);let node=first;while(node){const next=node.nextSibling;d.append(node);if(node===last)break;node=next;}}
