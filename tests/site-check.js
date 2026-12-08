@@ -656,6 +656,13 @@ async function browserChecks() {
   if(!bagText.includes('At least 1 US gallon/person/day')||!bagText.includes('At least 3 US gallons of stored water')||bagText.includes('3 L/person/day')||bagText.includes('local/BBC'))fail('bag-us-consistency','Inconsistent water or broadcast guidance');
   if(!await pHome.locator('body').evaluate(e=>e.classList.contains('ll-personal-static-art')))fail('personal-art','Static decoration mode missing');
   if(await pHome.locator('.sec-art .sa-ring').count()&&await pHome.locator('.sec-art .sa-ring').first().evaluate(e=>getComputedStyle(e).animationName)!=='none')fail('personal-art','Decorative animations still running');
+  await pHome.goto('http://last-light.reference.local/about.html');
+  if(!await pHome.locator('#personal-about').isVisible()||!await pHome.locator('#personal-about').innerText().then(v=>v.includes('What we built')&&v.includes('Bunker Bot')))fail('personal-about','Personal About missing');
+  if(await pHome.locator('#sidebar a[href="changelog.html"]').count())fail('personal-about','Changelog still in sidebar');
+  if(await pHome.locator('#personal-about a[href="https://github.com/hamtechautomation/survivalai"]').count()!==1)fail('personal-about','Original attribution missing');
+  await pHome.goto('http://last-light.reference.local/changelog.html');await pHome.waitForURL('**/about.html');
+  await pHome.waitForFunction(()=>typeof window.guideSearch==='function');
+  if(await pHome.evaluate(()=>window.guideSearch('changelog version history',100).some(e=>e.section==='changelog')))fail('personal-about','Changelog appears in search');
   // Cross-section combustion guidance must not contradict the US home safety guidance.
   for(const [page,required,forbidden] of [['bug-out-bag','An open window or CO alarm does not make indoor use safe','used outdoors or in a well-ventilated space'],['fire-warmth','without obstructing exits, required ventilation','HETAS-installed'],['field-shelter','A smoke hole does not establish safety','a stone hearth with a smoke hole'],['shelter','Do not substitute improvised ductwork','two cardboard tubes']]){
     await pHome.goto('http://last-light.reference.local/sections/'+page+'.html');

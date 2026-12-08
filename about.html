@@ -76,6 +76,7 @@
 <main class="main-content" id="main-content">
 <div class="content-wrapper">
 
+  <div data-personal-hide>
   <div class="section-header">
     <h1>About The Last Light<span class="ll-spark" aria-hidden="true"></span></h1>
     <p class="section-desc">A complete, fully-offline survival library — built for the moment the grid isn't there.</p>
@@ -113,9 +114,27 @@
   </div>
   <p style="font-size:var(--fs-sm);color:var(--text-3);max-width:60ch;margin-top:.6rem">Credits: bundled reference works are public-domain or Creative Commons (US Army manuals, the Hesperian guides, Bowditch's <em>Navigator</em>, and more); the offline globe uses NASA's public-domain Earth imagery; maps use OpenStreetMap via PMTiles, and the Expansion Library uses Kiwix. Donations appear as <strong>TRADETRACKHQ</strong> on your statement.</p>
 
+  </div>
+  <article id="personal-about" data-personal-show hidden>
+    <header class="section-header"><h1>About Last Light</h1><p class="section-desc">Personal US Offline Edition</p></header>
+    <p class="about-lead">Last Light is an offline emergency preparedness and reference system built for everyday readiness and extended disruptions. We adapted the original survival guide into a personal Android application with local books, maps and AI, tailored to American households and the Mid-South.</p>
+    <h2>What we built</h2>
+    <div class="ethos">
+      <div class="card"><h3>Offline reference library</h3><p>Essential books and subject shelves, personal PDFs, searchable Kiwix archives and embedded PDF reading. Link existing files without making unnecessary copies.</p></div>
+      <div class="card"><h3>Bunker Bot</h3><p>On-device AI using a compatible locally stored model, with searchable guide passages, indexed PDF excerpts and Kiwix references when available. No cloud inference is required. Source labels help you check retrieved evidence; generated answers can be wrong.</p></div>
+      <div class="card"><h3>Offline maps and navigation</h3><p>Linked regional maps for Memphis, Olive Branch and surrounding areas, with GPS when a fix is available, compass, coordinates and saved waypoints. No live hazard or routing service is implied.</p></div>
+      <div class="card"><h3>US preparedness</h3><p>American measurements, US emergency guidance, household readiness, communications references, engineering, food and water, and practical emergency tools. Selected inherited content has been revised for US use; not every reference has been independently validated.</p></div>
+      <div class="card"><h3>Designed for offline use</h3><p>The Android app has no Internet permission. The core guide is installed locally; books, maps and model files must be acquired and linked separately. External references can be opened deliberately in a browser when connected.</p></div>
+      <div class="card"><h3>Preserve and recover</h3><p>Signed installation packages, matching source archives and SHA-256 checksums support offline backups. Library recovery exports selected settings and link inventories, not the original files. Keep your resource files and installer on a separate backup drive.</p></div>
+    </div>
+    <h2>Project direction</h2><p>Our goal is a dependable personal reference system for phones, tablets and an offline emergency drive. A portable Windows companion is in development; its features are not claimed as finished here.</p>
+    <div class="callout callout-amber"><div class="callout-content"><strong>Reference, not certification</strong><p>Emergency, medical and engineering material may be incomplete or outdated. Verify critical decisions using current official guidance and qualified professionals when available. Local AI is a search and explanation aid, not a substitute for expertise.</p></div></div>
+    <details class="ll-about-credits"><summary>Credits, source and licenses</summary><p>Adapted from <a href="https://github.com/hamtechautomation/survivalai">The Last Light Survival Guide / Bunker Bot</a> by Josh Ham (Ham Tech Automation), copyright 2026. This personal edition modifies the original interface, Android runtime, localization, library, maps and AI integration. The original artwork and attribution remain.</p><p>Project code: MIT license (LICENSE-CODE). Authored guide content: <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Bundled and linked works retain their own licenses; see the matching source archive and component notices. Kiwix/libzim, llama.cpp, PDF.js, OpenStreetMap/PMTiles and NASA imagery retain applicable credits and licenses.</p><p><a href="https://github.com/jbryantusa86-dot/survivalai">Personal edition source repository</a></p></details>
+  </article>
+  <style>#personal-about .about-lead,#personal-about .ethos .card,#personal-about .callout-amber{animation:none;opacity:1;transform:none}#personal-about .ll-about-credits{margin:1rem 0;padding:.8rem;border:1px solid var(--border);border-radius:8px}</style>
   <nav class="section-pagination no-print" aria-label="Section navigation">
     <a href="index.html" class="pagination-btn pagination-home">Home</a>
-    <a href="download.html" class="pagination-btn pagination-next">Download →</a>
+    <a href="download.html" data-personal-hide class="pagination-btn pagination-next">Download →</a>
   </nav>
 </div>
 </main>

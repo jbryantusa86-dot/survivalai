@@ -398,7 +398,7 @@
 
     /* DOWNLOAD & SUPPORT */
     { id:'download', title:'Download & Support', section:'download', sectionLabel:'Download', file:'download.html', anchor:'', content:'download offline copy USB drive zip package lite standard install llamafile offline AI model donate support donation ko-fi keep on pen drive get the guide', tags:['download','offline copy','zip','llamafile','donate','support'] },
-    { id:'about', title:'About The Last Light', section:'about', sectionLabel:'About', file:'about.html', anchor:'', content:'about project ethos offline first zero dependencies private local AI resilient free open source CC BY-SA github contribute donate credits mission why', tags:['about','project','ethos','open source','credits'] },
+    { id:'about', title:'About The Last Light', section:'about', sectionLabel:'About', file:'about.html', anchor:'', content:'about project offline reference library personal PDFs Kiwix local AI Bunker Bot US preparedness Memphis Olive Branch offline maps backup credits MIT CC BY-SA', tags:['about','project','ethos','open source','credits'] },
 
     /* EXPANSION LIBRARY */
     { id:'expansion', title:'Expansion Library — Wikipedia, Gutenberg & Offline Maps', section:'expansion', sectionLabel:'Expansion Library', file:'expansion.html', anchor:'', content:'expansion library Kiwix ZIM Wikipedia offline Project Gutenberg WikiMed Wiktionary iFixit Wikivoyage ebooks offline reader maps GPS Organic Maps OsmAnd OpenStreetMap USGS topographic PMTiles Memphis Mid-South', tags:['kiwix','zim','wikipedia','gutenberg','offline','expansion','download','maps','navigation','GPS','osm'] },
@@ -770,7 +770,7 @@
   /* Typo tolerance: snap an unknown word to a known one 1 edit away
      ("bleding" → "bleeding", "hypotermia" → "hypothermia"). */
   let VOCAB = null;
-  function availableEntry(e){const personal=typeof location !== 'undefined' && location.hostname === 'last-light.reference.local';return e.id==='library-recovery'?personal:!(personal && (e.section === 'download' || /^region-/.test(e.section)));}
+  function availableEntry(e){const personal=typeof location !== 'undefined' && location.hostname === 'last-light.reference.local';return e.id==='library-recovery'?personal:!(personal && (e.section === 'download' || e.section === 'changelog' || /^region-/.test(e.section)));}
   function vocab() {
     if (VOCAB) return VOCAB;
     VOCAB = new Set(Object.keys(SYNONYMS));

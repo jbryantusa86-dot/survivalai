@@ -218,9 +218,10 @@
   function init() {
     // Old bookmarks must not open jurisdiction-specific emergency instructions in the US edition.
     if(PERSONAL_ANDROID&&/^\/sections\/region-(?:yorkshire|cumbria|peak-district|wales|scottish-highlands)\.html$/.test(location.pathname)){location.replace('/sections/regions.html');return;}
+    if(PERSONAL_ANDROID&&/\/changelog\.html$/.test(location.pathname)){location.replace('/about.html');return;}
     // Hide archived content before deriving page navigation, reading aids or diagrams.
     if(PERSONAL_ANDROID)document.querySelectorAll('[data-personal-hide],[data-legacy-reference]').forEach(e=>{e.hidden=true;e.style.display='none';});
-    if(PERSONAL_ANDROID)document.body.classList.add('ll-personal-static-art');
+    if(PERSONAL_ANDROID){document.body.classList.add('ll-personal-static-art');document.querySelectorAll('[data-personal-show]').forEach(e=>{e.hidden=false;e.style.display='';});}
     addSkipNav();
     injectNightFilter();
     injectManifest();
@@ -265,6 +266,7 @@
 
   function personalizeAndroid() {
     document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(a&&/^https?:/i.test(a.getAttribute('href')||''))a.target='_self';},true);
+    document.querySelectorAll('a[href="changelog.html"],a[href="../changelog.html"]').forEach(a=>{a.hidden=true;a.style.display='none';});
     document.querySelectorAll('a[href="download.html"],a[href="download.html#support"],a[href="../download.html"],a[href="../download.html#support"]').forEach(a => { a.hidden = true; a.style.display = 'none'; });
     const stat = document.querySelector('.sidebar-live-label');
     if (stat) stat.textContent = 'Personal offline edition';
@@ -449,7 +451,7 @@
     const title = cur ? cur.label : (document.querySelector('.page-title, h1') || {}).textContent || document.title.split(' — ')[0];
     if (!title || /^home\.html$/.test(rootPath())) return;
     try {
-      const list = JSON.parse(localStorage.getItem('ll-recent') || '[]').filter(r => r.href !== rootPath());
+      const list = JSON.parse(localStorage.getItem('ll-recent') || '[]').filter(r => r.href !== rootPath()&&(!PERSONAL_ANDROID||r.href!=='changelog.html'));
       list.unshift({ href: rootPath(), title: title.trim(), group: cur ? cur.group : '' });
       localStorage.setItem('ll-recent', JSON.stringify(list.slice(0, 8)));
     } catch (e) {}
@@ -601,7 +603,7 @@
       { href: 'about.html', label: 'About', group: 'Help' },
       { href: 'changelog.html', label: 'Changelog', group: 'Help' },
     ];
-    const pages = () => navPagesWithGroups().map(p => ({ href: p.href, label: p.label, group: p.group || '' })).concat(EXTRA);
+    const pages = () => navPagesWithGroups().map(p => ({ href: p.href, label: p.label, group: p.group || '' })).concat(EXTRA).filter(p=>!PERSONAL_ANDROID||p.href!=='changelog.html');
     const row = (href, title, sub, icon) =>
       `<a class="palette-item" role="option" href="${base}${href}">${icon ? `<span class="palette-ico">${icon}</span>` : ''}
          <span class="palette-text"><span class="palette-t">${title}</span>${sub ? `<span class="palette-s">${esc(sub)}</span>` : ''}</span></a>`;
@@ -1846,7 +1848,7 @@
         <div class="sidebar-minor">
           <a href="${base}ai-setup.html">${ICONS.robot} Bunker Bot setup</a>
           <a href="${base}about.html">${ICONS.info} About</a>
-          <a href="${base}changelog.html">${ICONS.changelog} Changelog</a>
+          ${PERSONAL_ANDROID?'':`<a href="${base}changelog.html">${ICONS.changelog} Changelog</a>`}
         </div>
         <div class="sidebar-live-indicator">
           <span class="sidebar-live-dot"></span>
