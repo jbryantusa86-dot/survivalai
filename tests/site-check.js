@@ -62,6 +62,13 @@ function checkTarget(check, from, href) {
 try { new vm.Script(read('assets/js/calc.js'), { filename: 'assets/js/calc.js' }); }
 catch (e) { fail('calc-syntax', e.message); }
 
+/* Parse and evaluate practical skill data before browser checks. */
+try {
+  const data = vm.runInNewContext(read('assets/js/skills-data.js')+'\nSKILLS;', {}, { filename:'assets/js/skills-data.js' });
+  if(!Array.isArray(data)||!data.length||data.some(s=>!Array.isArray(s.steps)||!s.steps.length))throw Error('Missing practical skill data');
+  new vm.Script(read('assets/js/skills.js'), { filename:'assets/js/skills.js' });
+} catch(e) { fail('skills-syntax',e.message); }
+
 /* Offline evidence ranking and deterministic water storage regressions. */
 try {
   const bot=read('assets/js/bunker-bot.js');
