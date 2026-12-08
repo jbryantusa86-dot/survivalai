@@ -215,6 +215,17 @@ async function browserChecks() {
     for (const e of errors) fail('js-error', `${p}: ${e}`);
   }
 
+  // Emergency print control remains visible on mobile and invokes the browser print fallback.
+  await page.goto(BASE_URL + "quick-reference.html");
+  const printCard=page.locator("#print-emergency-card");
+  if(!await printCard.isVisible())fail("emergency-print","Mobile print control hidden");
+  await page.evaluate(()=>{window.print=()=>{window.__cardPrinted=true;};});
+  await printCard.click();
+  if(!await page.evaluate(()=>window.__cardPrinted===true))fail("emergency-print","Browser print fallback not invoked");
+  await page.emulateMedia({media:"print"});
+  if(await printCard.isVisible())fail("emergency-print","Print controls visible on printed card");
+  await page.emulateMedia({media:"screen"});
+
   // Prev/Next walks the guide in menu order and never repeats a page.
   const deskContext = await structuralContext({ viewport: { width: 1280, height: 900 } });
   const desk = await deskContext.newPage();
@@ -651,6 +662,9 @@ async function browserChecks() {
   });
   await personal.addInitScript(()=>{window.LastLightAI={status:()=>JSON.stringify({available:true,model:'',state:'idle'}),start:()=>false,cancel:()=>{}};});
   const pHome = await personal.newPage();
+  await pHome.goto("http://last-light.reference.local/quick-reference.html");
+  const nativePrint=pHome.locator("#print-emergency-card");
+  if(!await nativePrint.isVisible()||await nativePrint.getAttribute("href")!=="/native/print-emergency-card")fail("emergency-print","Native print action missing");
   await pHome.goto('http://last-light.reference.local/sections/bug-out-bag.html');
   const bagText=await pHome.locator('.content-wrapper').innerText();
   if(!bagText.includes('At least 1 US gallon/person/day')||!bagText.includes('At least 3 US gallons of stored water')||bagText.includes('3 L/person/day')||bagText.includes('local/BBC'))fail('bag-us-consistency','Inconsistent water or broadcast guidance');

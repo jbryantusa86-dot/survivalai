@@ -59,7 +59,6 @@
     <span class="page-title">Emergency Quick Reference</span>
   </div>
   <div class="header-actions">
-    <button onclick="window.print()" class="btn btn-sm btn-danger">🖨️ Print This Card</button>
     <button id="aria-toggle" class="btn btn-sm btn-primary">🤖 Bunker Bot</button>
   </div>
 </header>
@@ -71,7 +70,8 @@
     <span class="callout-icon">🖨️</span>
     <div class="callout-content">
       <strong>Print this page</strong>
-      <p>Click the <strong>Print This Card</strong> button above to generate a clean, printer-friendly emergency reference card. Print double-sided on a single sheet of paper. Laminate it for durability. Keep one in your go-bag, car, and home.</p>
+      <p>Use the button below to print the emergency reference card or save it as a PDF. Check the print preview and select double-sided printing if available. Laminate a printed copy for durability. Keep one in your go-bag, car, and home.</p>
+      <a id="print-emergency-card" class="btn btn-primary" style="margin-top:var(--sp-sm);white-space:normal" href="/native/print-emergency-card" onclick="if(location.hostname!==\'last-light.reference.local\'){event.preventDefault();window.print();}">🖨️ Print / Save as PDF</a>
     </div>
   </div>
 

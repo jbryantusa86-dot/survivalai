@@ -801,6 +801,17 @@ public class MainActivity extends Activity {
    return new WebResourceResponse(type,type.startsWith("text/")||type.contains("javascript")||type.equals("application/json")?"UTF-8":null,200,"OK",headers,stream);
   } catch(IOException e) {return error(404,"Not bundled in this preview");}
  }
+ private void printEmergencyCard(WebView view){
+  try{
+   Uri current=Uri.parse(view.getUrl()==null?"":view.getUrl());
+   if(!isLocal(current)||!"/quick-reference.html".equals(current.getPath()))return;
+   android.print.PrintManager manager=(android.print.PrintManager)getSystemService(PRINT_SERVICE);
+   if(manager==null)throw new IllegalStateException("Print service unavailable");
+   String job="Last Light Emergency Reference Card";
+   android.print.PrintAttributes attrs=new android.print.PrintAttributes.Builder().setMediaSize(android.print.PrintAttributes.MediaSize.NA_LETTER).setColorMode(android.print.PrintAttributes.COLOR_MODE_MONOCHROME).build();
+   manager.print(job,view.createPrintDocumentAdapter(job),attrs);
+  }catch(Exception e){Toast.makeText(this,"Printing unavailable. Check Android print services.",Toast.LENGTH_LONG).show();}
+ }
  @Override public void onCreate(Bundle state) {
   super.onCreate(state);
   web=new WebView(this);setContentView(web);
@@ -824,6 +835,7 @@ public class MainActivity extends Activity {
      if(req.isForMainFrame()&&"/native/reader-fullscreen/off".equals(path)){readerFullscreen(false);return true;}
      if(req.isForMainFrame()&&readerFullscreen)readerFullscreen(false);
      if(embeddedOnly)return !"/pdfs/reader.html".equals(path);
+     if(req.isForMainFrame()&&"/native/print-emergency-card".equals(path)){if(req.hasGesture())printEmergencyCard(view);return true;}
      if(req.isForMainFrame()&&"/native/select-ai-model".equals(path)){if(req.hasGesture())pickBunkerModel();return true;}
      if(req.isForMainFrame()&&"/native/kiwix-library".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class));return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/kiwix-open/")){
