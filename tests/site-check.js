@@ -230,6 +230,48 @@ async function browserChecks() {
   await page.goto(BASE_URL + "print-essentials.html");
   if(await page.locator('.pe-actions a[href="quick-reference.html"]').innerText()!=="Quick Reference Sheet"||await page.locator('.pe-kit a[href="quick-reference.html"] strong').innerText()!=="2 · Quick Reference Sheet")fail("print-kit-labels","Quick Reference Sheet labels inconsistent");
 
+  // Traverse practical-skill steps and ensure each displayed diagram belongs to the active step.
+  await page.goto(BASE_URL + "skills.html");
+  const skillArtIssues = await page.evaluate(() => {
+    const issues = [];
+    let reused = 0;
+    for (const skill of SKILLS) {
+      window.skillsOpen(skill.id);
+      const seen = new Set();
+      for (let i=0;i<skill.steps.length;i++) {
+        window.skillsStepNav(1);
+        const step=skill.steps[i];
+        const body=document.getElementById("sm-body");
+        const actual=body.querySelector(".sm-svg-wrap");
+        const expected=step.svg && skill.steps.filter(x=>x.svg===step.svg).length===1;
+        const key=skill.id+"-"+(i+1);
+        if(body.querySelector(".sm-step-title")?.textContent!==step.title)issues.push(key+": wrong step title");
+        if(!!actual!==!!expected)issues.push(key+": incorrect diagram presence");
+        if(actual){
+          if(actual.dataset.stepDiagram!==String(i+1))issues.push(key+": incorrect diagram step");
+          const svg=actual.querySelector("svg");
+          if(!svg||seen.has(svg.outerHTML))issues.push(key+": missing or repeated diagram");
+          if(svg){seen.add(svg.outerHTML);if(svg.dataset.artworkSource){
+            reused++;
+            if(svg.querySelector("[data-s]"))issues.push(key+": unselected animation frames remain");
+            for(const el of svg.querySelectorAll("[href]")){
+              const target=el.getAttribute("href");
+              if(target?.startsWith("#")&&!Array.from(svg.querySelectorAll("[id]")).some(x=>x.id===target.slice(1)))issues.push(key+": missing SVG reference");
+            }
+          }}
+        }
+      }
+      if(skill.steps.length>1){
+        window.skillsStepNav(-1);
+        if(document.getElementById("sm-body").querySelector(".sm-step-title")?.textContent!==skill.steps[skill.steps.length-2].title)issues.push(skill.id+": previous step incorrect");
+      }
+      document.getElementById("sm-close").click();
+    }
+    if(reused<28)issues.push("Expected at least 28 reused step-specific diagrams, found "+reused);
+    return issues;
+  });
+  for(const issue of skillArtIssues)fail("skills-artwork",issue);
+
   // Prev/Next walks the guide in menu order and never repeats a page.
   const deskContext = await structuralContext({ viewport: { width: 1280, height: 900 } });
   const desk = await deskContext.newPage();

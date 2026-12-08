@@ -281,6 +281,18 @@
     body.scrollTop = 0;
   }
 
+  // A shared picture is a general reference, not a step-specific illustration.
+  function stepDiagram(s,step) {
+    return step.svg && s.steps.filter(function(x){return x.svg === step.svg;}).length === 1 ? step.svg : '';
+  }
+  function sharedDiagrams(s) {
+    var seen = [];
+    s.steps.forEach(function(step){
+      if(step.svg && !stepDiagram(s,step) && seen.indexOf(step.svg) === -1) seen.push(step.svg);
+    });
+    return seen.map(function(svg){return '<div class="sm-svg-wrap"><div style="font-size:.8rem;color:var(--text-2)">General reference illustration</div>'+svg+'</div>';}).join('');
+  }
+
   function renderOverview(s) {
     var mats = s.materials.length
       ? '<ul style="margin:var(--sp-sm) 0 0;padding-left:1.5rem">' + s.materials.map(function(m){ return '<li style="color:var(--text-1);font-size:.9rem">' + esc(m) + '</li>'; }).join('') + '</ul>'
@@ -289,6 +301,7 @@
       '<div class="sm-step-title">' + s.icon + ' ' + esc(s.title) + '</div>',
       '<div class="skill-card-badges" style="margin-bottom:var(--sp-md)">' + diffBadge(s.difficulty) + '</div>',
       '<div class="sm-instruction">' + esc(s.desc) + '</div>',
+      sharedDiagrams(s),
       '<div style="font-size:.8rem;color:var(--text-2);margin-bottom:var(--sp-xs)">⏱ Learn: ' + esc(s.learnTime) + '</div>',
       (s.teachTime ? '<div style="font-size:.8rem;color:var(--text-2);margin-bottom:var(--sp-md)">👥 Teach: ' + esc(s.teachTime) + '</div>' : ''),
       (s.materials.length ? '<div style="font-size:.82rem;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em;margin-top:var(--sp-md)">Materials needed</div>' + mats : ''),
@@ -302,10 +315,9 @@
     var parts = [];
     parts.push('<div style="font-size:.78rem;color:var(--text-3);font-family:var(--mono);margin-bottom:.4rem">STEP ' + num + ' OF ' + s.steps.length + '</div>');
     parts.push('<div class="sm-step-title">' + esc(step.title) + '</div>');
-    if (step.svg) {
-      parts.push('<div class="sm-svg-wrap">' + step.svg + '</div>');
-    } else if (CAT_SVG[s.category]) {
-      parts.push('<div class="sm-svg-wrap" style="opacity:.25">' + CAT_SVG[s.category] + '</div>');
+    var diagram = stepDiagram(s,step);
+    if (diagram) {
+      parts.push('<div class="sm-svg-wrap" data-step-diagram="' + num + '">' + diagram + '</div>');
     }
     parts.push('<div class="sm-instruction">' + esc(step.body) + '</div>');
     if (step.warning) {
@@ -567,11 +579,12 @@
       '<div class="print-all-steps" style="padding:0">',
         '<h2 style="margin-bottom:var(--sp-md)">' + s.icon + ' ' + esc(s.title) + ' — Skill ' + s.id + '</h2>',
         '<p style="color:var(--text-2);margin-bottom:var(--sp-md)">' + esc(s.desc) + '</p>',
+        sharedDiagrams(s),
         s.steps.map(function (step, i) {
           return [
             '<div class="print-step">',
               '<h3>Step ' + (i + 1) + ': ' + esc(step.title) + '</h3>',
-              (step.svg ? '<div style="margin:var(--sp-sm) 0">' + step.svg + '</div>' : ''),
+              (stepDiagram(s,step) ? '<div style="margin:var(--sp-sm) 0">' + stepDiagram(s,step) + '</div>' : ''),
               '<p>' + esc(step.body) + '</p>',
               (step.warning ? '<p style="color:#c84848"><strong>⚠</strong> ' + esc(step.warning) + '</p>' : ''),
               (step.tip ? '<p style="color:#7a6430"><em>' + esc(step.tip) + '</em></p>' : ''),
