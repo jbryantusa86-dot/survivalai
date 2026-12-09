@@ -58,6 +58,19 @@ function checkTarget(check, from, href) {
   if (anchor && target.endsWith('.html') && !idsIn(read(target)).has(anchor)) fail(check, `${from} → ${href}: no id="${anchor}" in ${target}`);
 }
 
+/* Personal edition version labels must come from the APK manifest, not stale HTML. */
+try {
+  const home=read('index.html'), about=read('about.html');
+  for(const [html,marker,label] of [[home,'home','Personal US Edition'],[home,'footer','Last Light · Personal US Edition'],[about,'about','Personal US Offline Edition']]){
+    const expected='data-personal-text="'+label+'" data-personal-build="'+marker+'"';
+    if(html.split(expected).length!==2)throw Error('Missing unique version marker: '+marker);
+  }
+  const manifest=read('android/AndroidManifest.xml');
+  const ver=manifest.match(/android:versionName="([^"]+)"/)?.[1];
+  if(!ver||read('android/release-candidate.txt').trim()!==ver)throw Error('Candidate and manifest disagree');
+  if(!read('android/build-preview.sh').includes('python3 android/stamp-release.py android/AndroidManifest.xml android-build/assets/site'))throw Error('Missing APK version stamping');
+} catch(e){fail('personal-version',e.message);}
+
 /* Parse the shared calculator script before launching browser tests. */
 try { new vm.Script(read('assets/js/calc.js'), { filename: 'assets/js/calc.js' }); }
 catch (e) { fail('calc-syntax', e.message); }

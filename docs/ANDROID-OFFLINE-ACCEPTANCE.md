@@ -1,16 +1,17 @@
 # Last Light Android — offline acceptance checklist
 
-Candidate: 1.1.7 / build 126. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
+Candidate: 1.1.25 / build 144. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
 
 ## Before testing
 - [ ] Verify signed package and site workflows passed. Save the APK, matching source archive and checksums outside expiring CI artifacts.
-- [ ] Install over the existing app; confirm settings and linked resources survived.
+- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.25 (Build 144).
 - [ ] Confirm local PDF, ZIM, Memphis/Olive Branch PMTiles and compatible GGUF files are accessible. Record linked file counts.
 - [ ] Export recovery inventory; back up actual files and waypoints separately.
 
 ## Offline cold start
 - [ ] Enable airplane mode and explicitly disable Wi-Fi. Close and reopen the app.
 - [ ] Open the home page, emergency quick reference and guide navigation. Search for "medical readiness" and "tornado".
+- [ ] Open Practical Skills; confirm 36 skills and 168/204 illustrated steps. Advance through a knot lesson, enlarge a diagram to 300%, close it and verify the next step. Test day/night modes and Print where available.
 - [ ] Open one linked PDF, change page, pinch zoom, close and reopen. Check bookmarks and page retention.
 - [ ] Open a linked Kiwix article and search within the archive. Confirm no internet is needed.
 - [ ] Open the Memphis/Olive Branch map, zoom and pan; inspect road labels. GPS outdoors is optional; do not assume a satellite fix.
@@ -30,4 +31,8 @@ Pass only when all applicable items succeed on each intended device. Mark unavai
 
 ## Artifact retention and stable release procedure
 
-Designated release candidate: 1.1.7 (126). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
+Designated release candidate: 1.1.25 (144). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
+
+## Build 143 baseline and Build 144 consolidation
+
+Build 143 (1.1.24), commit `6dd1fbfbbbc0297a3ba57b38a01d1056845b2bca`: site checks [48219119004](https://github.com/jbryantusa86-dot/survivalai/actions/runs/48219119004) and signed package [48219119115](https://github.com/jbryantusa86-dot/survivalai/actions/runs/48219119115) completed successfully. Logs confirm 79 pages passed static and browser checks, real Memphis archive checksum verified, and PDF smoke tests passed (local rendering, paging, offline zoom, mobile width, resume, bookmarks, scanned-page search, offline personal library reopen/removal). Native signing, 16 KiB library alignment, CPU thread profile and prompt cache tests passed. Native runtime on actual Android, linked personal files, battery/heat, model output quality and specialist review remain separate gates. Build 144 stamps version labels from AndroidManifest.xml during packaging, verifies exact labels in the signed APK, expands required packaged assets, and refreshes this acceptance checklist. No storage schema, model or native library changes. Candidate only; not a permanent published release.
