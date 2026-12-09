@@ -2120,7 +2120,7 @@
       "section": "agriculture",
       "sectionLabel": "Agriculture",
       "file": "sections/agriculture.html",
-      "anchor": "#soil",
+      "anchor": "#soil-building",
       "content": "soil building no inputs composting biochar vermicomposting sheet mulching no-till cover crops nitrogen fixation fertility",
       "tags": [
         "soil",
@@ -2136,7 +2136,7 @@
       "section": "agriculture",
       "sectionLabel": "Agriculture",
       "file": "sections/agriculture.html",
-      "anchor": "#crops",
+      "anchor": "#crop-planning",
       "content": "crop rotation planning four year rotation legumes brassicas roots alliums companion planting three sisters",
       "tags": [
         "crop rotation",
@@ -2151,7 +2151,7 @@
       "section": "agriculture",
       "sectionLabel": "Agriculture",
       "file": "sections/agriculture.html",
-      "anchor": "#calendar",
+      "anchor": "#planting-calendar",
       "content": "planting calendar zone arctic cold temperate warm tropical month by month seasonal schedule seeds transplants harvest",
       "tags": [
         "planting calendar",
@@ -2167,7 +2167,7 @@
       "section": "agriculture",
       "sectionLabel": "Agriculture",
       "file": "sections/agriculture.html",
-      "anchor": "#water",
+      "anchor": "#water-management",
       "content": "water management irrigation swale contour drip wicking beds rainwater harvest drought resilience keyline",
       "tags": [
         "irrigation",
@@ -2246,7 +2246,7 @@
       "section": "metallurgy",
       "sectionLabel": "Metallurgy",
       "file": "sections/metallurgy.html",
-      "anchor": "#forge",
+      "anchor": "#building-forge",
       "content": "forge building brake drum forge pipe blower air supply fire pot coal charcoal coke refractory",
       "tags": [
         "forge",
@@ -2262,7 +2262,7 @@
       "section": "metallurgy",
       "sectionLabel": "Metallurgy",
       "file": "sections/metallurgy.html",
-      "anchor": "#technique",
+      "anchor": "#basic-techniques",
       "content": "blacksmithing hammer anvil drawing upsetting punching drifting bending welding forge weld heat color temperature",
       "tags": [
         "blacksmithing",
@@ -2630,27 +2630,12 @@
       ]
     },
     {
-      "id": "psych-survive",
-      "title": "Who Survives & Why",
-      "section": "psychology",
-      "sectionLabel": "Psychology",
-      "file": "sections/psychology.html",
-      "anchor": "#survive",
-      "content": "who survives survivor traits Gonzales twelve traits perception curiosity decisiveness adaptability play calm leadership",
-      "tags": [
-        "survivor traits",
-        "Gonzales",
-        "who survives",
-        "psychology"
-      ]
-    },
-    {
       "id": "psych-stress",
       "title": "Acute Stress & Tactical Breathing",
       "section": "psychology",
       "sectionLabel": "Psychology",
       "file": "sections/psychology.html",
-      "anchor": "#stress",
+      "anchor": "#breathing",
       "content": "acute stress tactical breathing box breathing 4-4-4-4 cortisol adrenaline freeze panic response grounding 5-4-3-2-1",
       "tags": [
         "stress",
@@ -2666,7 +2651,7 @@
       "section": "psychology",
       "sectionLabel": "Psychology",
       "file": "sections/psychology.html",
-      "anchor": "#trauma",
+      "anchor": "#ptsd",
       "content": "trauma PTSD grief processing stages acute stress disorder psychological first aid moral injury survivors guilt",
       "tags": [
         "trauma",
@@ -2699,7 +2684,7 @@
       "section": "psychology",
       "sectionLabel": "Psychology",
       "file": "sections/psychology.html",
-      "anchor": "#group",
+      "anchor": "#group-dynamics",
       "content": "group dynamics conflict factions scapegoating rumor control decision making under pressure leadership crisis",
       "tags": [
         "group dynamics",
@@ -2829,29 +2814,12 @@
       ]
     },
     {
-      "id": "chem-dyes",
-      "title": "Natural Dyes & Mordants",
-      "section": "chemistry",
-      "sectionLabel": "Chemistry",
-      "file": "sections/chemistry.html",
-      "anchor": "#dyes",
-      "content": "natural dyes mordants alum iron tannin onion skin indigo weld woad walnut madder color fiber wool cotton",
-      "tags": [
-        "natural dyes",
-        "mordants",
-        "alum",
-        "indigo",
-        "onion skin",
-        "color"
-      ]
-    },
-    {
       "id": "chem-disinfect",
       "title": "Improvised Disinfectants",
       "section": "chemistry",
       "sectionLabel": "Chemistry",
       "file": "sections/chemistry.html",
-      "anchor": "#disinfect",
+      "anchor": "#cleaning",
       "content": "disinfectants bleach hydrogen peroxide alcohol pine tar creosote phenol improvised antiseptic surface disinfection",
       "tags": [
         "disinfectants",
@@ -2884,7 +2852,7 @@
       "section": "textiles",
       "sectionLabel": "Textiles",
       "file": "sections/textiles.html",
-      "anchor": "#fiber",
+      "anchor": "#fiber-sources",
       "content": "fiber sources wool cotton flax linen hemp nettles animal plant processing carding combing retting retting scutching",
       "tags": [
         "fiber",
@@ -2952,7 +2920,7 @@
       "section": "textiles",
       "sectionLabel": "Textiles",
       "file": "sections/textiles.html",
-      "anchor": "#leather",
+      "anchor": "#leatherwork",
       "content": "leather working stitching awl waxed thread saddler stitch harness moccasin boots belt pouch punch needle",
       "tags": [
         "leather",
@@ -4091,7 +4059,7 @@
       "section": "vehicles",
       "sectionLabel": "Vehicles",
       "file": "sections/vehicles.html",
-      "anchor": "#repair",
+      "anchor": "#engines",
       "content": "engine repair diagnostic SFEC spark fuel engine compression carburetor battery ignition alternator belt fluid check",
       "tags": [
         "engine repair",
@@ -4142,7 +4110,7 @@
       "section": "vehicles",
       "sectionLabel": "Vehicles",
       "file": "sections/vehicles.html",
-      "anchor": "#bicycle",
+      "anchor": "#bicycles",
       "content": "bicycle maintenance repair tire tube patch chain derailleur brake cable spoke tension cargo trailer hauling",
       "tags": [
         "bicycle",
@@ -4159,7 +4127,7 @@
       "section": "vehicles",
       "sectionLabel": "Vehicles",
       "file": "sections/vehicles.html",
-      "anchor": "#animal",
+      "anchor": "#animals",
       "content": "draft animal horse mule donkey ox cart harness collar collar hitch wagon team plowing cultivation",
       "tags": [
         "draft animal",
@@ -4176,7 +4144,7 @@
       "section": "vehicles",
       "sectionLabel": "Vehicles",
       "file": "sections/vehicles.html",
-      "anchor": "#boat",
+      "anchor": "#watercraft",
       "content": "boat construction flat bottom skiff plywood canoe dugout portage paddle oar sail river lake transport",
       "tags": [
         "boat",
@@ -4236,10 +4204,10 @@
     {
       "id": "animal-cattle",
       "title": "Cattle — Beef & Dairy",
-      "section": "animal",
-      "sectionLabel": "Animal Husbandry",
-      "file": "sections/animal.html",
-      "anchor": "#cattle",
+      "section": "smallholding",
+      "sectionLabel": "Homesteading",
+      "file": "sections/smallholding.html",
+      "anchor": "#cows",
       "content": "cattle beef dairy milking Dexter Guernsey Jersey breeding calving pasture rotation worming vaccination herd management",
       "tags": [
         "cattle",
@@ -4253,9 +4221,9 @@
     {
       "id": "animal-pigs",
       "title": "Pigs — Raising & Processing",
-      "section": "animal",
-      "sectionLabel": "Animal Husbandry",
-      "file": "sections/animal.html",
+      "section": "smallholding",
+      "sectionLabel": "Homesteading",
+      "file": "sections/smallholding.html",
       "anchor": "#pigs",
       "content": "pigs hogs swine heritage breed Berkshire Large Black foraging pasture raising feeding slaughter butchering lard curing ham",
       "tags": [
@@ -4280,10 +4248,10 @@
     {
       "id": "animal-bees",
       "title": "Beekeeping Basics",
-      "section": "animal",
-      "sectionLabel": "Animal Husbandry",
-      "file": "sections/animal.html",
-      "anchor": "#bees",
+      "section": "agriculture",
+      "sectionLabel": "Agriculture",
+      "file": "sections/agriculture.html",
+      "anchor": "#beekeeping",
       "content": "beekeeping langstroth top bar hive honey beeswax propolis colony inspection varroa mite treatment queen swarm split harvest extraction",
       "tags": [
         "beekeeping",

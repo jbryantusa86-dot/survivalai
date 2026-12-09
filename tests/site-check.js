@@ -870,6 +870,17 @@ async function browserChecks() {
   });
   if(usSearch.bunker!=='US Safe Room Permits and Building Rules'||usSearch.livestock!=='US Livestock Care and Local Rules'||usSearch.water!=='sections/build-water.html'||usSearch.structures!=='sections/build-structures.html'||usSearch.legacy||usSearch.hiddenBotany)fail('personal-us-search','US metadata or legacy filtering incorrect: '+JSON.stringify(usSearch));
   if(usSearch.readiness!=='#quick-ref'||!usSearch.utility?.includes('no guaranteed priority restoration')||usSearch.utility.includes('priority services register'))fail('personal-us-search','Medical readiness or utility search metadata incorrect');
+  // Exercise the three dynamically rendered gear destinations through real search taps.
+  for (const [query, anchor] of [['Water & Purification Gear','cat-water'],['Medical Gear & First Aid Supplies','cat-medical'],['Bug-Out Bag Contents','cat-bob']]) {
+    await pHome.goto('http://last-light.reference.local/index.html');
+    await pHome.locator('#personal-search').click();
+    await pHome.waitForFunction(()=>document.getElementById('search-input')?._searchAttached === true);
+    await pHome.locator('#search-input').fill(query);
+    const link = pHome.locator('.search-result-item[href="gear.html#'+anchor+'"]').first();
+    await link.click({timeout:10000});
+    await pHome.locator('#'+anchor).waitFor({state:'attached',timeout:10000});
+    if (new URL(pHome.url()).hash !== '#'+anchor) fail('search-gear','Wrong destination for '+query);
+  }
   await pHome.goto('http://last-light.reference.local/index.html');
   await pHome.locator('#aria-toggle').click();
   await pHome.waitForFunction(()=>document.querySelector('.aria-status-label')?.textContent.includes('Offline reference search'));
