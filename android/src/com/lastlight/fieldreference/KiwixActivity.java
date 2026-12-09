@@ -428,11 +428,12 @@ public final class KiwixActivity extends Activity {
     }
     private void openSearchResult(WebView source,String selected){
         if(closed||viewer!=source)return;
+        final int generation=++navigationGeneration;resetHomeScroll=false;
         worker.execute(()->{
             try{
                 Uri next;
                 synchronized(archiveLock){if(handle==0)return;next=address(ZimArchive.decode(ZimArchive.canonical(handle,ZimArchive.encode(selected))));}
-                runOnUiThread(()->{if(!closed&&viewer==source&&allowed(next))source.loadUrl(next.toString());});
+                runOnUiThread(()->{if(!closed&&viewer==source&&generation==navigationGeneration&&allowed(next))source.loadUrl(next.toString());});
             }catch(Exception e){runOnUiThread(()->{if(!closed)Toast.makeText(this,"Article unavailable",Toast.LENGTH_SHORT).show();});}
         });
     }
@@ -554,7 +555,7 @@ public final class KiwixActivity extends Activity {
         heading.setLayoutParams(new LinearLayout.LayoutParams(0,-1,1));
         status.setVisibility(View.GONE);
         readerControls=new LinearLayout(this);readerControls.setPadding(dp(4),0,dp(4),dp(4));
-        control("‹","Previous article",()->{if(!searching&&viewer!=null&&viewer.canGoBack())viewer.goBack();});
+        control("‹","Back to previous article or library",this::readerBack);
         control("Library","Return to library",this::showLibrary);
         control("Home","Book home page",this::goBookHome);
         control("Search","Search this book",this::openSearch);
@@ -611,7 +612,34 @@ public final class KiwixActivity extends Activity {
         readerFrame.addView(restoreControls,new LinearLayout.LayoutParams(-1,dp(48)));restoreControls.setVisibility(View.GONE);
         root.addView(readerFrame,new LinearLayout.LayoutParams(-1,0,1));viewer.loadUrl(address(initial).toString());
     }
-    @Override public void onBackPressed(){if(searching)return;if(fullScreen){setReadingFullScreen(false);return;}if(viewer!=null){if(viewer.canGoBack())viewer.goBack();else showLibrary();}else super.onBackPressed();}
+    private void readerBack(){
+        if(closed)return;
+        if(searching){
+            if(searchDialog!=null&&searchDialog.isShowing())searchDialog.dismiss();
+            // The archive operation may still be completing. Do not block the
+            // reader on a second synchronous archive-lock acquisition.
+            return;
+        }
+        if(fullScreen){setReadingFullScreen(false);return;}
+        WebView current=viewer;
+        if(current==null){finish();return;}
+        navigationGeneration++;resetHomeScroll=false;
+        current.stopLoading();
+        // Skip duplicate entries inserted by canonical URL loads or reloads.
+        android.webkit.WebBackForwardList history=current.copyBackForwardList();
+        int index=history.getCurrentIndex();
+        String url=current.getUrl();
+        for(int i=index-1;i>=0;i--){
+            android.webkit.WebHistoryItem item=history.getItemAtIndex(i);
+            if(item==null)continue;
+            String previous=item.getUrl();
+            if(previous!=null&&!previous.equals(url)&&allowed(Uri.parse(previous))){
+                current.goBackOrForward(i-index);return;
+            }
+        }
+        showLibrary();
+    }
+    @Override public void onBackPressed(){if(viewer!=null||searching||fullScreen)readerBack();else super.onBackPressed();}
     @Override protected void onDestroy(){
         closed=true;if(searchDialog!=null){searchDialog.dismiss();searchDialog=null;}if(viewer!=null){viewer.stopLoading();viewer.destroy();viewer=null;}
         worker.execute(()->{synchronized(archiveLock){releaseLocked();}});worker.shutdown();super.onDestroy();

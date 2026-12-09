@@ -263,6 +263,17 @@ async function browserChecks() {
   await page.goto(BASE_URL + "print-essentials.html");
   if(await page.locator('.pe-actions a[href="quick-reference.html"]').innerText()!=="Quick Reference Sheet"||await page.locator('.pe-kit a[href="quick-reference.html"] strong').innerText()!=="2 · Quick Reference Sheet")fail("print-kit-labels","Quick Reference Sheet labels inconsistent");
 
+  for(const [path,selector] of [["print-essentials.html","#print-emergency-steps"],["cards.html","#print-wallet-cards"]]){
+    await page.goto(BASE_URL + path);
+    const action=page.locator(selector);
+    if(!await action.isVisible()||await action.getAttribute("href")!=="/native/print-emergency-card")fail("print-kit",path+": missing print action");
+    await page.evaluate(()=>{window.print=()=>{window.__kitPrinted=true;};});
+    await action.click();
+    if(!await page.evaluate(()=>window.__kitPrinted===true))fail("print-kit",path+": browser fallback failed");
+  }
+  if(!await page.locator("#sidebar").evaluate(el=>el.classList.contains("sidebar"))||!await page.locator(".site-header").isVisible())fail("wallet-layout","Missing standard navigation shell");
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))fail("wallet-layout","Wallet page wider than mobile screen");
+
   // Traverse practical-skill steps and ensure each displayed diagram belongs to the active step.
   await page.goto(BASE_URL + "skills.html");
   await page.locator('#skills-query').fill('compass');
@@ -1184,7 +1195,12 @@ async function browserChecks() {
   await pHome.goto('http://last-light.reference.local/ai-setup.html');
   await pHome.waitForFunction(()=>document.querySelector('#android-ai-setup')?.hidden===false);
   if(await pHome.locator('#desktop-ai-setup').isVisible()||!(await pHome.locator('#android-ai-setup').isVisible()))fail('personal-ai-setup','Desktop instructions visible or Android instructions missing');
+  await pHome.goto('http://last-light.reference.local/print-essentials.html');
+  for(const selector of ["#print-essentials-header","#print-emergency-steps"]){
+    if(await pHome.locator(selector).getAttribute("href")!=="/native/print-emergency-card")fail("emergency-print","Missing native emergency step cards route");
+  }
   await pHome.goto('http://last-light.reference.local/cards.html');
+  if(await pHome.locator("#print-wallet-cards").getAttribute("href")!=="/native/print-emergency-card")fail("emergency-print","Missing native wallet print route");
   await pHome.waitForFunction(()=>document.querySelector('#card-android-ai')?.hidden===false);
   if(await pHome.locator('.wallet-card[data-personal-hide]').isVisible()||!(await pHome.locator('#card-android-ai').isVisible()))fail('personal-cards','Wrong AI setup card visible');
   if(!(await pHome.locator('#card-bleach-us').textContent()).includes('6 drops')||!(await pHome.locator('#card-foraging-us').textContent()).includes('cannot prove edibility')||!(await pHome.locator('#card-dental-us').textContent()).includes('Do not self-prescribe antibiotics'))fail('personal-cards','Revised safety cards missing');
@@ -1193,6 +1209,7 @@ async function browserChecks() {
   await pHome.emulateMedia({media:'print'});
   const printCards=await pHome.evaluate(()=>[...document.querySelectorAll('.wallet-card')].filter(c=>getComputedStyle(c).display!=='none').map(c=>({title:c.querySelector('h3')?.textContent,width:c.getBoundingClientRect().width,clipped:c.scrollHeight>c.clientHeight+2||c.scrollWidth>c.clientWidth+2})));
   if(!printCards.length||printCards.some(c=>Math.abs(c.width-336)>1||c.clipped))fail('personal-cards','Print card width or clipping: '+JSON.stringify(printCards));
+  if(await pHome.locator('.section-hero').isVisible()||await pHome.locator('.site-header').isVisible())fail('personal-cards','Screen header visible in printed wallet cards');
   if(await pHome.locator('.wallet-card[data-personal-hide]').isVisible()||!(await pHome.locator('#card-android-ai').isVisible()))fail('personal-cards','Incorrect print AI setup card');
   await pHome.emulateMedia({media:'screen'});
   await pHome.goto('http://last-light.reference.local/literature.html');

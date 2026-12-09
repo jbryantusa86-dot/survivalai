@@ -804,10 +804,15 @@ public class MainActivity extends Activity {
  private void printEmergencyCard(WebView view){
   try{
    Uri current=Uri.parse(view.getUrl()==null?"":view.getUrl());
-   if(!isLocal(current)||!"/quick-reference.html".equals(current.getPath()))return;
+   if(!isLocal(current))return;
+   String path=current.getPath();
+   String job;
+   if("/quick-reference.html".equals(path))job="Last Light Quick Reference Sheet";
+   else if("/print-essentials.html".equals(path))job="Last Light Emergency Step Cards";
+   else if("/cards.html".equals(path))job="Last Light Wallet Cards";
+   else return;
    android.print.PrintManager manager=(android.print.PrintManager)getSystemService(PRINT_SERVICE);
    if(manager==null)throw new IllegalStateException("Print service unavailable");
-   String job="Last Light Emergency Reference Card";
    android.print.PrintAttributes attrs=new android.print.PrintAttributes.Builder().setMediaSize(android.print.PrintAttributes.MediaSize.NA_LETTER).setColorMode(android.print.PrintAttributes.COLOR_MODE_MONOCHROME).build();
    manager.print(job,view.createPrintDocumentAdapter(job),attrs);
   }catch(Exception e){Toast.makeText(this,"Printing unavailable. Check Android print services.",Toast.LENGTH_LONG).show();}
