@@ -23,6 +23,7 @@ const vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 const BASE_URL = process.env.SITE_URL || 'http://localhost:8765/';
 const STATIC_ONLY = process.argv.includes('--static');
+require('node:child_process').execFileSync(process.execPath, [path.join(ROOT, 'tools/guide-index.js'), '--check']);
 const failures = [];
 const fail = (check, msg) => failures.push(`[${check}] ${msg}`);
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -169,6 +170,16 @@ for (const f of ['sitemap.xml', 'llms.txt']) if (!exists(f)) fail('seo', `${f} m
   }
   const ids = new Set(cards.map(c => c.id));
   for (const m of src.matchAll(/sos:'([a-z]+)'/g)) if (!ids.has(m[1])) fail('search', `search entry links to emergency card "${m[1]}" which doesn't exist`);
+}
+
+for (const personal of [false, true]) {
+  const hostname = personal ? 'last-light.reference.local' : 'localhost';
+  const { guideSearch } = loadScript('assets/js/search.js', { location: { hostname, pathname: '/' } });
+  const recovery = guideSearch('library recovery', 100).find(entry => entry.id === 'library-recovery');
+  if (Boolean(recovery) !== personal) fail('search', 'Recovery visibility on ' + hostname);
+  if (recovery) checkTarget('search', 'index.html', recovery.file + recovery.anchor);
+  const prompt = guideSearch('system prompt', 100).some(entry => entry.id === 'aria-prompt');
+  if (prompt === personal) fail('search', 'Desktop prompt visibility on ' + hostname);
 }
 
 /* ── 5. Book catalogue: covers exist ────────────────────────────── */

@@ -15,7 +15,8 @@ if [[ -n "${LL_NATIVE_LIBS:-}" ]]; then
   cp android/kiwix/NOTICE.md android-build/assets/site/KIWIX-NOTICE.md
 fi
 mkdir -p android-build/assets/site/search
-cp search/search-index.json search/pdf-chunks.json android-build/assets/site/search/
+node tools/guide-index.js --android > android-build/assets/site/search/search-index.json
+cp search/pdf-chunks.json android-build/assets/site/search/
 cp "${LL_LLAMA_LICENSE:?Missing llama.cpp license}" android-build/assets/site/LLAMA-LICENSE.txt
 find android-build/assets/site -name '*.py' -delete
 # Adaptive icon: full-bleed dark background and white lightning bolt.

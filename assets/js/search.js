@@ -428,7 +428,7 @@
     { id:'lit-engineering', title:'Engineering & Energy Books', section:'literature', sectionLabel:'Reference Library', file:'literature.html', anchor:'', content:'when technology fails stein foxfire book wigginton back to basics army survival manual solar living sourcebook', tags:['engineering books','stein','foxfire','army survival manual','solar'] },
     { id:'lit-72hr', title:'72-Hour Reading List', section:'literature', sectionLabel:'Reference Library', file:'literature.html', anchor:'', content:'72 hour reading list five books emergency where there is no doctor nuclear war survival SAS survival handbook deep survival encyclopedia country living', tags:['72 hour','reading list','emergency','must read'] },
 
-    { id:'library-recovery', title:'Backup and Library Recovery', section:'literature', sectionLabel:'Reference Library', file:'literature.html', anchor:'ll-recovery-panel', content:'backup export JSON inventory preferences notes restore compare missing files relink PDFs ZIM Kiwix PMTiles maps model GGUF recovery Android', tags:['backup','recovery','library','Android'] },
+    { id:'library-recovery', title:'Backup and Library Recovery', section:'literature', sectionLabel:'Reference Library', file:'literature.html', anchor:'#ll-recovery-panel', content:'backup export JSON inventory preferences notes restore compare missing files relink PDFs ZIM Kiwix PMTiles maps model GGUF recovery Android', tags:['backup','recovery','library','Android'] },
 
     /* AI SETUP */
     { id:'ai-setup', title:'Bunker Bot Setup Guide', section:'ai-setup', sectionLabel:'Bunker Bot Setup', file:'ai-setup.html', anchor:'', content:'Bunker Bot offline AI setup Android GGUF model local memory RAM performance troubleshooting desktop Ollama install download model offline local LLM', tags:['Bunker Bot','GGUF','Android','AI','LLM','setup'] },
@@ -695,6 +695,18 @@
     { id:'changelog', title:'Changelog & Version History', section:'changelog', sectionLabel:'Changelog', file:'changelog.html', anchor:'', content:'changelog version history updates improvements release notes what changed', tags:['changelog','version','history','updates'] },
   ];
 
+  function visibleInEdition(entry, personal) {
+    if (entry.id === 'library-recovery') return personal;
+    if (!personal) return true;
+    return !['download', 'changelog', 'aria-prompt'].includes(entry.section)
+      && !entry.section.startsWith('region-');
+  }
+
+  if (typeof module !== 'undefined' && module.exports && typeof window === 'undefined') {
+    module.exports = { entries: SEARCH_INDEX, visibleInEdition };
+    return;
+  }
+
   /* =================== STOP WORDS =================== */
   const STOP_WORDS = new Set(['a','an','the','and','or','but','in','on','at','to','for','of','with','by','from','how','what','when','where','which','who','is','are','was','were','be','been','have','has','had','do','does','did','will','would','could','should','may','might','can','i','we','you','it','its','this','that','these','those','if','not','no','all','also','just','so','as','up']);
 
@@ -771,11 +783,12 @@
   /* Typo tolerance: snap an unknown word to a known one 1 edit away
      ("bleding" → "bleeding", "hypotermia" → "hypothermia"). */
   let VOCAB = null;
-  function availableEntry(e){const personal=typeof location !== 'undefined' && location.hostname === 'last-light.reference.local';return e.id==='library-recovery'?personal:!(personal && (e.section === 'download' || e.section === 'changelog' || /^region-/.test(e.section)));}
+  const personal = typeof location !== 'undefined' && location.hostname === 'last-light.reference.local';
+  const editionEntries = SEARCH_INDEX.filter(entry => visibleInEdition(entry, personal));
   function vocab() {
     if (VOCAB) return VOCAB;
     VOCAB = new Set(Object.keys(SYNONYMS));
-    SEARCH_INDEX.filter(availableEntry).forEach(e => { tokenize(e.title).forEach(t => VOCAB.add(t)); e.tags.forEach(t => tokenize(t).forEach(x => VOCAB.add(x))); });
+    editionEntries.forEach(e => { tokenize(e.title).forEach(t => VOCAB.add(t)); e.tags.forEach(t => tokenize(t).forEach(x => VOCAB.add(x))); });
     return VOCAB;
   }
   function within1(a, b) {
@@ -807,7 +820,7 @@
     if (tokens.length === 0) return [];
     const extra = expand(tokens);
 
-    const results = SEARCH_INDEX.filter(availableEntry)
+    const results = editionEntries
       .map(entry => {
         let score = scoreEntry(entry, tokens);
         if (extra.length) score += Math.round(scoreEntry(entry, extra) * 0.6);

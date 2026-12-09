@@ -534,7 +534,7 @@ const SKILLS = [
     learnTime: '2 hrs (clear night required)',
     teachTime: '1 hr classroom + clear night field session',
     desc: 'Find true north or south using stars. More accurate than a compass — Polaris is within 1° of true north.',
-    materials: ['Clear night sky', 'Red-light torch (to preserve night vision)', 'Star chart (optional)'],
+    materials: ['Clear night sky', 'Red-light flashlight (to preserve night vision)', 'Star chart (optional)'],
     steps: [
       { title: 'Locate the Big Dipper', body: 'Find the seven-star Big Dipper formation. Its visibility varies with latitude, season, time and obstructions; it may be below the horizon.', svg: SVG.stars },
       { title: 'Find the Pointer Stars', body: 'The two stars forming the outer edge of the "pan" (Dubhe and Merak) are the pointer stars. Draw an imaginary line through them toward the "open" end of the saucepan.' },

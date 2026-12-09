@@ -1,7 +1,6 @@
 {
   "version": "1.0.0",
-  "generated": "2026-12-01",
-  "note": "Auto-generated mirror of SEARCH_INDEX in assets/js/search.js (full parity). Regenerate after editing search.js.",
+  "note": "Generated from assets/js/search.js by tools/guide-index.js.",
   "entries": [
     {
       "id": "sos-bleeding",
@@ -273,7 +272,7 @@
       "sectionLabel": "Food & Water",
       "file": "sections/food.html",
       "anchor": "#water-purification",
-      "content": "purify water boil bleach drops gallon litre iodine sodis filter safe drinking water",
+      "content": "purify water boil EPA bleach US gallon portable filter microbes chemical contamination safe drinking water",
       "tags": [
         "water purification",
         "purify",
@@ -957,6 +956,77 @@
       ]
     },
     {
+      "id": "comms-simplex-repeater",
+      "title": "Simplex and repeater communication",
+      "section": "communications",
+      "sectionLabel": "Communications",
+      "file": "sections/communications.html",
+      "anchor": "#simplex-repeater",
+      "content": "simplex direct radio to radio communication repeater relay retransmission range compatible frequencies channel access requirements",
+      "tags": [
+        "simplex",
+        "repeater",
+        "direct",
+        "relay"
+      ]
+    },
+    {
+      "id": "comms-radio-reference",
+      "title": "Radio reference desk — UV-5R, UV-9G, KG-935G",
+      "anchor": "#radio-reference",
+      "content": "Baofeng UV-5R UV-9G Wouxun KG-935G manuals CHIRP PocketCHIRP radio reference settings VFO memory CTCSS DCS squelch backups",
+      "tags": [
+        "radio manuals",
+        "UV-5R",
+        "GMRS"
+      ],
+      "section": "communications",
+      "sectionLabel": "Communications",
+      "file": "sections/communications.html"
+    },
+    {
+      "id": "comms-us-services",
+      "title": "US radio services and licensing",
+      "anchor": "#us-radio-services",
+      "content": "FCC GMRS FRS MURS CB amateur radio license certified equipment NOAA receive only Part 95 Part 97",
+      "tags": [
+        "radio law",
+        "GMRS",
+        "FRS",
+        "MURS"
+      ],
+      "section": "communications",
+      "sectionLabel": "Communications",
+      "file": "sections/communications.html"
+    },
+    {
+      "id": "comms-mesh-reference",
+      "title": "Meshtastic and MeshCore reference",
+      "anchor": "#mesh-reference",
+      "content": "Meshtastic MeshCore LoRa offline family messaging companion repeater room server US region firmware configuration backup",
+      "tags": [
+        "Meshtastic",
+        "MeshCore",
+        "LoRa"
+      ],
+      "section": "communications",
+      "sectionLabel": "Communications",
+      "file": "sections/communications.html"
+    },
+    {
+      "id": "comms-family-plan",
+      "title": "Family communications plan",
+      "anchor": "#family-comms",
+      "content": "family household radio check in emergency contact plan contacts phone numbers paper copies battery failure device backup meeting points offline communications cellular service electricity unavailable weather radio",
+      "tags": [
+        "family",
+        "communications"
+      ],
+      "section": "communications",
+      "sectionLabel": "Communications",
+      "file": "sections/communications.html"
+    },
+    {
       "id": "comms-overview",
       "title": "Communications & Signals Overview",
       "section": "communications",
@@ -1031,13 +1101,29 @@
       ]
     },
     {
+      "id": "comms-mesh-voice-backup",
+      "title": "Using text mesh and voice radio together",
+      "section": "communications",
+      "sectionLabel": "Communications",
+      "file": "sections/communications.html",
+      "anchor": "#mesh-voice-backup",
+      "content": "Meshtastic LoRa text check ins GMRS voice radio coordination battery power outage blackout communication family practice coverage emergency responders monitoring",
+      "tags": [
+        "Meshtastic",
+        "GMRS",
+        "LoRa",
+        "outage",
+        "backup"
+      ]
+    },
+    {
       "id": "comms-mesh",
       "title": "Mesh Networks (Meshtastic/LoRa)",
       "section": "communications",
       "sectionLabel": "Communications",
       "file": "sections/communications.html",
       "anchor": "#mesh",
-      "content": "meshtastic LoRa mesh network decentralized no internet radio packet T-Beam T-Echo local network community",
+      "content": "meshtastic LoRa mesh network decentralized no internet radio packet text message voice radio spoken calls audio replace two way radio distinction T-Beam T-Echo local network community",
       "tags": [
         "meshtastic",
         "LoRa",
@@ -2114,8 +2200,8 @@
       "section": "agriculture",
       "sectionLabel": "Agriculture",
       "file": "sections/agriculture.html",
-      "anchor": "#seeds",
-      "content": "seed saving open pollinated heirloom isolation fermentation drying storage varieties year after year",
+      "anchor": "#seed-saving",
+      "content": "seed saving open pollinated heirloom isolation fermentation drying storage varieties variety label collection date year germination viability",
       "tags": [
         "seed saving",
         "heirloom",
@@ -2321,6 +2407,20 @@
         "frostbite",
         "hypothermia",
         "ice safety"
+      ]
+    },
+    {
+      "id": "medical-readiness-quick",
+      "title": "Medical Readiness Quick Reference",
+      "section": "medicine-making",
+      "sectionLabel": "Medical Readiness",
+      "file": "sections/medicine-making.html",
+      "anchor": "#quick-ref",
+      "content": "prescribed medication list allergies oral rehydration first aid emergency contacts poison control 911 clinician preparedness",
+      "tags": [
+        "medical readiness",
+        "medication",
+        "emergency contacts"
       ]
     },
     {
@@ -3112,13 +3212,107 @@
       ]
     },
     {
+      "id": "build-water-overview",
+      "title": "Water Systems Engineering",
+      "section": "build-water",
+      "sectionLabel": "Water Systems",
+      "file": "sections/build-water.html",
+      "anchor": "",
+      "content": "rainwater harvesting nonpotable yield US gallons roof area cistern gravity static pressure PSI per foot well construction plumbing water storage",
+      "tags": [
+        "water systems",
+        "rainwater harvesting",
+        "head pressure"
+      ]
+    },
+    {
+      "id": "build-power-overview",
+      "title": "Power Generation Engineering",
+      "section": "build-power",
+      "sectionLabel": "Power Generation",
+      "file": "sections/build-power.html",
+      "anchor": "",
+      "content": "hand crank pedal generator water wheel wind hydro thermoelectric energy conceptual professionally engineered systems",
+      "tags": [
+        "power generation",
+        "micro hydro",
+        "pedal generator"
+      ]
+    },
+    {
+      "id": "build-structures-overview",
+      "title": "Structures and Construction",
+      "section": "build-structures",
+      "sectionLabel": "Construction",
+      "file": "sections/build-structures.html",
+      "anchor": "",
+      "content": "site selection timber framing rafter span adopted span tables engineered design roof loads wind uplift connections",
+      "tags": [
+        "construction",
+        "rafter span",
+        "timber framing"
+      ]
+    },
+    {
+      "id": "build-water-wells-us",
+      "title": "Private well safety and testing",
+      "section": "build-water",
+      "sectionLabel": "Water Systems",
+      "file": "sections/build-water.html",
+      "anchor": "#wells",
+      "content": "well contractor flooded well testing confined space cave in no entry health authority safe water",
+      "tags": [
+        "well safety",
+        "well testing"
+      ]
+    },
+    {
+      "id": "build-water-quick-us",
+      "title": "US water systems quick reference",
+      "section": "build-water",
+      "sectionLabel": "Water Systems",
+      "file": "sections/build-water.html",
+      "anchor": "#quick-ref",
+      "content": "one US gallon per person per day water planning boiling 6500 feet static head PSI roof yield storage",
+      "tags": [
+        "water planning",
+        "water pressure"
+      ]
+    },
+    {
+      "id": "build-structures-timber-us",
+      "title": "Timber framing and structural design",
+      "section": "build-structures",
+      "sectionLabel": "Construction",
+      "file": "sections/build-structures.html",
+      "anchor": "#timber",
+      "content": "rafter span engineered connections bracing grade stamped lumber framing safety",
+      "tags": [
+        "timber framing",
+        "rafter span"
+      ]
+    },
+    {
+      "id": "vehicles-maintenance-us",
+      "title": "US vehicle maintenance and fuel compatibility",
+      "section": "vehicles",
+      "sectionLabel": "Vehicles",
+      "file": "sections/vehicles.html",
+      "anchor": "",
+      "content": "vehicle service manual torque tire pressure PSI jack stands fuel compatibility brakes coolant battery",
+      "tags": [
+        "vehicle maintenance",
+        "tire pressure"
+      ]
+    },
+    {
       "id": "prepping-1",
       "title": "Prepping: Start Here",
       "section": "prepping",
       "sectionLabel": "Prepping",
       "file": "sections/prepping.html",
       "anchor": "",
-      "content": "prepping prepare 72 hours three days government advice be ready emergency kit readiness tiers two weeks three months year beginner",
+      "content": "US household emergency preparedness three days 72 hours readiness tiers two weeks three months family checklist",
       "tags": [
         "prepping",
         "72 hours",
@@ -3127,13 +3321,14 @@
     },
     {
       "id": "prepping-2",
-      "title": "What Stops in a Power Cut",
+      "title": "What Stops in a Power Outage",
       "section": "prepping",
       "sectionLabel": "Prepping",
       "file": "sections/prepping.html",
       "anchor": "#why",
-      "content": "power cut outage timeline gas boiler stops fridge freezer thaw phone masts digital landline card payments national risk register",
+      "content": "power outage power cut blackout refrigerator freezer phone cellular network payments utilities heating backup power",
       "tags": [
+        "power outage",
         "power cut",
         "blackout",
         "freezer"
@@ -3146,7 +3341,7 @@
       "sectionLabel": "Prepping",
       "file": "sections/prepping.html",
       "anchor": "#ladder",
-      "content": "readiness ladder checklist tier 72 hours two weeks three months year progress score priority services register",
+      "content": "readiness ladder checklist tier 72 hours two weeks three months year progress household emergency planning",
       "tags": [
         "checklist",
         "readiness",
@@ -3173,10 +3368,11 @@
       "sectionLabel": "Prepping",
       "file": "sections/prepping.html",
       "anchor": "#budget",
-      "content": "budget cheap prepping ten pounds a week buy one extra copy canning build store",
+      "content": "budget affordable preparedness dollars weekly buy one extra shelf stable food rotation supplies",
       "tags": [
         "budget",
-        "cheap"
+        "cheap",
+        "dollars"
       ]
     },
     {
@@ -3289,6 +3485,16 @@
       "tags": []
     },
     {
+      "id": "prep-home-kit",
+      "title": "Basic household emergency kit",
+      "section": "prep-home",
+      "sectionLabel": "Prepped Home",
+      "file": "sections/prep-home.html",
+      "anchor": "#household-kit",
+      "content": "basic home family household emergency disaster kit checklist supplies water one US gallon per person day three days food flashlight first aid radio medications documents",
+      "tags": []
+    },
+    {
       "id": "prep-home-9",
       "title": "Grab bag checklist",
       "section": "prep-home",
@@ -3305,7 +3511,7 @@
       "sectionLabel": "Urban & Apartments",
       "file": "sections/prep-urban.html",
       "anchor": "",
-      "content": "flat apartment city urban prepping high rise small space storage neighbours",
+      "content": "apartment city urban preparedness high rise small space storage neighbors",
       "tags": [
         "flat",
         "apartment",
@@ -3332,9 +3538,10 @@
       "sectionLabel": "Urban & Apartments",
       "file": "sections/prep-urban.html",
       "anchor": "#high-rise",
-      "content": "high rise tower block lift stairs booster pump water pressure stay put fire evacuation PEEP",
+      "content": "high rise elevators lifts stairs booster pump water pressure building evacuation fire plan",
       "tags": [
         "high rise",
+        "elevator",
         "lift"
       ]
     },
@@ -3452,28 +3659,30 @@
     },
     {
       "id": "prep-rural-3",
-      "title": "Private Water Supply, Wells and Boreholes",
+      "title": "Private Water Supplies and Wells",
       "section": "prep-rural",
       "sectionLabel": "Rural",
       "file": "sections/prep-rural.html",
       "anchor": "#water",
-      "content": "private water supply spring well borehole pump power cut UV hand pump council testing",
+      "content": "private water supply spring well pump power outage UV treatment hand pump stored water",
       "tags": [
-        "borehole",
-        "spring"
+        "well",
+        "spring",
+        "water supply"
       ]
     },
     {
       "id": "prep-rural-4",
-      "title": "Livestock Registration — Poultry, CPH",
+      "title": "US Livestock Care and Local Rules",
       "section": "prep-rural",
       "sectionLabel": "Rural",
       "file": "sections/prep-rural.html",
       "anchor": "#livestock",
-      "content": "register poultry chickens CPH county parish holding pigs sheep goats cattle rules",
+      "content": "livestock poultry chickens pigs sheep goats cattle state agriculture local zoning veterinary animal identification movement requirements feed bedding water",
       "tags": [
+        "livestock",
         "poultry",
-        "CPH"
+        "animal care"
       ]
     },
     {
@@ -3553,15 +3762,16 @@
     },
     {
       "id": "prep-bunkers-7",
-      "title": "Bunker Planning Permission & Building Regulations",
+      "title": "US Safe Room Permits and Building Rules",
       "section": "prep-bunkers",
       "sectionLabel": "Bunkers",
       "file": "sections/prep-bunkers.html",
       "anchor": "#law",
-      "content": "planning permission building regulations basement bunker party wall act listed building council",
+      "content": "US local building department permits inspection FEMA ICC 500 tornado safe room professional structural design drainage ventilation",
       "tags": [
-        "planning",
-        "building regs"
+        "safe room",
+        "building permits",
+        "FEMA"
       ]
     },
     {
@@ -3616,12 +3826,12 @@
     },
     {
       "id": "prep-stockpile-6",
-      "title": "Stock rotation tracker",
+      "title": "Food stock rotation and pantry inventory",
       "section": "prep-stockpile",
       "sectionLabel": "Stockpile",
       "file": "sections/prep-stockpile.html",
       "anchor": "#rotation",
-      "content": "FIFO pantry rotation date tracker local storage",
+      "content": "FIFO first in first out oldest food first new stock back pantry rotating food supplies shelf stable emergency food inventory quantity date storage",
       "tags": []
     },
     {
@@ -3688,15 +3898,15 @@
     },
     {
       "id": "prep-van-x6",
-      "title": "Van Payload & Driving Licence (3,500 kg, C1)",
+      "title": "Vehicle Payload and Driver Licensing",
       "section": "prep-van",
       "sectionLabel": "Campervan",
       "file": "sections/prep-van.html",
       "anchor": "#weight",
-      "content": "payload overloaded MAM mass in running order 3500 kg C1 licence weighbridge axle calculator",
+      "content": "payload gross vehicle weight rating GVWR axle ratings scale driver license",
       "tags": [
         "payload",
-        "C1 licence"
+        "driver license"
       ]
     },
     {
@@ -3768,7 +3978,7 @@
       "sectionLabel": "Campervan",
       "file": "sections/prep-van.html",
       "anchor": "#bug-out",
-      "content": "range fuel tank jerry can mpg litres per 100 km diesel heater calculator",
+      "content": "range fuel tank gallons miles per gallon fuel economy diesel heater calculator",
       "tags": [
         "range",
         "fuel"
@@ -4932,16 +5142,32 @@
       ]
     },
     {
+      "id": "library-recovery",
+      "title": "Backup and Library Recovery",
+      "section": "literature",
+      "sectionLabel": "Reference Library",
+      "file": "literature.html",
+      "anchor": "#ll-recovery-panel",
+      "content": "backup export JSON inventory preferences notes restore compare missing files relink PDFs ZIM Kiwix PMTiles maps model GGUF recovery Android",
+      "tags": [
+        "backup",
+        "recovery",
+        "library",
+        "Android"
+      ]
+    },
+    {
       "id": "ai-setup",
       "title": "Bunker Bot Setup Guide",
       "section": "ai-setup",
       "sectionLabel": "Bunker Bot Setup",
       "file": "ai-setup.html",
       "anchor": "",
-      "content": "Bunker Bot ollama AI setup llama3 gemma3 phi3 install download model offline local LLM",
+      "content": "Bunker Bot offline AI setup Android GGUF model local memory RAM performance troubleshooting desktop Ollama install download model offline local LLM",
       "tags": [
         "Bunker Bot",
-        "ollama",
+        "GGUF",
+        "Android",
         "AI",
         "LLM",
         "setup"
@@ -5074,6 +5300,16 @@
       "tags": []
     },
     {
+      "id": "solar-power-shade",
+      "title": "Solar panel shading and power output",
+      "section": "solar-power",
+      "sectionLabel": "Solar Power",
+      "file": "sections/solar-power.html",
+      "anchor": "#panel-shade",
+      "content": "solar panel shade shading sunlight photovoltaic cells series current power output bypass diodes",
+      "tags": []
+    },
+    {
       "id": "solar-power-5",
       "title": "Rooftop solar planning",
       "section": "solar-power",
@@ -5120,7 +5356,7 @@
       "sectionLabel": "Solar Power",
       "file": "sections/solar-power.html",
       "anchor": "#portable",
-      "content": "portable power station solar input voltage current surge",
+      "content": "portable power station watts watt hours energy capacity power runtime ideal conversion losses continuous output startup surge solar input voltage current",
       "tags": []
     },
     {
@@ -5220,7 +5456,7 @@
       "sectionLabel": "Bags",
       "file": "sections/bug-out-bag.html",
       "anchor": "#stay",
-      "content": "stay shelter place bug power cut cyber attack storms snow told evacuate police fire council pandemic quarantine flood water rising toward house civil disorder quiet gas leak structural damage chemical radiological release tune unless otherwise home",
+      "content": "shelter in place power outage storms snow evacuate when directed by local emergency officials flood fire gas leak structural damage chemical radiological release follow official instructions",
       "tags": []
     },
     {
@@ -5910,7 +6146,7 @@
       "sectionLabel": "Map & Compass",
       "file": "sections/navigation-no-gps.html",
       "anchor": "",
-      "content": "USGS maps map compass offline navigation USNG MGRS UTM latitude longitude declination",
+      "content": "USGS maps map compass offline navigation no GPS paper maps USNG MGRS UTM latitude longitude declination",
       "tags": []
     },
     {
@@ -5930,7 +6166,7 @@
       "sectionLabel": "Map & Compass",
       "file": "sections/navigation-no-gps.html",
       "anchor": "#grid-references",
-      "content": "latitude longitude decimal degrees UTM zone datum USNG MGRS right up grid precision 911",
+      "content": "latitude longitude decimal degrees GPS coordinates UTM zone datum USNG MGRS right up grid precision 911 emergency location",
       "tags": []
     },
     {
@@ -5995,12 +6231,12 @@
     },
     {
       "id": "navigation-no-gps-9",
-      "title": "Navigation during extended outages",
+      "title": "Paper map backup and navigation during extended outages",
       "section": "navigation-no-gps",
       "sectionLabel": "Map & Compass",
       "file": "sections/navigation-no-gps.html",
       "anchor": "#collapse",
-      "content": "paper maps alternate routes flood hazards official road closures meeting points",
+      "content": "prepare printed paper maps mark backup offline navigation device alternate routes flood hazards official road closures meeting points location landmarks",
       "tags": []
     },
     {
@@ -6340,7 +6576,7 @@
       "sectionLabel": "Hunting & Trapping",
       "file": "sections/hunting-trapping.html",
       "anchor": "#ferreting",
-      "content": "Do not assume British ferreting or netting practices are permitted in the US. Confirm the legal method for each species and location. Obtain permission and professional instruction.",
+      "content": "Confirm authorized hunting methods, seasons and land access for each species and location. Obtain permission and qualified instruction.",
       "tags": []
     },
     {
@@ -6350,7 +6586,7 @@
       "sectionLabel": "Hunting & Trapping",
       "file": "sections/hunting-trapping.html",
       "anchor": "#air-rifle",
-      "content": "Air guns, archery equipment and other methods have species- and season-specific rules. The old UK power thresholds and certificate rules do not apply. Consult the current Mississippi regulations and hunter education resources; do not assume an owned device qualifies.",
+      "content": "Air guns, archery equipment and other methods have species- and season-specific rules. Consult the current Mississippi regulations and hunter education resources; do not assume an owned device qualifies.",
       "tags": []
     },
     {
@@ -6752,6 +6988,30 @@
       "anchor": "#collapse",
       "content": "extended outage preservation safe supplies",
       "tags": []
+    },
+    {
+      "id": "regions-family",
+      "title": "Mid-South Family Readiness",
+      "section": "regions",
+      "sectionLabel": "US Regions — Mid-South",
+      "file": "sections/regions.html",
+      "anchor": "#family-plan",
+      "content": "family emergency plan meeting location supplies water contact radio offline maps",
+      "tags": []
+    },
+    {
+      "id": "sos-tornado",
+      "title": "Tornado watch and warning — shelter immediately",
+      "section": "prep-24h",
+      "sectionLabel": "First 24 Hours",
+      "file": "sections/prep-24h.html",
+      "anchor": "#tornado",
+      "content": "tornado watch warning conditions favorable radar shelter basement interior lowest floor protect head mobile home",
+      "tags": [
+        "tornado"
+      ],
+      "urgent": true,
+      "sos": "tornado"
     },
     {
       "id": "regions-0",
@@ -7463,100 +7723,6 @@
         "version",
         "history",
         "updates"
-      ]
-    },
-    {
-      "id": "regions-family",
-      "title": "Mid-South Family Readiness",
-      "section": "regions",
-      "sectionLabel": "US Regions — Mid-South",
-      "file": "sections/regions.html",
-      "anchor": "#family-plan",
-      "content": "family emergency plan meeting location supplies water contact radio offline maps",
-      "tags": []
-    },
-    {
-      "id": "sos-tornado",
-      "title": "Tornado Warning — Shelter Immediately",
-      "section": "prep-24h",
-      "sectionLabel": "First 24 Hours",
-      "file": "sections/prep-24h.html",
-      "anchor": "#tornado",
-      "content": "tornado warning shelter basement interior lowest floor protect head mobile home",
-      "tags": [
-        "tornado"
-      ],
-      "urgent": true,
-      "sos": "tornado"
-    },
-    {
-      "id": "comms-radio-reference",
-      "title": "Radio reference desk — UV-5R, UV-9G, KG-935G",
-      "anchor": "#radio-reference",
-      "content": "Baofeng UV-5R UV-9G Wouxun KG-935G manuals CHIRP PocketCHIRP radio reference settings VFO memory CTCSS DCS squelch backups",
-      "tags": [
-        "radio manuals",
-        "UV-5R",
-        "GMRS"
-      ],
-      "section": "communications",
-      "sectionLabel": "Communications",
-      "file": "sections/communications.html"
-    },
-    {
-      "id": "comms-us-services",
-      "title": "US radio services and licensing",
-      "anchor": "#us-radio-services",
-      "content": "FCC GMRS FRS MURS CB amateur radio license certified equipment NOAA receive only Part 95 Part 97",
-      "tags": [
-        "radio law",
-        "GMRS",
-        "FRS",
-        "MURS"
-      ],
-      "section": "communications",
-      "sectionLabel": "Communications",
-      "file": "sections/communications.html"
-    },
-    {
-      "id": "comms-mesh-reference",
-      "title": "Meshtastic and MeshCore reference",
-      "anchor": "#mesh-reference",
-      "content": "Meshtastic MeshCore LoRa offline family messaging companion repeater room server US region firmware configuration backup",
-      "tags": [
-        "Meshtastic",
-        "MeshCore",
-        "LoRa"
-      ],
-      "section": "communications",
-      "sectionLabel": "Communications",
-      "file": "sections/communications.html"
-    },
-    {
-      "id": "comms-family-plan",
-      "title": "Family communications plan",
-      "anchor": "#family-comms",
-      "content": "family radio check in emergency contacts meeting points offline communications weather radio battery backup",
-      "tags": [
-        "family",
-        "communications"
-      ],
-      "section": "communications",
-      "sectionLabel": "Communications",
-      "file": "sections/communications.html"
-    },
-    {
-      "id": "medical-readiness-quick",
-      "title": "Medical Readiness Quick Reference",
-      "section": "medicine-making",
-      "sectionLabel": "Medical Readiness",
-      "file": "sections/medicine-making.html",
-      "anchor": "#quick-ref",
-      "content": "prescribed medication list allergies oral rehydration first aid emergency contacts poison control 911 clinician preparedness",
-      "tags": [
-        "medical readiness",
-        "medication",
-        "emergency contacts"
       ]
     }
   ]
