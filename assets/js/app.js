@@ -645,6 +645,7 @@
       items().forEach((a, i) => { a.classList.toggle('focused', i === idx); a.setAttribute('aria-selected', String(i === idx)); a.id = 'pal-opt-' + i; });
       const cur = items()[idx];
       if (cur) { input.setAttribute('aria-activedescendant', cur.id); cur.scrollIntoView({ block: 'nearest' }); }
+      else input.removeAttribute('aria-activedescendant');
     }
     function open() {
       lastFocus = document.activeElement;

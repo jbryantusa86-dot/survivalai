@@ -8,6 +8,7 @@
 
   // ── State ─────────────────────────────────────────────────────────────────
   let activeCategory = 'all';
+  let skillQuery = '';
   let activeSkill    = null;   // skill object
   let activeStep     = 0;      // 0 = overview, 1..N = steps, N+1 = complete
   let timerInterval  = null;
@@ -23,6 +24,7 @@
     renderBanner();
     renderTabs();
     renderGrid();
+    document.getElementById('skills-query')?.addEventListener('input', function(e){skillQuery=e.target.value.trim().toLowerCase();renderGrid();});
     bindModal();
     checkExportReminder();
   });
@@ -99,11 +101,12 @@
     var filtered = activeCategory === 'all'
       ? SKILLS
       : SKILLS.filter(function(s){ return s.category === activeCategory; });
+    if(skillQuery){const terms=skillQuery.split(/\s+/);filtered=filtered.filter(s=>{const hay=[s.id,s.title,s.desc,...s.steps.map(st=>st.title)].join(' ').toLowerCase();return terms.every(t=>hay.includes(t));});}
 
     if (countEl) { var steps=filtered.reduce(function(n,s){return n+s.steps.length;},0); var illustrated=filtered.reduce(function(n,s){return n+illustratedCount(s);},0); countEl.textContent = filtered.length + ' skill' + (filtered.length !== 1 ? 's' : '') + ' · ' + illustrated + '/' + steps + ' steps illustrated'; }
 
     if (!filtered.length) {
-      el.innerHTML = '<div class="skills-empty">No skills in this category.</div>';
+      el.innerHTML = '<div class="skills-empty">No matching skills. Try a shorter search or select All Skills.</div>';
       return;
     }
 
@@ -381,6 +384,8 @@
     var diagram = stepDiagram(s,step);
     if (diagram) {
       parts.push('<div class="sm-svg-wrap" data-step-diagram="' + num + '">' + diagram + artButton() + '</div>');
+    } else {
+      parts.push('<p class="sm-text-only" style="font-size:.8rem;color:var(--text-2)">Text-only step — no verified step-specific illustration.</p>');
     }
     parts.push('<div class="sm-instruction">' + esc(step.body) + '</div>');
     if (step.warning) {

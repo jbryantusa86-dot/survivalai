@@ -915,7 +915,21 @@
   };
 
   /* =================== BOOT =================== */
-  document.addEventListener('DOMContentLoaded', () => { render(); window.setFor(currentFor); });
+  function revealGearAnchor() {
+    if (!/^#cat-[a-z]+$/.test(location.hash)) return;
+    const target=document.getElementById(location.hash.slice(1));
+    if(!target)return;
+    if(target.classList.contains('all-hidden')){
+      // A search result must be reachable even when a saved filter hides it.
+      currentFor='all';currentFilter='all';
+      document.querySelectorAll('.for-btn').forEach(b=>b.classList.toggle('active',b.dataset.for==='all'));
+      document.querySelectorAll('.filter-btn:not(.for-btn)').forEach(b=>b.classList.toggle('active',b.getAttribute('onclick')?.includes("'all'")));
+      applyFilter('all');
+    }
+    requestAnimationFrame(()=>target.scrollIntoView({block:'start'}));
+  }
+  document.addEventListener('DOMContentLoaded', () => { render(); window.setFor(currentFor); revealGearAnchor(); });
+  window.addEventListener('hashchange',revealGearAnchor);
 
 })();
 </script>

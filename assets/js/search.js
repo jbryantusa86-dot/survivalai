@@ -821,6 +821,7 @@
     const results = editionEntries
       .map(entry => {
         let score = scoreEntry(entry, tokens);
+        if (entry.title.toLowerCase() === query.trim().toLowerCase()) score += 100;
         if (extra.length) score += Math.round(scoreEntry(entry, extra) * 0.6);
         if (entry.urgent && score >= 10) score += 25;            // life-threatening topics first
         return { entry, score };

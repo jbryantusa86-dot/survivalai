@@ -149,14 +149,16 @@ export async function searchPersonalPdfs(q){
  const saved=await metadata();if(!saved.length)return {hits:[],indexed:0};
  const live=new Map([...(await linkedPdfs()),...(await liveZimRecords(saved))].map(x=>[x.id,x]));
  const ready=saved.filter(m=>m.textPages&&live.get(m.id)?.available!==false&&same(m,live.get(m.id)));
- const ranked=[];const deadline=Date.now()+3500;let searched=0,limited=false;
+ const ranked=[];const deadline=Date.now()+3500;let searched=0,limited=false,failed=0;
  const ordered=ready.map(m=>({m,titleMatches:count(m.name,words)})).sort((a,b)=>b.titleMatches-a.titleMatches);
  for(const {m,titleMatches} of ordered){
   if(Date.now()>=deadline){limited=true;break;}
-  const rows=await pages(m.id)||[];const best=[];let complete=true;
+  let rows;try{rows=await pages(m.id);if(!Array.isArray(rows))throw Error('Missing extracted pages');}catch{failed++;continue;}
+  const best=[];let complete=true;
   for(let i=0;i<rows.length;i++){
    if(i%16===0&&Date.now()>=deadline){complete=false;limited=true;break;}
-   const row=rows[i],excerpt=bestPdfExcerpt(row.text,words);
+   const row=rows[i];if(!row||typeof row.text!=='string'||!Number.isInteger(row.page))continue;
+   const excerpt=bestPdfExcerpt(row.text,words);
    if(!excerpt.coverage||excerpt.pageCoverage<Math.min(words.length,2)&&!titleMatches)continue;
    best.push({id:m.id,...(m.zimId?{zimId:m.zimId,path:m.path,archive:m.archive}:{}),book:m.name.replace(/\.pdf$/i,'').replace(/_/g,' '),page:row.page,text:excerpt.text,score:4*excerpt.coverage+excerpt.pageCoverage+3*titleMatches,titleMatches});
    best.sort((a,b)=>b.score-a.score||a.page-b.page);if(best.length>2)best.pop();
@@ -168,5 +170,5 @@ export async function searchPersonalPdfs(q){
  const unique=[],extra=[],seen=new Set();
  for(const hit of ranked){if(seen.has(hit.id))extra.push(hit);else{seen.add(hit.id);unique.push(hit);}}
  const hits=[...unique,...extra].slice(0,4).sort((a,b)=>b.score-a.score||a.page-b.page);
- return {hits,indexed:ready.length,searched,partial:limited||searched<ready.length};
+ return {hits,indexed:ready.length,searched,failed,partial:limited||searched<ready.length};
 }

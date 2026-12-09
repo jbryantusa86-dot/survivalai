@@ -115,6 +115,10 @@
       '<div class="calc-outs">' + out('y', 'Collected', 'calc-big') + out('ff', 'Illustrative first-flush volume') + out('days', 'Volume equivalent only (not potable)') + '</div>';
     const a = $(box, '#' + u + 'a'), au = $(box, '#' + u + 'au'), r = $(box, '#' + u + 'r'), ru = $(box, '#' + u + 'ru'), k = $(box, '#' + u + 'k'), p = $(box, '#' + u + 'p');
     function draw() {
+      if(a.value===''||r.value===''||num(a)<0||num(r)<0||num(p)<1){
+        box.querySelectorAll('.calc-ov').forEach(el=>el.textContent='Enter valid values');
+        return;
+      }
       const sqft = au.value === 'm' ? num(a) * 10.764 : num(a), inch = ru.value === 'mm' ? num(r) / 25.4 : num(r);
       const gal = sqft * inch * 0.623 * +k.value, L = gal * 3.785;
       $(box, '[data-o=y]').textContent = fmt(gal, 0) + ' gal · ' + fmt(L, 0) + ' L';
@@ -143,8 +147,12 @@
       '<p class="calc-note">Panels: daily Wh ÷ sun hours ÷ 0.85, plus 25%. Battery: daily Wh × days ÷ usable fraction. Controller: panel watts ÷ voltage, plus 25%.</p>';
     const w = $(box, '#' + u + 'w'), h = $(box, '#' + u + 'h'), d = $(box, '#' + u + 'd'), v = $(box, '#' + u + 'v'), b = $(box, '#' + u + 'b');
     function draw() {
-      const Wh = num(w), PSH = Math.max(num(h), 0.1), V = +v.value;
-      const pv = Wh / PSH / 0.85 * 1.25, cap = Wh * Math.max(num(d), 1) / +b.value;
+      const Wh = num(w), PSH = num(h), V = +v.value;
+      if(w.value===''||h.value===''||d.value===''||Wh<0||PSH<=0||num(d)<1){
+        box.querySelectorAll('.calc-ov').forEach(el=>el.textContent='Enter valid values');
+        return;
+      }
+      const pv = Wh / PSH / 0.85 * 1.25, cap = Wh * num(d) / +b.value;
       $(box, '[data-o=pv]').textContent = fmt(Math.round(pv / 10) * 10, 0) + ' W';
       $(box, '[data-o=bat]').textContent = fmt(Math.ceil(cap / V), 0) + ' Ah at ' + V + ' V';
       $(box, '[data-o=cc]').textContent = fmt(Math.ceil(pv / V * 1.25), 0) + ' A';

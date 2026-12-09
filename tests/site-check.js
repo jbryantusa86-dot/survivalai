@@ -263,6 +263,11 @@ async function browserChecks() {
 
   // Traverse practical-skill steps and ensure each displayed diagram belongs to the active step.
   await page.goto(BASE_URL + "skills.html");
+  await page.locator('#skills-query').fill('compass');
+  if(await page.locator('#skills-grid .skill-card').count()===0||await page.locator('#skills-grid .skill-card').count()>=36)fail('skills-search','Compass filter did not narrow skills');
+  await page.locator('#skills-query').fill('unmatchable-skill-123');
+  if(await page.locator('#skills-grid .skill-card').count()!==0)fail('skills-search','No-match filter returned skills');
+  await page.locator('#skills-query').fill('');
   const skillArtIssues = await page.evaluate(() => {
     const issues = [];
     let reused = 0;
@@ -278,6 +283,7 @@ async function browserChecks() {
         const key=skill.id+"-"+(i+1);
         if(body.querySelector(".sm-step-title")?.textContent!==step.title)issues.push(key+": wrong step title");
         if(!!actual!==!!expected)issues.push(key+": incorrect diagram presence");
+        if(!!body.querySelector('.sm-text-only')===!!expected)issues.push(key+": incorrect text-only label");
         if(actual){
           if(actual.dataset.stepDiagram!==String(i+1))issues.push(key+": incorrect diagram step");
           const svg=actual.querySelector("svg");
@@ -554,6 +560,11 @@ async function browserChecks() {
   await desk.goto(BASE_URL + 'sections/energy.html'); await desk.waitForSelector('.calc[data-calc=solar] .calc-ov');
   if (await desk.$eval('.calc[data-calc=solar] [data-o=bat]', e => e.textContent) !== '275 Ah at 12 V') fail('calc', 'solar battery for 550 Wh/day is not 275 Ah (the page’s worked example)');
 
+  const solarCalc='.calc[data-calc=solar]';
+  await desk.locator(solarCalc+' input[id$=h]').fill('0');
+  if(await desk.locator(solarCalc+' [data-o=pv]').textContent()!=='Enter valid values')fail('calc','Zero sunlight must not produce a sizing estimate');
+  await desk.locator(solarCalc+' input[id$=h]').fill('4');
+  if(await desk.locator(solarCalc+' [data-o=bat]').textContent()!=='275 Ah at 12 V')fail('calc','Valid solar input failed to recover');
   // Emergency water decision aid: reject suspected chemical contamination even when boiling is available.
   const wt = '.calc[data-calc=watertreat]';
   await desk.goto(BASE_URL + 'sections/food.html');
@@ -874,9 +885,9 @@ async function browserChecks() {
   for (const [query, anchor] of [['Water & Purification Gear','cat-water'],['Medical Gear & First Aid Supplies','cat-medical'],['Bug-Out Bag Contents','cat-bob']]) {
     await pHome.goto('http://last-light.reference.local/index.html');
     await pHome.locator('#personal-search').click();
-    await pHome.waitForFunction(()=>document.getElementById('search-input')?._searchAttached === true);
-    await pHome.locator('#search-input').fill(query);
-    const link = pHome.locator('.search-result-item[href="gear.html#'+anchor+'"]').first();
+    await pHome.waitForFunction(()=>typeof window.guideSearch==='function');
+    await pHome.locator('.palette-input').fill(query);
+    const link = pHome.locator('.palette-item[href="gear.html#'+anchor+'"]').first();
     await link.click({timeout:10000});
     await pHome.locator('#'+anchor).waitFor({state:'attached',timeout:10000});
     if (new URL(pHome.url()).hash !== '#'+anchor) fail('search-gear','Wrong destination for '+query);
