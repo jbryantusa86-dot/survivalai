@@ -1695,3 +1695,11 @@ const SKILLS = [
  const trap=SKILLS.find(s=>s.id==='5.2');trap.instructorNotes.mistake='Do not attempt weighted demonstrations. Recognize crush hazards and discuss current legal requirements.';trap.instructorNotes.adaptations='Use discussion of risk and lawful food alternatives; never construct a weighted practice device.';
  const f=SKILLS.find(s=>s.id==='5.4');f.competencyTest='Identify safe fishing habitat from a stable bank and explain local gear restrictions and safe handling.';
 })();
+
+// Build 155: align specialist lesson instructor notes with the displayed safety scope.
+(()=>{
+ const get=id=>SKILLS.find(s=>s.id===id);
+ const snare=get('5.1');snare.instructorNotes.mistake='Do not assume historical dimensions or intervals establish legality, humane operation or safe use.';snare.instructorNotes.fastTrack='Review applicable wildlife regulations and lawful food alternatives before seeking qualified instruction.';snare.instructorNotes.adaptations='Keep this lesson conceptual unless qualified instruction and appropriate authorization are available.';
+ const fishing=get('5.4');fishing.instructorNotes.mistake='Do not assume historical fishing techniques are legal or safe. Prioritize lawful conventional equipment, stable footing and safe water conditions.';fishing.instructorNotes.adaptations='Choose accessible, lawful fishing locations and suitable conventional equipment. Do not alter waterways for a demonstration.';
+ const rabbit=get('5.3');for(const i of [1,2,3])rabbit.steps[i].warning='Text-only specialist step. Obtain supervised instruction; keep raw game separate from ready-to-eat foods and avoid cuts and contamination.';
+})();

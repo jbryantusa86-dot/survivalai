@@ -1,10 +1,10 @@
 # Last Light Android — offline acceptance checklist
 
-Candidate: 1.1.35 / build 154. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
+Candidate: 1.1.36 / build 155. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
 
 ## Before testing
 - [ ] Verify signed package and site workflows passed. Save the APK, matching source archive and checksums outside expiring CI artifacts.
-- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.35 (Build 154).
+- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.36 (Build 155).
 - [ ] Confirm local PDF, ZIM, Memphis/Olive Branch PMTiles and compatible GGUF files are accessible. Record linked file counts.
 - [ ] Export recovery inventory; back up actual files and waypoints separately.
 
@@ -31,7 +31,7 @@ Pass only when all applicable items succeed on each intended device. Mark unavai
 
 ## Artifact retention and stable release procedure
 
-Designated release candidate: 1.1.35 (154). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
+Designated release candidate: 1.1.36 (155). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
 
 ## Build 143 baseline and Build 144 consolidation
 
@@ -40,3 +40,7 @@ Build 143 (1.1.24), commit `6dd1fbfbbbc0297a3ba57b38a01d1056845b2bca`: site chec
 ## Build 154 readiness gates
 
 Build 153 signed package 48375965954 and site checks 48375965923 passed. Build 154 isolates PDF and embedded-ZIM catalogue errors, retains cached index records, and adds failure/recovery browser fixtures. Confirm both library types work after temporary unavailability. Four safety-reference illustrations were added to revised lessons; 191/204 coverage is not a professional accuracy certification. Record model responsiveness, heat and battery under normal use; no measured performance gain is claimed. Permanent private release still requires owner approval, privacy verification and device acceptance.
+
+## Build 155 release candidate
+
+Baseline Build 154: site/browser 48379684286, native signed APK 48379684289, actual-model benchmark 48379684367 all passed. New candidate adds catalogue request timeouts, disconnected index reporting, and stronger preference for contiguous relevant excerpts. Test catalogue failure, stalled catalogue, disconnect and reconnect separately. No model engine or settings changes. Confirm real device behavior in airplane mode and do not delete local files. Retain 191/204 illustration coverage; 13 specialist text-only steps deliberately remain. Do not present the candidate as final until device acceptance and outstanding content review are documented. No permanent public release.

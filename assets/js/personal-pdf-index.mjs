@@ -25,14 +25,22 @@ const same=(m,x)=>m&&x&&m.name===x.name&&m.size===x.size&&m.archiveSize===x.arch
 const save=(m,p)=>tx(['meta','pages'],'readwrite',t=>{t.objectStore('meta').put(m);t.objectStore('pages').put(p,m.id);});
 const drop=id=>tx(['meta','pages'],'readwrite',t=>{t.objectStore('meta').delete(id);t.objectStore('pages').delete(id);});
 const pause=()=>new Promise(r=>setTimeout(r,0));
+// Bound catalogue access independently of the excerpt scan.
+async function catalogue(path,label){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
+ try{
+  const r=await fetch(path,{cache:'no-store',signal:controller.signal});
+  if(!r.ok)throw Error(label+' unavailable');
+  const rows=await r.json();if(!Array.isArray(rows))throw Error('Invalid '+label);
+  return rows;
+ }finally{clearTimeout(timer);}
+}
 export async function linkedPdfs(){
- const r=await fetch('/native/resources.json',{cache:'no-store'});if(!r.ok)throw Error('Linked PDF list unavailable');
- const items=await r.json();if(!Array.isArray(items))throw Error('Invalid PDF library');
+ const items=await catalogue('/native/resources.json','PDF catalogue');
  const byId=new Map();for(const item of items.filter(valid)){const old=byId.get(item.id);if(!old||(old.available===false&&item.available!==false))byId.set(item.id,item);}return [...byId.values()];
 }
 async function linkedZims(){
- const r=await fetch('/native/zims.json',{cache:'no-store'});if(!r.ok)throw Error('Linked Kiwix list unavailable');
- const rows=await r.json();if(!Array.isArray(rows))throw Error('Invalid Kiwix list');return rows.filter(x=>x&&uuid(x.id));
+ const rows=await catalogue('/native/zims.json','Kiwix catalogue');return rows.filter(x=>x&&uuid(x.id));
 }
 export async function discoverEmbeddedPdfs(progress=()=>{},stop=()=>false){
  const items=[],notes=[];
@@ -156,7 +164,9 @@ export async function searchPersonalPdfs(q){
  if(direct.status==='rejected')unavailable.push('PDF catalogue');
  if(embedded.status==='rejected')unavailable.push('Kiwix catalogue');
  const live=new Map([...(direct.status==='fulfilled'?direct.value:[]),...(embedded.status==='fulfilled'?embedded.value:[])].map(x=>[x.id,x]));
- const ready=saved.filter(m=>m.textPages&&live.get(m.id)?.available!==false&&same(m,live.get(m.id)));
+ const candidates=saved.filter(m=>m.textPages);
+ const ready=candidates.filter(m=>live.get(m.id)?.available!==false&&same(m,live.get(m.id)));
+ const unavailableBooks=candidates.filter(m=>(m.zimId?embedded.status:direct.status)==='fulfilled'&&(!same(m,live.get(m.id))||live.get(m.id)?.available===false)).length;
  const ranked=[];const deadline=Date.now()+3500;let searched=0,limited=false,failed=0;
  const ordered=ready.map(m=>({m,titleMatches:count(m.name,words)})).sort((a,b)=>b.titleMatches-a.titleMatches);
  for(const {m,titleMatches} of ordered){
@@ -168,7 +178,7 @@ export async function searchPersonalPdfs(q){
    const row=rows[i];if(!row||typeof row.text!=='string'||!Number.isInteger(row.page)||row.page<1){corrupt=true;continue;}
    const excerpt=bestPdfExcerpt(row.text,words);
    if(!excerpt.coverage||excerpt.pageCoverage<Math.min(words.length,2)&&!titleMatches)continue;
-   best.push({id:m.id,...(m.zimId?{zimId:m.zimId,path:m.path,archive:m.archive}:{}),book:m.name.replace(/\.pdf$/i,'').replace(/_/g,' '),page:row.page,text:excerpt.text,score:4*excerpt.coverage+excerpt.pageCoverage+3*titleMatches,titleMatches});
+   best.push({id:m.id,...(m.zimId?{zimId:m.zimId,path:m.path,archive:m.archive}:{}),book:m.name.replace(/\.pdf$/i,'').replace(/_/g,' '),page:row.page,text:excerpt.text,score:6*excerpt.coverage+Math.min(2,Math.max(0,excerpt.pageCoverage-excerpt.coverage))+3*titleMatches,titleMatches});
    best.sort((a,b)=>b.score-a.score||a.page-b.page);if(best.length>2)best.pop();
   }
   ranked.push(...best);ranked.sort((a,b)=>b.score-a.score||a.page-b.page);if(ranked.length>12)ranked.length=12;
@@ -179,5 +189,5 @@ export async function searchPersonalPdfs(q){
  const unique=[],extra=[],seen=new Set();
  for(const hit of ranked){if(seen.has(hit.id))extra.push(hit);else{seen.add(hit.id);unique.push(hit);}}
  const hits=[...unique,...extra].slice(0,4).sort((a,b)=>b.score-a.score||a.page-b.page);
- return {hits,indexed:ready.length,searched,failed,unavailable,partial:unavailable.length>0||limited||searched<ready.length};
+ return {hits,indexed:ready.length,searched,failed,unavailable,unavailableBooks,partial:unavailable.length>0||unavailableBooks>0||limited||searched<ready.length};
 }

@@ -220,6 +220,16 @@ function sample(padding=0,withText=false){
  const onlyEmbedded=await searchBoth();assert(onlyEmbedded.partial&&onlyEmbedded.unavailable.includes('PDF catalogue'));assert(onlyEmbedded.hits.some(h=>h.zimId));assert(onlyEmbedded.hits.every(h=>h.zimId));
  libraryMode='normal';
  const recovered=await searchBoth();assert(!recovered.unavailable.length&&recovered.hits.some(h=>h.id===id)&&recovered.hits.some(h=>h.zimId),'Catalogue recovery must not require reindexing');
+ libraryMode='disconnected';
+ const disconnected=await searchBoth();assert(disconnected.partial&&disconnected.unavailableBooks===1,'Disconnected indexed direct PDF must be reported');assert(disconnected.hits.every(h=>h.zimId),'Disconnected PDF must not be cited');
+ libraryMode='normal';
+ const reconnected=await searchBoth();assert(!reconnected.unavailableBooks&&reconnected.hits.some(h=>h.id===id),'Reconnected book should be searchable without rebuilding');
+ const stalled=await library.evaluate(async()=>{
+  const mod=await import('/assets/js/personal-pdf-index.mjs'),original=window.fetch;
+  window.fetch=(url,options)=>String(url)==='/native/zims.json'?new Promise((resolve,reject)=>{options.signal.addEventListener('abort',()=>reject(new Error('aborted')),{once:true});}):original(url,options);
+  try{return await mod.searchPersonalPdfs('marmot beacon calibration');}finally{window.fetch=original;}
+ });
+ assert(stalled.partial&&stalled.unavailable.includes('Kiwix catalogue')&&stalled.hits.some(h=>h.id===id),'Stalled catalogue must abort without losing direct PDF hits');
  await library.close();
  const linked=await nativeContext.newPage();
  await linked.goto('https://last-light.reference.local/pdfs/reader.html?native='+id);

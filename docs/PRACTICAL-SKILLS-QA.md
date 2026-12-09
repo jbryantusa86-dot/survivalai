@@ -1,4 +1,4 @@
-# Practical Skills QA inventory — Build 154
+# Practical Skills QA inventory — Build 155
 
 Evaluated final displayed skill data: 36 skills, 204 steps, 191 dedicated illustrations, 32 fully illustrated skills. 13 text-only steps. Coverage does not establish the accuracy of every illustration or suitability for professional use. Some visuals are conceptual safety checklists rather than procedure diagrams.
 
@@ -33,3 +33,5 @@ Do not substitute generic artwork or unverified specialist diagrams.
 ## Review limits
 
 Targeted US safety wording updates in Build 154 remove conflicting weighted-trap practice and universal inspection advice. Fishing gear and waterway lessons prioritize lawful conventional methods. Ropework schematics remain non-critical practice aids; clinical and engineering review and physical-device visual acceptance are outstanding. No claim of comprehensive legal compliance or expert certification.
+
+Build 155 retains the 13 text-only specialist steps and updates instructor guidance to avoid implying that unverified techniques are appropriate practical demonstrations. Coverage remains 191/204. No new illustration is claimed.
