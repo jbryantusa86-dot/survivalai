@@ -276,7 +276,7 @@ async function browserChecks() {
     }
     if(reused<50)issues.push("Expected at least 50 reused step-specific diagrams, found "+reused);
     const original=SKILLS.flatMap(s=>s.steps).filter(step=>step.svg?.includes("data-original-schematic")).length;
-    if(original!==97)issues.push("Expected 97 new schematic illustrations, found "+original);
+    if(original!==107)issues.push("Expected 107 new schematic illustrations, found "+original);
     const bleed=SKILLS.find(s=>s.id==="4.1");
     if(bleed.steps.some(s=>s.timer)||!bleed.steps[0].body.includes("911"))issues.push("Bleeding care must not depend on a fixed timer");
     const infant=SKILLS.find(s=>s.id==="4.3").steps.find(s=>s.title==="Infant Choking");
@@ -284,6 +284,36 @@ async function browserChecks() {
     return issues;
   });
   for(const issue of skillArtIssues)fail("skills-artwork",issue);
+  // Verify schematic style definitions and the display/print modes on a representative wound-care illustration.
+  await page.evaluate(()=>{window.skillsOpen("4.6");window.skillsStepNav(1);});
+  const artStyleIssues=await page.evaluate(()=>{
+    const problems=[];
+    const selectors=new Set();
+    for(const sheet of document.styleSheets){try{for(const rule of sheet.cssRules){for(const match of (rule.selectorText||"").matchAll(/\.([a-zA-Z][\w-]*)/g))selectors.add(match[1]);}}catch(e){}}
+    const classes=new Set();
+    for(const skill of SKILLS)for(const step of skill.steps)if(step.svg?.includes("data-original-schematic")){
+      const root=new DOMParser().parseFromString(step.svg,"image/svg+xml");
+      if(root.querySelector("parsererror"))problems.push(skill.id+": invalid SVG");
+      for(const el of root.querySelectorAll("[class]"))for(const name of el.getAttribute("class").split(/\s+/))classes.add(name);
+    }
+    for(const name of classes)if(!selectors.has(name))problems.push("Undefined schematic CSS class: "+name);
+    const svg=document.querySelector("#sm-body svg[data-original-schematic]");
+    const label=svg?.querySelector(".dg-tb");
+    if(!svg||!label||svg.getBoundingClientRect().width<=0||getComputedStyle(label).fill==="none")problems.push("Missing visible artwork/label");
+    const before=document.body.className;
+    for(const mode of ["mode-night","mode-day"]){
+      document.body.classList.remove("mode-night","mode-day","mode-hc","mode-nv");
+      document.body.classList.add(mode);
+      if(!svg||svg.getBoundingClientRect().height<=0||getComputedStyle(label).visibility==="hidden")problems.push(mode+": artwork not visible");
+    }
+    document.body.className=before;
+    return problems;
+  });
+  for(const issue of artStyleIssues)fail("skills-art-style",issue);
+  await page.emulateMedia({media:"print"});
+  if(await page.locator("#sm-body svg[data-original-schematic]").evaluate(el=>getComputedStyle(el).filter)!=="none")fail("skills-art-print","Modern schematic still inverted in print");
+  await page.emulateMedia({media:"screen"});
+  await page.locator("#sm-close").click();
   // Mobile viewer works without network, retains the exact SVG, and preserves step navigation.
   await page.evaluate(()=>window.skillsOpen("2.1"));
   if(!(await page.locator(".sm-art-coverage").innerText()).includes("5 of 5"))fail("skills-coverage","Incorrect illustrated count");

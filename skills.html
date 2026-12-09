@@ -328,6 +328,11 @@
     }
     .sm-svg-wrap svg { display:block; margin:0 auto; cursor:zoom-in; }
     .sm-art-open { display:block; margin:8px auto 0; min-height:44px; padding:8px 14px; border:1px solid var(--border-hi); border-radius:8px; background:var(--bg-2); color:var(--amber-light); font:600 .85rem var(--font); cursor:pointer; }
+    /* Open strokes must never fill a closed-looking black region. */
+    svg[data-original-schematic] path.dg-wood-s { fill:none; }
+    /* Larger and more readable labels on small screens and in the enlarged viewer. */
+    svg[data-original-schematic] .dg-ts { font-size:11px; }
+    svg[data-original-schematic] .dg-guide { stroke-width:1.5; }
     .sm-art-coverage { margin-top:8px; color:var(--text-2); font-size:.85rem; }
     #sm-art-dialog { position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none; box-sizing:border-box; border:0; padding:0; background:var(--bg-0); color:var(--text-0); }
     #sm-art-dialog[open] { display:flex; flex-direction:column; }
@@ -617,7 +622,12 @@
       body { background: white; color: #111; }
       .sm-step-title { color: #111 !important; }
       .sm-instruction { color: #333 !important; }
-      .sm-svg-wrap svg { filter: invert(1); }
+      /* Shared diagram CSS already converts vector artwork to monochrome for printing. */
+      .sm-svg-wrap svg:not([data-original-schematic]):not([data-artwork-source]) { filter: invert(1); }
+      .sm-svg-wrap svg[data-original-schematic], .sm-svg-wrap svg[data-artwork-source],
+      .print-step svg[data-original-schematic], .print-step svg[data-artwork-source] { filter:none !important; }
+      .print-step svg { display:block; width:100%; max-width:480px; height:auto; margin:auto; }
+      .sm-art-coverage { color:#333 !important; }
       .sm-timer { display: none; }
 
       .print-all-steps .print-step {
