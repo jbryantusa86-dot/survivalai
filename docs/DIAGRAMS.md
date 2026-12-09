@@ -871,3 +871,7 @@ Checked by rendering each and reading its labels against the section text:
 - **NBC**: fallout-shelter cross-section, decontamination flow (1:10 bleach for surfaces; soap and water for skin).
 - **Textiles**: drop spindle (Z = clockwise), frame loom terms, tunic layout, moccasin pattern, welted boot (resoleable), sashiko.
 - **Vehicles**: cargo bike, four-stroke cycle, Imbert gasifier zones, biodiesel processor (≈55 °C, below methanol's boiling point), dugout canoe, skiff.
+
+## Practical Skills phase five
+
+Fire appearance illustrations are examples, not a fuel-identification or safety test. Revised the legacy Reading Fire text to remove color-based assurances and the claim that white smoke is harmless. References: EPA, Wood Smoke and Your Health (https://www.epa.gov/burnwise/wood-smoke-and-your-health); CDC, Carbon Monoxide Poisoning Basics (https://www.cdc.gov/carbon-monoxide/about/index.html). Poison Control contact verified against https://www.poison.org/first-aid-for-poisonings. Roofing and splint padding are conceptual drawings, not specifications or a substitute for trained instruction. The new schematics require visual review on devices; medical and roof content require appropriate expert review.

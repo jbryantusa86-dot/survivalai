@@ -276,7 +276,7 @@ async function browserChecks() {
     }
     if(reused<45)issues.push("Expected at least 45 reused step-specific diagrams, found "+reused);
     const original=SKILLS.flatMap(s=>s.steps).filter(step=>step.svg?.includes("data-original-schematic")).length;
-    if(original!==47)issues.push("Expected 47 new schematic illustrations, found "+original);
+    if(original!==69)issues.push("Expected 69 new schematic illustrations, found "+original);
     return issues;
   });
   for(const issue of skillArtIssues)fail("skills-artwork",issue);
