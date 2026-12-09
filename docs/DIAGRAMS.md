@@ -885,3 +885,7 @@ Reviewed the specified bleeding, choking, recovery-position and splinting instru
 - https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking
 - https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person
 - https://www.redcross.org/take-a-class/resources/learn-first-aid/fractures
+
+## Practical Skills phase seven
+
+Reused original clove hitch and rope terminology diagrams as references. New workshop, lashing and natural-navigation schematics are conceptual, not load-rated designs or independently reviewed knot-tying sequences. Directional claims about spider webs, ant hills, crescent moon orientation and left/right star movement were replaced with observation and independent verification. References for further training: Mississippi State University Extension, https://extension.msstate.edu/publications/basic-compass-orienteering; Scouting America, https://troopleader.scouting.org/rank-advancement-skills/pioneering/lashings/. Visual and specialist review remain outstanding.

@@ -274,9 +274,9 @@ async function browserChecks() {
       }
       document.getElementById("sm-close").click();
     }
-    if(reused<45)issues.push("Expected at least 45 reused step-specific diagrams, found "+reused);
+    if(reused<50)issues.push("Expected at least 50 reused step-specific diagrams, found "+reused);
     const original=SKILLS.flatMap(s=>s.steps).filter(step=>step.svg?.includes("data-original-schematic")).length;
-    if(original!==81)issues.push("Expected 81 new schematic illustrations, found "+original);
+    if(original!==97)issues.push("Expected 97 new schematic illustrations, found "+original);
     const bleed=SKILLS.find(s=>s.id==="4.1");
     if(bleed.steps.some(s=>s.timer)||!bleed.steps[0].body.includes("911"))issues.push("Bleeding care must not depend on a fixed timer");
     const infant=SKILLS.find(s=>s.id==="4.3").steps.find(s=>s.title==="Infant Choking");
