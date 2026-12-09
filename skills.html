@@ -326,6 +326,18 @@
       height: auto;
       color: var(--amber);
     }
+    .sm-svg-wrap svg { display:block; margin:0 auto; cursor:zoom-in; }
+    .sm-art-open { display:block; margin:8px auto 0; min-height:44px; padding:8px 14px; border:1px solid var(--border-hi); border-radius:8px; background:var(--bg-2); color:var(--amber-light); font:600 .85rem var(--font); cursor:pointer; }
+    .sm-art-coverage { margin-top:8px; color:var(--text-2); font-size:.85rem; }
+    #sm-art-dialog { position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none; box-sizing:border-box; border:0; padding:0; background:var(--bg-0); color:var(--text-0); }
+    #sm-art-dialog[open] { display:flex; flex-direction:column; }
+    #sm-art-dialog::backdrop { background:var(--bg-0); }
+    .sm-art-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:12px; border-bottom:1px solid var(--border-hi); flex-shrink:0; }
+    #sm-art-title { flex:1 1 100%; font-size:.9rem; line-height:1.3; }
+    .sm-art-toolbar button { min-height:44px; min-width:44px; background:var(--bg-2); color:var(--text-0); border:1px solid var(--border-hi); border-radius:8px; font:600 .9rem var(--font); }
+    #sm-art-stage { flex:1; min-height:0; overflow:auto; padding:12px; box-sizing:border-box; overscroll-behavior:contain; }
+    #sm-art-stage svg { display:block; max-width:none; margin:0 auto; color:var(--amber); flex:none; }
+    @media print { .sm-art-open, #sm-art-dialog { display:none !important; } }
     .sm-instruction {
       font-size: 1.05rem;
       line-height: 1.75;
@@ -728,6 +740,20 @@
     <button class="sm-nav-btn next" id="sm-next" onclick="skillsStepNav(1)">Next →</button>
   </div>
 </div>
+
+<!-- Offline illustration viewer; moves the original SVG to avoid duplicate IDs. -->
+<dialog id="sm-art-dialog" aria-labelledby="sm-art-title">
+  <div class="sm-art-toolbar">
+    <div id="sm-art-title">Illustration</div>
+    <button type="button" id="sm-art-close">Close</button>
+    <button type="button" id="sm-art-minus" aria-label="Zoom out">−</button>
+    <span id="sm-art-scale" aria-live="polite">100%</span>
+    <button type="button" id="sm-art-plus" aria-label="Zoom in">+</button>
+    <button type="button" id="sm-art-fit">Fit</button>
+    <span style="font-size:.75rem;color:var(--text-2)">Scroll to explore at higher zoom.</span>
+  </div>
+  <div id="sm-art-stage"></div>
+</dialog>
 
 <!-- Bunker Bot panel -->
 <aside id="aria-panel" class="aria-panel" aria-label="Bunker Bot AI assistant"></aside>

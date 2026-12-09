@@ -195,10 +195,66 @@
   };
 
   // ── Modal ─────────────────────────────────────────────────────────────────
+  var enlarged = null;
+  var artZoom = 1;
+  function resizeArt() {
+    if (!enlarged) return;
+    var stage = document.getElementById('sm-art-stage');
+    var vb = enlarged.svg.viewBox.baseVal;
+    var ratio = vb.width > 0 && vb.height > 0 ? vb.width / vb.height : 1;
+    var width = Math.max(1, Math.min(stage.clientWidth - 24, (stage.clientHeight - 24) * ratio));
+    enlarged.svg.style.width = Math.round(width * artZoom) + 'px';
+    enlarged.svg.style.height = 'auto';
+    document.getElementById('sm-art-scale').textContent = Math.round(artZoom * 100) + '%';
+  }
+  function closeArt() {
+    if (!enlarged) return;
+    var saved = enlarged;
+    enlarged = null;
+    if (saved.style === null) saved.svg.removeAttribute('style'); else saved.svg.setAttribute('style',saved.style);
+    saved.placeholder.replaceWith(saved.svg);
+    var dialog = document.getElementById('sm-art-dialog');
+    if(dialog.open)dialog.close();
+    if(saved.button.isConnected)saved.button.focus({preventScroll:true});
+  }
+  function openArt(button) {
+    var wrap = button.closest('.sm-svg-wrap');
+    var svg = wrap && wrap.querySelector('svg');
+    if (!svg || enlarged) return;
+    var dialog = document.getElementById('sm-art-dialog');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+    var stage = document.getElementById('sm-art-stage');
+    var placeholder = document.createComment('illustration');
+    svg.replaceWith(placeholder);
+    enlarged = {svg:svg,placeholder:placeholder,button:button,style:svg.getAttribute('style')};
+    document.getElementById('sm-art-title').textContent = svg.getAttribute('aria-label') || (activeSkill ? activeSkill.title : 'Illustration');
+    stage.appendChild(svg);
+    artZoom = 1;
+    dialog.showModal();
+    resizeArt();
+    stage.scrollLeft=0;stage.scrollTop=0;
+    document.getElementById('sm-art-close').focus();
+  }
   function bindModal() {
+    var artDialog=document.getElementById('sm-art-dialog');
+    document.getElementById('sm-body').addEventListener('click',function(e){
+      var button=e.target.closest('.sm-art-open');
+      if(button)openArt(button);
+      else {
+        var svg=e.target.closest('.sm-svg-wrap svg');
+        if(svg){var b=svg.closest('.sm-svg-wrap').querySelector('.sm-art-open');if(b)openArt(b);}
+      }
+    });
+    document.getElementById('sm-art-close').addEventListener('click',closeArt);
+    artDialog.addEventListener('cancel',function(e){e.preventDefault();closeArt();});
+    artDialog.addEventListener('close',function(){if(!artDialog.open)closeArt();});
+    document.getElementById('sm-art-plus').addEventListener('click',function(){artZoom=Math.min(3,artZoom+.5);resizeArt();});
+    document.getElementById('sm-art-minus').addEventListener('click',function(){artZoom=Math.max(1,artZoom-.5);resizeArt();});
+    document.getElementById('sm-art-fit').addEventListener('click',function(){artZoom=1;resizeArt();});
+    window.addEventListener('resize',resizeArt);
     document.getElementById('sm-close').addEventListener('click', closeModal);
     document.addEventListener('keydown', function (e) {
-      if (!activeSkill) return;
+      if (!activeSkill || enlarged) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') skillsStepNav(1);
       if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   skillsStepNav(-1);
       if (e.key === 'Escape') closeModal();
@@ -206,6 +262,7 @@
   }
 
   window.skillsOpen = function (id) {
+    closeArt();
     var s = SKILLS.find(function(x){ return x.id === id; });
     if (!s) return;
     activeSkill = s;
@@ -218,6 +275,7 @@
   };
 
   function closeModal() {
+    closeArt();
     activeSkill = null;
     stopTimer();
     stopMetro();
@@ -232,7 +290,7 @@
   }
 
   window.skillsStepNav = function (dir) {
-    if (!activeSkill) return;
+    if (!activeSkill || enlarged) return;
     var next = activeStep + dir;
     if (next < 0) return;
     if (next > totalSteps()) return;
@@ -285,12 +343,16 @@
   function stepDiagram(s,step) {
     return step.svg && s.steps.filter(function(x){return x.svg === step.svg;}).length === 1 ? step.svg : '';
   }
+  function illustratedCount(s) {
+    return s.steps.filter(function(step){return !!stepDiagram(s,step);}).length;
+  }
+  function artButton() { return '<button type="button" class="sm-art-open" aria-label="Enlarge illustration">Enlarge illustration +</button>'; }
   function sharedDiagrams(s) {
     var seen = [];
     s.steps.forEach(function(step){
       if(step.svg && !stepDiagram(s,step) && seen.indexOf(step.svg) === -1) seen.push(step.svg);
     });
-    return seen.map(function(svg){return '<div class="sm-svg-wrap"><div style="font-size:.8rem;color:var(--text-2)">General reference illustration</div>'+svg+'</div>';}).join('');
+    return seen.map(function(svg){return '<div class="sm-svg-wrap"><div style="font-size:.8rem;color:var(--text-2)">General reference illustration</div>'+svg+artButton()+'</div>';}).join('');
   }
 
   function renderOverview(s) {
@@ -307,6 +369,7 @@
       (s.materials.length ? '<div style="font-size:.82rem;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em;margin-top:var(--sp-md)">Materials needed</div>' + mats : ''),
       '<div style="margin-top:var(--sp-lg);padding:var(--sp-md);background:var(--bg-2);border:1px solid var(--border-hi);border-radius:8px;font-size:.85rem;color:var(--text-2)">',
         '<strong style="color:var(--amber)">This guide has ' + s.steps.length + ' steps.</strong> Tap Next to begin step-by-step. Or use ← → arrow keys.',
+        '<div class="sm-art-coverage">' + illustratedCount(s) + ' of ' + s.steps.length + ' steps illustrated. Text-only steps remain available.</div>',
       '</div>',
     ].join('');
   }
@@ -317,7 +380,7 @@
     parts.push('<div class="sm-step-title">' + esc(step.title) + '</div>');
     var diagram = stepDiagram(s,step);
     if (diagram) {
-      parts.push('<div class="sm-svg-wrap" data-step-diagram="' + num + '">' + diagram + '</div>');
+      parts.push('<div class="sm-svg-wrap" data-step-diagram="' + num + '">' + diagram + artButton() + '</div>');
     }
     parts.push('<div class="sm-instruction">' + esc(step.body) + '</div>');
     if (step.warning) {
@@ -568,6 +631,7 @@
 
   // ── Print ─────────────────────────────────────────────────────────────────
   window.skillsPrintCurrent = function () {
+    closeArt();
     if (!activeSkill) { window.print(); return; }
     // Replace modal body with all-steps print layout
     var s = activeSkill;

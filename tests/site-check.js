@@ -276,10 +276,31 @@ async function browserChecks() {
     }
     if(reused<45)issues.push("Expected at least 45 reused step-specific diagrams, found "+reused);
     const original=SKILLS.flatMap(s=>s.steps).filter(step=>step.svg?.includes("data-original-schematic")).length;
-    if(original!==35)issues.push("Expected 35 new schematic illustrations, found "+original);
+    if(original!==47)issues.push("Expected 47 new schematic illustrations, found "+original);
     return issues;
   });
   for(const issue of skillArtIssues)fail("skills-artwork",issue);
+  // Mobile viewer works without network, retains the exact SVG, and preserves step navigation.
+  await page.evaluate(()=>window.skillsOpen("2.1"));
+  if(!(await page.locator(".sm-art-coverage").innerText()).includes("5 of 5"))fail("skills-coverage","Incorrect illustrated count");
+  await page.locator("#sm-next").click();
+  const originalSvg=await page.locator("#sm-body .sm-svg-wrap svg").evaluate(el=>el.outerHTML);
+  await page.context().setOffline(true);
+  try {
+    await page.locator(".sm-art-open").click();
+    if(!await page.locator("#sm-art-dialog").isVisible())fail("skills-zoom","Viewer not open");
+    if(await page.locator("#sm-body .sm-svg-wrap svg").count()!==0)fail("skills-zoom","Duplicate SVG while enlarged");
+    const fitWidth=await page.locator("#sm-art-stage svg").evaluate(el=>el.getBoundingClientRect().width);
+    await page.locator("#sm-art-plus").click();
+    if(await page.locator("#sm-art-scale").innerText()!=="150%"||await page.locator("#sm-art-stage svg").evaluate(el=>el.getBoundingClientRect().width)<=fitWidth)fail("skills-zoom","Zoom did not enlarge art");
+    await page.locator("#sm-art-fit").click();
+    if(await page.locator("#sm-art-scale").innerText()!=="100%")fail("skills-zoom","Fit failed");
+    await page.locator("#sm-art-close").click();
+    if(await page.locator("#sm-art-dialog").isVisible()||await page.locator("#sm-body .sm-svg-wrap svg").evaluate(el=>el.outerHTML)!==originalSvg)fail("skills-zoom","Original artwork not restored");
+    await page.locator("#sm-next").click();
+    if(await page.locator("#sm-counter").innerText()!=="Step 2 of 5")fail("skills-zoom","Step navigation changed");
+    await page.locator("#sm-close").click();
+  } finally { await page.context().setOffline(false); }
 
   // Prev/Next walks the guide in menu order and never repeats a page.
   const deskContext = await structuralContext({ viewport: { width: 1280, height: 900 } });
