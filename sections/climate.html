@@ -778,148 +778,184 @@
      CLIMATE ZONE DATA
   ────────────────────────────────────────── */
   var ZONES = [
-    {
-      id: 'maritime',
-      icon: '🌧️',
-      name: 'Temperate Maritime',
-      sub: 'Pacific Northwest · coastal temperate regions',
-      color: '#4a9e4a',
-      bgColor: 'rgba(74,158,74,0.12)',
-      koppen: 'Cfb',
-      regions: 'UK, Ireland, W. Norway, Pacific Northwest USA, New Zealand, SW Chile',
-      temp: '−5°C to 30°C (23–86°F)',
-      rain: '600–2,500 mm · year-round',
-      threats: [
-        'Wet-cold hypothermia — fatal at 10°C with wind and rain',
-        'Flash flooding — water levels can rise rapidly',
-        'Lyme disease from ticks in long grass / woodland',
-        'Moorland fog — navigation becomes nearly impossible',
-      ],
-      water: 'Water availability varies. Treat surface water as potentially contaminated; clarity or color does not establish safety. Avoid suspected chemical contamination and use a verified potable source whenever possible.',
-      shelter: 'Windbreak is the #1 priority. A debris hut with dry bracken insulation works very well. Coppiced hazel rods make an excellent frame. Never sleep in valley bottoms — flooding risk.',
-      fire: 'Everything is wet. Carry multiple ignition sources. Birch bark (inner layers), dead bracken (dry inner core), elder pith, and split log interiors are UK\'s best dry tinder sources.',
-      edibles: ['Nettles (spring)', 'Blackberries', 'Elderberries', 'Hazelnuts', 'Rosehips (vitamin C)', 'Wild garlic', 'Watercress (cook)', 'Dandelion (year-round)', 'Sloes', 'Crab apples', 'Chanterelle / porcini'],
-      travel: 'Use current maps, marked trails, local advisories and a compass. Do not follow waterways blindly into hazardous terrain.',
-    },
-    {
-      id: 'mediterranean',
-      icon: '☀️',
-      name: 'Mediterranean',
-      sub: 'S. Europe · California · W. Australia',
-      color: '#d4a843',
-      bgColor: 'rgba(212,168,67,0.12)',
-      koppen: 'Csa / Csb',
-      regions: 'Southern Europe, California, SW Australia, N. Africa coast, Cape of Good Hope',
-      temp: '0°C to 45°C (32–113°F)',
-      rain: '300–800 mm · winter only; summer drought',
-      threats: [
-        'Dehydration and heat stroke in summer — onset surprisingly fast',
-        'Hypothermia in winter nights — cold is underestimated',
-        'Wildfire — landscape is tinder-dry Jun–Sep',
-        'Flash floods after summer storms — dry riverbeds fill explosively',
-      ],
-      water: 'Springs emerge from limestone; seasonal streams dry up by June. Collect dew on cold nights (rock surfaces, metal). Prickly pear cactus pads contain water. Prioritise water over food in summer.',
-      shelter: 'Shade from 10am–4pm is survival. Rock overhangs and cave entries. Never shelter in dry riverbeds. In winter: insulation needed — nights can be near freezing at altitude.',
-      fire: 'Easy in summer (very dry). Rockrose resin, dried grasses, juniper bark all ignite readily. Fire risk to surroundings is extreme — be careful.',
-      edibles: ['Wild olives (autumn)', 'Figs (summer)', 'Pine nuts (autumn)', 'Prickly pear (summer)', 'Mallow (spring leaves)', 'Purslane (summer)', 'Wild asparagus (spring)', 'Sea fennel', 'Acorns (leach tannins)', 'Rock samphire'],
-      travel: 'Move at dawn and dusk. Rest in shade midday. Ridge walks are cooler and have better views for navigation. Mark water sources on your route.',
-    },
-    {
-      id: 'continental',
-      icon: '🌨️',
-      name: 'Continental',
-      sub: 'E. Europe · Canada · Russia',
-      color: '#7a9ec0',
-      bgColor: 'rgba(122,158,192,0.12)',
-      koppen: 'Dfa / Dfb / Dfc',
-      regions: 'E. Europe, N. America interior, most of Russia, N. China, Manchuria',
-      temp: '−40°C to 35°C (−40–95°F) — extreme seasonal variation',
-      rain: '400–700 mm · well-distributed; heavy winter snow',
-      threats: [
-        'Frostbite and hypothermia in winter — exposed skin freezes in minutes at −20°C',
-        'Blizzard whiteout — disorientation and rapid exposure',
-        'Spring flooding from snowmelt — river ice breaking unpredictably',
-        'Summer lightning and tornado risk in interior zones',
-      ],
-      water: 'Melt snow (requires significant calories — pair with food). Ice fishing in winter (cut through ice, use jig). Springs don\'t freeze. Streams follow terrain reliably.',
-      shelter: 'Insulation is everything. Below-ground or snow structures are warmer than above-ground. A snow trench (1.8m deep) can maintain −5°C inside at −30°C outside. Keep the entrance lower than sleeping surface — cold air sinks.',
-      fire: 'Birch bark is the universal fire starter for this zone. Resinous pine branches, spruce sap, and dry inner wood from standing dead trees.',
-      edibles: ['Cattail (all year — roots, pollen, shoots)', 'Pine cambium (inner bark)', 'Nettles (spring)', 'Blueberries / bilberries (summer)', 'Cranberries (bog, autumn)', 'Spruce tips (spring — vitamin C)', 'Fish (year-round)', 'Game (deer, rabbit, grouse)'],
-      travel: 'Travel in daylight only in winter. Mark your camp before leaving. Conifer trees point roughly south (denser branches on south side). Rivers run south in most of this zone.',
-    },
-    {
-      id: 'tropical',
-      icon: '🌴',
-      name: 'Tropical',
-      sub: 'Central Africa · SE Asia · Amazon',
-      color: '#2a8a2a',
-      bgColor: 'rgba(42,138,42,0.12)',
-      koppen: 'Af / Am / Aw',
-      regions: 'Amazon basin, Central Africa, SE Asia, Central America, Pacific islands',
-      temp: '20°C to 40°C (68–104°F) · high humidity year-round',
-      rain: '1,500–5,000+ mm · daily rain (equatorial) or monsoon seasonal',
-      threats: [
-        'Heat exhaustion — high humidity blocks sweating effectiveness',
-        'Infections — any wound goes septic in 24–48 hours; cover all cuts',
-        'Venomous wildlife — snakes, centipedes, spiders, fish, jellyfish',
-        'Tropical disease — malaria, dengue, leptospirosis from water',
-        'Dense vegetation limiting travel to ~1–2 km/hour',
-      ],
-      water: 'Water is everywhere but must always be purified — tropical pathogens (vibrio, leptospira) are invisible. Green bamboo contains drinkable water (cut above a node and drain). Vines can be cut and drained. Coconut water (green coconuts) is sterile.',
-      shelter: 'Get off the ground — insects, snakes, and flooding. A hammock between two trees with a tarp above is the standard tropical shelter. Prioritise ventilation over insulation.',
-      fire: 'Damp but achievable. Bamboo fire saw (friction). Bamboo shavings, inner dry grass, and the inside of large fallen logs.',
-      edibles: ['Coconut (all parts)', 'Banana (all parts — fruit, flower, young leaves for wrapping)', 'Bamboo shoots (boil first)', 'Palm heart', 'Breadfruit', 'Papaya', 'Jackfruit', 'Rambutan', 'Wild taro (cook thoroughly — raw is toxic)'],
-      travel: 'Follow rivers downstream. Avoid travel through thick jungle (exhausting and dangerous). Use waterways where possible. Travel in dry season if you can plan. Machete is essential.',
-    },
-    {
-      id: 'desert',
-      icon: '🏜️',
-      name: 'Desert / Arid',
-      sub: 'Sahara · Middle East · Australia',
-      color: '#c8781a',
-      bgColor: 'rgba(200,120,26,0.12)',
-      koppen: 'BWh / BWk / BSh',
-      regions: 'Sahara, Arabian desert, Australian outback, Atacama, Sonoran, Central Asian deserts',
-      temp: '−5°C to 55°C (23–131°F) · extreme day/night variation',
-      rain: 'Under 250 mm / year — and unreliable',
-      threats: [
-        'Dehydration — can be life-threatening in under 6 hours without water',
-        'Heat stroke — core temp above 40°C (104°F) is a medical emergency',
-        'Hypothermia at night — desert nights can be near freezing',
-        'Flash floods — dry wadis/arroyos fill explosively with zero local rain',
-        'Venomous scorpions, spiders, snakes active at night',
-      ],
-      water: 'Your only task. Dig at the outside bend of dry riverbeds (lowest point of the curve). Collect dew on cold rocks at dawn (before 7am). Solar still (2L/day — low but better than nothing). Morning dew on vegetation. Prickly pear pads contain significant water.',
-      shelter: 'Shade 10am–4pm. Never shade in a dry riverbed. Rock overhangs, north-facing cliff base. Use reflective materials. Burrow into sand for insulation against both heat and night cold.',
-      fire: 'Easy — dead desert scrub, dried cactus pulp. Fire risk to surroundings is low (sparse fuel). Use for signalling before temperature extremes — smoke visible for 50+ miles.',
-      edibles: ['Prickly pear cactus (pads + fruit)', 'Mesquite pods (dried, grind to flour)', 'Date palms (fruit, heart)', 'Pine nuts (higher/cooler deserts)', 'Insects (grasshoppers, termites — high protein, safe roasted)', 'Lizards (high protein)'],
-      travel: 'Move only at dawn and dusk. Find shade and rest from 10am–4pm. Navigate by stars at night — Polaris (N. hemisphere) or Southern Cross (S. hemisphere). Leave marked trails with rocks.',
-    },
-    {
-      id: 'arctic',
-      icon: '❄️',
-      name: 'Subarctic / Arctic',
-      sub: 'Scandinavia · Alaska · Siberia',
-      color: '#6aa4cf',
-      bgColor: 'rgba(106,164,207,0.12)',
-      koppen: 'Dfc / ET / EF',
-      regions: 'Northern Scandinavia, most of Alaska, Canada north of 55°N, Siberia, Greenland, Antarctica',
-      temp: '−60°C to 20°C (−76–68°F)',
-      rain: 'Low precipitation — but persistent snow cover Oct–May',
-      threats: [
-        'Frostbite — exposed skin can freeze in 2–5 minutes at −30°C with wind',
-        'Whiteout — complete loss of horizon and depth perception in blizzard',
-        'Carbon monoxide — enclosed snow shelters trap CO from stoves',
-        'Ice fall — thin lake/sea ice without warning; test with a pole',
-        'Polar bear risk in high Arctic (N. Canada, Svalbard, Alaska)',
-      ],
-      water: 'Melt old blue sea ice (desalinated) or freshwater snow. Do NOT eat snow directly — consuming frozen water drops core temperature fast. Melt in a container. Rivers and lakes under snow require careful ice-thickness assessment (minimum 10cm for walking).',
-      shelter: 'Below-ground or snow is warmer than above-ground and blocks wind. Quinzhee (pack snow mound, hollow out) or snow trench. Keep sleeping area higher than entrance (cold air sinks). A single candle provides meaningful heat in a snow shelter.',
-      fire: 'Bring it with you. Natural tinder sources are minimal. Carry a good fire kit and know how to build a star fire (feed logs in from a circle) which maintains itself. Birch bark if birch trees are present.',
-      edibles: ['Arctic char and other fish (year-round through ice fishing)', 'Ptarmigan (grouse-like bird, all year, excellent camouflage)', 'Reindeer/caribou lichen (Cladonia rangiferina — boil to reduce acids)', 'Cloudberries (Aug, where present)', 'Crowberries (Aug–Sep)', 'Kelp and seaweed (coastal Arctic)', 'Pine cambium (subarctic tree line)'],
-      travel: 'Travel on ridgelines to avoid avalanche risk. In whiteout — stop, shelter, wait. Snowshoes essential in deep powder. Mark your path with flagging or cairns. Ski poles triple as probing ice.',
-    },
-  ];
+  {
+    "id": "humid-subtropical",
+    "icon": "⛈️",
+    "name": "Humid Subtropical",
+    "sub": "Mid-South · Southeast",
+    "color": "#4a9e4a",
+    "bgColor": "#4a9e4a20",
+    "koppen": "Cfa",
+    "regions": "Mississippi, western Tennessee and much of the Southeast",
+    "temp": "Hot, humid summers; cool winters with occasional freezes",
+    "rain": "Rain throughout the year; local totals vary",
+    "threats": [
+      "Heat and humidity increase heat illness risk",
+      "Tornadoes, severe thunderstorms and damaging winds",
+      "Flash flooding and flooded roads",
+      "Ticks, mosquitoes and seasonal cold exposure"
+    ],
+    "water": "Carry safe drinking water. Treat unknown surface water as potentially contaminated; ordinary treatment does not remove every chemical hazard.",
+    "shelter": "Identify sturdy shelter before storms. During tornado warnings use a basement or small interior room on the lowest floor, away from windows. Mobile-home occupants should reach sturdy shelter before dangerous weather arrives.",
+    "fire": "Observe burn bans and avoid open flames during hazardous weather. Never use outdoor-only combustion devices inside homes, tents or vehicles.",
+    "edibles": [
+      "Carry familiar shelf-stable food and check supplies before departure.",
+      "Use verified local food sources; never treat a plant list as an edibility key."
+    ],
+    "travel": "Check official weather alerts and road conditions. Never enter floodwater; use a battery-powered NOAA weather radio when reception is available."
+  },
+  {
+    "id": "maritime",
+    "icon": "🌧️",
+    "name": "Temperate Maritime",
+    "sub": "Pacific Northwest · coastal regions",
+    "color": "#4a9e4a",
+    "bgColor": "#4a9e4a20",
+    "koppen": "Cfb / Csb",
+    "regions": "Pacific Northwest and other coastal temperate areas",
+    "temp": "Cool wet periods; warmer dry periods vary by location",
+    "rain": "Frequent rain in many coastal areas",
+    "threats": [
+      "Wet-cold exposure and hypothermia even above freezing",
+      "Floods, landslides and coastal hazards",
+      "Poor visibility and slippery terrain"
+    ],
+    "water": "Carry safe water and use verified sources; clear streams can contain pathogens or chemicals.",
+    "shelter": "Use waterproof layers and dry insulation; avoid flood channels, unstable slopes and falling trees.",
+    "fire": "Carry reliable ignition equipment, keep it dry, and follow local fire restrictions. Never assume wet weather prevents wildfires.",
+    "edibles": [
+      "Carry familiar shelf-stable food and check supplies before departure.",
+      "Use verified local food sources; never treat a plant list as an edibility key."
+    ],
+    "travel": "Use marked routes, maps and compass; avoid flooded crossings and check local trail and coastal advisories."
+  },
+  {
+    "id": "mediterranean",
+    "icon": "☀️",
+    "name": "Mediterranean",
+    "sub": "California · coastal dry-summer areas",
+    "color": "#d4a843",
+    "bgColor": "#d4a84320",
+    "koppen": "Csa / Csb",
+    "regions": "California and other dry-summer coastal areas",
+    "temp": "Hot dry summers; milder wetter winters; elevation matters",
+    "rain": "Seasonal rain and summer drought",
+    "threats": [
+      "Heat illness and dehydration",
+      "Wildfire and smoke",
+      "Flash floods and cold exposure at elevation"
+    ],
+    "water": "Carry ample potable water and plan reliable refill points. Do not depend on dew, cactus or seasonal streams.",
+    "shelter": "Use shade and ventilation in heat; bring insulation for cold nights. Avoid dry streambeds and unstable slopes.",
+    "fire": "Follow current fire restrictions and evacuation orders. Never assume an outdoor fire is safe during drought.",
+    "edibles": [
+      "Carry familiar shelf-stable food and check supplies before departure.",
+      "Use verified local food sources; never treat a plant list as an edibility key."
+    ],
+    "travel": "Check wildfire, air-quality and heat alerts; avoid strenuous travel during the hottest conditions."
+  },
+  {
+    "id": "continental",
+    "icon": "🌨️",
+    "name": "Continental",
+    "sub": "Midwest · northern interior",
+    "color": "#7a9ec0",
+    "bgColor": "#7a9ec020",
+    "koppen": "Dfa / Dfb / Dfc",
+    "regions": "Interior northern United States and Canada",
+    "temp": "Cold winters; warm or hot summers",
+    "rain": "Rain and snow vary by season",
+    "threats": [
+      "Blizzards, frostbite and hypothermia",
+      "River flooding and unsafe ice",
+      "Summer thunderstorms, heat and tornadoes"
+    ],
+    "water": "Carry potable water; prevent supplies from freezing. Melt and appropriately treat snow only when needed; do not assume natural ice or snow is safe.",
+    "shelter": "Use dry layered insulation, wind protection and established shelter. Do not rely on improvised snow shelters without training.",
+    "fire": "Use approved heating equipment according to instructions. Keep outdoor-only stoves and generators outside.",
+    "edibles": [
+      "Carry familiar shelf-stable food and check supplies before departure.",
+      "Use verified local food sources; never treat a plant list as an edibility key."
+    ],
+    "travel": "Use weather alerts, maps and marked routes. Tree shape and river direction do not establish compass bearings."
+  },
+  {
+    "id": "tropical",
+    "icon": "🌴",
+    "name": "Tropical",
+    "sub": "Hawaii · Puerto Rico · US tropical territories",
+    "color": "#2a8a2a",
+    "bgColor": "#2a8a2a20",
+    "koppen": "Af / Am / Aw",
+    "regions": "Tropical US islands and territories; local climates differ",
+    "temp": "Warm to hot, often humid",
+    "rain": "Seasonal or frequent heavy rainfall",
+    "threats": [
+      "Heat illness and dehydration",
+      "Tropical storms, flooding and landslides",
+      "Mosquito-borne illness and contaminated water"
+    ],
+    "water": "Carry verified drinking water. Do not assume water from plants, vines, bamboo or coconuts is safe or sufficient.",
+    "shelter": "Use ventilation, shade and insect protection. Choose a site outside flood channels and unstable areas.",
+    "fire": "Use approved cooking equipment only where permitted and safely ventilated; check local restrictions.",
+    "edibles": [
+      "Carry familiar shelf-stable food and check supplies before departure.",
+      "Use verified local food sources; never treat a plant list as an edibility key."
+    ],
+    "travel": "Check storm and flood alerts. Avoid swollen rivers and unstable slopes; do not follow waterways blindly."
+  },
+  {
+    "id": "desert",
+    "icon": "🏜️",
+    "name": "Desert / Arid",
+    "sub": "Southwest · Great Basin",
+    "color": "#c8781a",
+    "bgColor": "#c8781a20",
+    "koppen": "BWh / BWk / BSh",
+    "regions": "Arizona, Nevada, New Mexico, inland California and other arid regions",
+    "temp": "Hot days and potentially cold nights; seasonal extremes",
+    "rain": "Low and variable rainfall",
+    "threats": [
+      "Heat illness, dehydration and sun exposure",
+      "Flash floods even when rain falls elsewhere",
+      "Cold nights and remote travel hazards"
+    ],
+    "water": "Carry ample potable water and plan extra reserves. Do not rely on cactus, dew or improvised solar stills for drinking water.",
+    "shelter": "Seek shade, use sun protection and carry insulation for cold nights. Avoid washes and dry streambeds.",
+    "fire": "Sparse vegetation can still burn. Follow restrictions and use approved emergency signaling equipment.",
+    "edibles": [
+      "Carry familiar shelf-stable food and check supplies before departure.",
+      "Use verified local food sources; never treat a plant list as an edibility key."
+    ],
+    "travel": "Plan travel around heat and weather; stay on established routes, carry a map and tell someone your plan."
+  },
+  {
+    "id": "arctic",
+    "icon": "❄️",
+    "name": "Subarctic / Arctic",
+    "sub": "Alaska · far northern regions",
+    "color": "#6aa4cf",
+    "bgColor": "#6aa4cf20",
+    "koppen": "Dfc / ET / EF",
+    "regions": "Alaska and far northern regions; conditions vary widely",
+    "temp": "Severe cold and short cool summers",
+    "rain": "Snow, ice and low precipitation in some areas",
+    "threats": [
+      "Frostbite, hypothermia and whiteouts",
+      "Unsafe lake, river and sea ice",
+      "Avalanches and remote rescue delays",
+      "Carbon monoxide from combustion in enclosed shelter"
+    ],
+    "water": "Carry water and prevent it from freezing. Do not assume sea ice is fresh water. Melt and appropriately treat freshwater snow when needed.",
+    "shelter": "Use suitable cold-weather shelter, dry insulation and wind protection. Snow shelter construction requires trained guidance; avoid collapse and ventilation hazards.",
+    "fire": "Do not use outdoor-only stoves, grills or candles as heaters in enclosed shelters. Follow equipment instructions.",
+    "edibles": [
+      "Carry familiar shelf-stable food and check supplies before departure.",
+      "Use verified local food sources; never treat a plant list as an edibility key."
+    ],
+    "travel": "Check avalanche, weather and ice advisories. Ice thickness alone does not prove a route safe; avoid unknown ice and avalanche terrain."
+  }
+];
 
   /* ──────────────────────────────────────────
      RENDER ZONE PICKER
@@ -984,7 +1020,7 @@
         '<div class="zone-card"><h4>⚠️ Key Threats</h4><ul>' + threatList + '</ul></div>' +
         '<div class="zone-card"><h4>💧 Water</h4><p>' + z.water + '</p></div>' +
         '<div class="zone-card"><h4>🏕️ Shelter</h4><p>' + z.shelter + '</p></div>' +
-        '<div class="zone-card"><h4>🍃 Key Edibles</h4><ul>' + edibleList + '</ul></div>' +
+        '<div class="zone-card"><h4>🍃 Food Readiness</h4><ul>' + edibleList + '</ul></div>' +
         '<div class="zone-card" style="grid-column:1/-1"><h4>🔥 Fire &amp; Travel</h4>' +
           '<p><strong>Fire:</strong> ' + z.fire + '</p>' +
           '<p style="margin-top:.4rem"><strong>Travel:</strong> ' + z.travel + '</p>' +

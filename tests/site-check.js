@@ -1101,6 +1101,16 @@ async function browserChecks() {
   if(!urbanText.includes('Never use outdoor-only camping stoves')||urbanText.includes('Cook on a camping stove by an open window'))fail('personal-urban','Unsafe indoor cooking guidance');
   await pHome.goto('http://last-light.reference.local/sections/climate.html');
   if(await pHome.locator('.otp-list a[href="#uk-edibles"]').count()||await pHome.locator('.toc a[href="#uk-edibles-table"]').isVisible())fail('personal-us-archive','Hidden botanical navigation leaked');
+  // All interactive climate profiles must use the revised US-facing guidance.
+  const climateIds=await pHome.locator('#zone-picker .zone-btn').evaluateAll(nodes=>nodes.map(n=>n.dataset.zoneId));
+  if(climateIds.length!==7||climateIds[0]!=='humid-subtropical')fail('personal-climate','Missing Mid-South climate profile');
+  for(const id of climateIds){
+    await pHome.locator('#zone-picker [data-zone-id="'+id+'"]').click();
+    await pHome.waitForFunction(()=>document.querySelector('#zone-info-rendered')?.classList.contains('visible'));
+    const climate=await pHome.locator('#zone-info-rendered').innerText();
+    if(!climate.includes('Food Readiness')||/Key Edibles|UK.s best dry tinder|Rivers run south|single candle provides meaningful heat|Solar still \(2L\/day/i.test(climate))fail('personal-climate','Legacy climate advice visible: '+id);
+    if(id==='humid-subtropical'&&(!climate.includes('Mississippi')||!climate.includes('Tornadoes')))fail('personal-climate','Missing regional hazards');
+  }
   // Original British archives are retained in HTML but not displayed in the personal US edition.
   for(const [page,count,anchor] of [['prep-van',2,'weight'],['prep-rural',1,'fig-petrol-law-archive'],['prep-urban',1,'official-guidance'],['prep-bunkers',2,'law'],['field-shelter',1,'law']]){
     await pHome.goto('http://last-light.reference.local/sections/'+page+'.html');
