@@ -313,7 +313,7 @@ async function browserChecks() {
     const transition=SKILLS.find(s=>s.id==="4.4").steps[4].svg;
     if(!transition?.includes('data-artwork-frame="3-4"')||!transition.includes('Before the roll')||!transition.includes('After rolling toward you'))issues.push("Recovery transition artwork missing");
     const original=SKILLS.flatMap(s=>s.steps).filter(step=>step.svg?.includes("data-original-schematic")).length;
-    if(original!==128)issues.push("Expected 128 new schematic illustrations, found "+original);
+    if(original!==132)issues.push("Expected 132 new schematic illustrations, found "+original);
     const bleed=SKILLS.find(s=>s.id==="4.1");
     if(bleed.steps.some(s=>s.timer)||!bleed.steps[0].body.includes("911"))issues.push("Bleeding care must not depend on a fixed timer");
     const infant=SKILLS.find(s=>s.id==="4.3").steps.find(s=>s.title==="Infant Choking");
@@ -322,7 +322,7 @@ async function browserChecks() {
   });
   for(const issue of skillArtIssues)fail("skills-artwork",issue);
   const inventory=await page.evaluate(()=>({skills:SKILLS.length,steps:SKILLS.reduce((n,s)=>n+s.steps.length,0),illustrated:SKILLS.reduce((n,s)=>n+s.steps.filter(st=>st.svg&&s.steps.filter(x=>x.svg===st.svg).length===1).length,0),header:document.getElementById("skills-count").textContent,rabbit:SKILLS.find(s=>s.id==="5.3").steps[5].body,fire:SKILLS.find(s=>s.id==="1.3").instructorNotes.mistake}));
-  if(inventory.skills!==36||inventory.steps!==204||inventory.illustrated!==187||!inventory.header.includes("187/204"))fail("skills-inventory","Incorrect practical skill totals");
+  if(inventory.skills!==36||inventory.steps!==204||inventory.illustrated!==191||!inventory.header.includes("191/204"))fail("skills-inventory","Incorrect practical skill totals");
   if(!inventory.rabbit.includes("40°F")||!inventory.fire.includes("Never teach"))fail("skills-consistency","Safety revisions regressed");
   // Verify schematic style definitions and the display/print modes on a representative wound-care illustration.
   await page.evaluate(()=>{window.skillsOpen("4.6");window.skillsStepNav(1);});

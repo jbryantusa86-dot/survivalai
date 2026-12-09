@@ -100,7 +100,7 @@ function sample(padding=0,withText=false){
  await nativeContext.route('https://last-light.reference.local/**',async route=>{
   const url=new URL(route.request().url());
   if(url.pathname==='/native/resources.json')return libraryMode==='failure'?route.fulfill({status:503,body:'Unavailable'}):route.fulfill({contentType:'application/json',body:JSON.stringify(await libraryFixtures())});
-  if(url.pathname==='/native/zims.json')return route.fulfill({json:[{id:'22222222-2222-2222-2222-222222222222',name:'Embedded test.zim',size:999999,available:true}]});
+  if(url.pathname==='/native/zims.json')return zimCatalogueDown?route.fulfill({status:503,body:'Unavailable'}):route.fulfill({json:[{id:'22222222-2222-2222-2222-222222222222',name:'Embedded test.zim',size:999999,available:true}]});
   if(url.pathname==='/native/zim-pdfs.json')return route.fulfill({json:{status:'Complete',files:[{path:'docs/field.pdf',name:'Field handbook.pdf',size:fixture.length}]}});
   if(url.pathname.startsWith('/native/'))return route.abort();
   const p=path.join(process.cwd(),url.pathname);
@@ -109,7 +109,7 @@ function sample(padding=0,withText=false){
   return route.fulfill({status:200,contentType:type,body:fs.readFileSync(p)});
  });
  const vm=require('node:vm');
- let libraryMode='normal';
+ let libraryMode='normal',zimCatalogueDown=false;
  function libraryFixtures(){const sandbox={window:{}};vm.runInNewContext(fs.readFileSync('assets/js/library-data.js','utf8'),sandbox);const original=sandbox.window.LIBRARY_PDFS[0];return [{id,name:original.file,size:fixture.length,available:libraryMode!=='disconnected'},{id,name:original.file,size:fixture.length,available:libraryMode!=='disconnected'},...Array.from({length:20},(_,i)=>({id:'personal-'+i,name:'Personal reference '+(libraryMode==='duplicates'&&i===18?19:i)+'.pdf',size:1000,available:libraryMode!=='disconnected'||i!==19}))];}
  const library=await nativeContext.newPage();
  let bundledIndexRequests=0;library.on('request',req=>{if(new URL(req.url()).pathname.endsWith('/search/pdf-chunks.json'))bundledIndexRequests++;});
@@ -213,6 +213,13 @@ function sample(padding=0,withText=false){
  await library.reload();
  const embeddedSearch=await library.evaluate(async()=>{const mod=await import('/assets/js/personal-pdf-index.mjs');return mod.searchPersonalPdfs('field handbook marmot beacon calibration');});
  assert(embeddedSearch.hits.some(h=>h.zimId&&h.path==='docs/field.pdf'&&h.text.includes('marmot beacon calibration')),JSON.stringify(embeddedSearch));
+ const searchBoth=()=>library.evaluate(async()=>{const mod=await import('/assets/js/personal-pdf-index.mjs');return mod.searchPersonalPdfs('marmot beacon calibration');});
+ zimCatalogueDown=true;
+ const onlyDirect=await searchBoth();assert(onlyDirect.partial&&onlyDirect.unavailable.includes('Kiwix catalogue'));assert(onlyDirect.hits.some(h=>h.id===id));assert(onlyDirect.hits.every(h=>!h.zimId));
+ zimCatalogueDown=false;libraryMode='failure';
+ const onlyEmbedded=await searchBoth();assert(onlyEmbedded.partial&&onlyEmbedded.unavailable.includes('PDF catalogue'));assert(onlyEmbedded.hits.some(h=>h.zimId));assert(onlyEmbedded.hits.every(h=>h.zimId));
+ libraryMode='normal';
+ const recovered=await searchBoth();assert(!recovered.unavailable.length&&recovered.hits.some(h=>h.id===id)&&recovered.hits.some(h=>h.zimId),'Catalogue recovery must not require reindexing');
  await library.close();
  const linked=await nativeContext.newPage();
  await linked.goto('https://last-light.reference.local/pdfs/reader.html?native='+id);

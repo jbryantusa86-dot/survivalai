@@ -149,7 +149,13 @@ export function bestPdfExcerpt(text,words){
 export async function searchPersonalPdfs(q){
  const words=terms(q);if(!words.length)return {hits:[],indexed:0};
  const saved=await metadata();if(!saved.length)return {hits:[],indexed:0};
- const live=new Map([...(await linkedPdfs()),...(await liveZimRecords(saved))].map(x=>[x.id,x]));
+ // A catalogue outage in one library must not block results from the other.
+ // Never trust stale cached records when their current catalogue cannot be verified.
+ const [direct,embedded]=await Promise.allSettled([linkedPdfs(),liveZimRecords(saved)]);
+ const unavailable=[];
+ if(direct.status==='rejected')unavailable.push('PDF catalogue');
+ if(embedded.status==='rejected')unavailable.push('Kiwix catalogue');
+ const live=new Map([...(direct.status==='fulfilled'?direct.value:[]),...(embedded.status==='fulfilled'?embedded.value:[])].map(x=>[x.id,x]));
  const ready=saved.filter(m=>m.textPages&&live.get(m.id)?.available!==false&&same(m,live.get(m.id)));
  const ranked=[];const deadline=Date.now()+3500;let searched=0,limited=false,failed=0;
  const ordered=ready.map(m=>({m,titleMatches:count(m.name,words)})).sort((a,b)=>b.titleMatches-a.titleMatches);
@@ -173,5 +179,5 @@ export async function searchPersonalPdfs(q){
  const unique=[],extra=[],seen=new Set();
  for(const hit of ranked){if(seen.has(hit.id))extra.push(hit);else{seen.add(hit.id);unique.push(hit);}}
  const hits=[...unique,...extra].slice(0,4).sort((a,b)=>b.score-a.score||a.page-b.page);
- return {hits,indexed:ready.length,searched,failed,partial:limited||searched<ready.length};
+ return {hits,indexed:ready.length,searched,failed,unavailable,partial:unavailable.length>0||limited||searched<ready.length};
 }
