@@ -276,7 +276,11 @@ async function browserChecks() {
     }
     if(reused<45)issues.push("Expected at least 45 reused step-specific diagrams, found "+reused);
     const original=SKILLS.flatMap(s=>s.steps).filter(step=>step.svg?.includes("data-original-schematic")).length;
-    if(original!==69)issues.push("Expected 69 new schematic illustrations, found "+original);
+    if(original!==81)issues.push("Expected 81 new schematic illustrations, found "+original);
+    const bleed=SKILLS.find(s=>s.id==="4.1");
+    if(bleed.steps.some(s=>s.timer)||!bleed.steps[0].body.includes("911"))issues.push("Bleeding care must not depend on a fixed timer");
+    const infant=SKILLS.find(s=>s.id==="4.3").steps.find(s=>s.title==="Infant Choking");
+    if(!infant.body.includes("heel of the hand")||!infant.body.includes("911"))issues.push("Infant choking correction regressed");
     return issues;
   });
   for(const issue of skillArtIssues)fail("skills-artwork",issue);

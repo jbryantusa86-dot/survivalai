@@ -875,3 +875,13 @@ Checked by rendering each and reading its labels against the section text:
 ## Practical Skills phase five
 
 Fire appearance illustrations are examples, not a fuel-identification or safety test. Revised the legacy Reading Fire text to remove color-based assurances and the claim that white smoke is harmless. References: EPA, Wood Smoke and Your Health (https://www.epa.gov/burnwise/wood-smoke-and-your-health); CDC, Carbon Monoxide Poisoning Basics (https://www.cdc.gov/carbon-monoxide/about/index.html). Poison Control contact verified against https://www.poison.org/first-aid-for-poisonings. Roofing and splint padding are conceptual drawings, not specifications or a substitute for trained instruction. The new schematics require visual review on devices; medical and roof content require appropriate expert review.
+
+## Practical Skills phase six — first-aid safety review
+
+Reviewed the specified bleeding, choking, recovery-position and splinting instructions against American Red Cross public first-aid references. Removed fixed-duration bleeding-control countdowns, replaced improvised tourniquet construction with equipment readiness, corrected infant back blows, added emergency activation and spinal-injury precautions, and corrected CMS terminology. The new illustrations are simplified learning reminders, not clinical validation or substitutes for certified hands-on instruction. Other first-aid material remains to be reviewed.
+
+- https://www.redcross.org/take-a-class/resources/learn-first-aid/bleeding-life-threatening-external
+- https://www.redcross.org/take-a-class/resources/learn-first-aid/infant-choking
+- https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking
+- https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person
+- https://www.redcross.org/take-a-class/resources/learn-first-aid/fractures
