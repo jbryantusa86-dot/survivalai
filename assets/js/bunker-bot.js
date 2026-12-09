@@ -388,7 +388,9 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     const first=ranked[0];
     if(!detailed)return [first];
     const key=x=>x.type==='pdf'?x.h.id||x.h.book:x.type==='zim'?x.h.id||x.h.book||x.h.title:x.h.s;
-    const second=ranked.slice(1).find(x=>x.score>=first.score*0.65&&(x.type!==first.type||key(x)!==key(first)));
+    const passage=x=>String(x.h.text||x.h.t||'').trim().replace(/\s+/g,' ').toLowerCase();
+    const firstText=passage(first);
+    const second=ranked.slice(1).find(x=>x.score>=first.score*0.65&&(x.type!==first.type||key(x)!==key(first))&&(!firstText||passage(x)!==firstText));
     return second?[first,second]:[first];
   }
   // Safety-critical first aid: prefer reviewed built-in guidance over model synthesis.

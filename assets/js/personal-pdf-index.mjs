@@ -142,7 +142,9 @@ export function bestPdfExcerpt(text,words){
  }
  let lo=Math.max(0,start-40);if(lo>0){const gap=text.slice(lo,start).search(/\s/);if(gap>=0)lo+=gap+1;else lo=start;}
  let hi=Math.min(text.length,lo+500);if(hi<text.length){const last=text.lastIndexOf(' ',hi);if(last>lo+440)hi=last;}
- return {text:text.slice(lo,hi).trim(),coverage:best,pageCoverage:coverage};
+ const excerpt=text.slice(lo,hi).trim();
+ // Score the actual returned quotation, not terms outside its final boundary.
+ return {text:excerpt,coverage:count(excerpt,words),pageCoverage:coverage};
 }
 export async function searchPersonalPdfs(q){
  const words=terms(q);if(!words.length)return {hits:[],indexed:0};
@@ -154,17 +156,18 @@ export async function searchPersonalPdfs(q){
  for(const {m,titleMatches} of ordered){
   if(Date.now()>=deadline){limited=true;break;}
   let rows;try{rows=await pages(m.id);if(!Array.isArray(rows))throw Error('Missing extracted pages');}catch{failed++;continue;}
-  const best=[];let complete=true;
+  const best=[];let complete=true,corrupt=false;
   for(let i=0;i<rows.length;i++){
    if(i%16===0&&Date.now()>=deadline){complete=false;limited=true;break;}
-   const row=rows[i];if(!row||typeof row.text!=='string'||!Number.isInteger(row.page))continue;
+   const row=rows[i];if(!row||typeof row.text!=='string'||!Number.isInteger(row.page)||row.page<1){corrupt=true;continue;}
    const excerpt=bestPdfExcerpt(row.text,words);
    if(!excerpt.coverage||excerpt.pageCoverage<Math.min(words.length,2)&&!titleMatches)continue;
    best.push({id:m.id,...(m.zimId?{zimId:m.zimId,path:m.path,archive:m.archive}:{}),book:m.name.replace(/\.pdf$/i,'').replace(/_/g,' '),page:row.page,text:excerpt.text,score:4*excerpt.coverage+excerpt.pageCoverage+3*titleMatches,titleMatches});
    best.sort((a,b)=>b.score-a.score||a.page-b.page);if(best.length>2)best.pop();
   }
   ranked.push(...best);ranked.sort((a,b)=>b.score-a.score||a.page-b.page);if(ranked.length>12)ranked.length=12;
-  if(complete)searched++;else break;await pause();
+  if(corrupt)failed++;
+  if(complete){if(!corrupt)searched++;}else break;await pause();
  }
  // Give multiple books a chance before filling spare slots with additional pages.
  const unique=[],extra=[],seen=new Set();

@@ -103,6 +103,8 @@ try {
   if(h.selectAndroidEvidence(candidates,true,false,true)[1]?.type!=='zim')throw Error('Detailed answer did not select a distinct relevant source');
   if(h.selectAndroidEvidence([candidates[0],candidates[3]],true,false,true).length!==1)throw Error('Weak second source accepted');
   if(h.selectAndroidEvidence(candidates,true,true,false).length!==4)throw Error('Reference-only coverage regressed');
+  const duplicateEvidence=[{type:'pdf',score:20,h:{id:'a',text:'A matching passage'}},{type:'zim',score:19,h:{id:'z',text:'A  matching passage'}},{type:'original',score:17,h:{s:'Other',t:'Different relevant evidence'}}];
+  if(h.selectAndroidEvidence(duplicateEvidence,true,false,true)[1]?.type!=='original')throw Error('Repeated passage displaced independent evidence');
   const heat=h.heatEmergencyAnswer('What are the differences between heat exhaustion and heat stroke, and how should I respond to each? Use my offline reference library.');
   if(!heat?.includes('Call 911 immediately')||!heat.includes('begin active cooling')||!heat.includes('sweating does not rule out')||!heat.includes('HEAT EXHAUSTION: Heavy sweating'))throw Error('Heat emergency safety guidance missing');
   if(h.heatEmergencyAnswer('Quote the exact passage about heat stroke from my PDF')!==null||h.heatEmergencyAnswer('How do I use a compass?')!==null)throw Error('Heat route intercepted unrelated or quotation question');
@@ -306,7 +308,7 @@ async function browserChecks() {
     }
     if(reused<50)issues.push("Expected at least 50 reused step-specific diagrams, found "+reused);
     const original=SKILLS.flatMap(s=>s.steps).filter(step=>step.svg?.includes("data-original-schematic")).length;
-    if(original!==110)issues.push("Expected 110 new schematic illustrations, found "+original);
+    if(original!==116)issues.push("Expected 116 new schematic illustrations, found "+original);
     const bleed=SKILLS.find(s=>s.id==="4.1");
     if(bleed.steps.some(s=>s.timer)||!bleed.steps[0].body.includes("911"))issues.push("Bleeding care must not depend on a fixed timer");
     const infant=SKILLS.find(s=>s.id==="4.3").steps.find(s=>s.title==="Infant Choking");
@@ -315,7 +317,7 @@ async function browserChecks() {
   });
   for(const issue of skillArtIssues)fail("skills-artwork",issue);
   const inventory=await page.evaluate(()=>({skills:SKILLS.length,steps:SKILLS.reduce((n,s)=>n+s.steps.length,0),illustrated:SKILLS.reduce((n,s)=>n+s.steps.filter(st=>st.svg&&s.steps.filter(x=>x.svg===st.svg).length===1).length,0),header:document.getElementById("skills-count").textContent,rabbit:SKILLS.find(s=>s.id==="5.3").steps[5].body,fire:SKILLS.find(s=>s.id==="1.3").instructorNotes.mistake}));
-  if(inventory.skills!==36||inventory.steps!==204||inventory.illustrated!==168||!inventory.header.includes("168/204"))fail("skills-inventory","Incorrect practical skill totals");
+  if(inventory.skills!==36||inventory.steps!==204||inventory.illustrated!==174||!inventory.header.includes("174/204"))fail("skills-inventory","Incorrect practical skill totals");
   if(!inventory.rabbit.includes("40°F")||!inventory.fire.includes("Never teach"))fail("skills-consistency","Safety revisions regressed");
   // Verify schematic style definitions and the display/print modes on a representative wound-care illustration.
   await page.evaluate(()=>{window.skillsOpen("4.6");window.skillsStepNav(1);});
@@ -626,6 +628,10 @@ async function browserChecks() {
   for(const [k,v] of [['t',10],['j',0],['e',20],['n',0],['h',0]]) await setCalc(vr+' input[id$='+k+']',v);
   await setCalc(vr+' select[id$=u]','mpg');
   if(await amount(vr+' [data-o=mi]')!==200) fail('calc-us','10 US gallons at 20 mpg should give 200 miles');
+  await setCalc(vr+' input[id$=e]',0);
+  if(await desk.locator(vr+' [data-o=mi]').textContent()!=='Enter valid values')fail('calc-us','Zero economy returned a range estimate');
+  await setCalc(vr+' input[id$=e]',20);
+  if(await amount(vr+' [data-o=mi]')!==200)fail('calc-us','Range did not recover after invalid input');
   const vp='.calc[data-calc=vanpower]';
   for(const [k,v] of [['f',20],['g',16],['p',2],['w',2]]) await setCalc(vp+' input[id$='+k+']',v);
   if(await desk.$eval(vp+' [data-o=h2o]',e=>e.textContent)!=='5 days')fail('calc-us','RV 20 gal / 2 people / 2 gal should last 5 days');

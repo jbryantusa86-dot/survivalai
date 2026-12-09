@@ -198,6 +198,12 @@ function sample(padding=0,withText=false){
  });
  assert.deepEqual(excerptChecks,{substring:0,plural:2,late:3,exact:true,length:excerptChecks.length});
  assert(excerptChecks.length<=500,'PDF excerpt exceeded prompt budget');
+ const distant=await library.evaluate(async()=>{
+  const {bestPdfExcerpt}=await import('/assets/js/personal-pdf-index.mjs');
+  const r=bestPdfExcerpt('alpha '+('noise '.repeat(100))+'omega',['alpha','omega']);
+  return {coverage:r.coverage,pageCoverage:r.pageCoverage,actual:['alpha','omega'].filter(w=>r.text.split(/\s+/).includes(w)).length};
+ });
+ assert.equal(distant.coverage,distant.actual);assert.equal(distant.pageCoverage,2);assert.equal(distant.coverage,1);
 
  const embeddedResult=await library.evaluate(async()=>{
   const mod=await import('/assets/js/personal-pdf-index.mjs');const catalogue=await mod.discoverEmbeddedPdfs();

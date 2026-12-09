@@ -1711,7 +1711,11 @@
       '<p class="calc-note">Fully loaded, into a headwind or on hills, expect 10–20% less. Keep the tank at least half full: in a crisis, stations without power can’t pump.</p>';
     const I = k => $(box, '#' + u + k);
     function calc() {
-      const e = Math.max(0.1,num(I('e'))), lp = I('u').value === 'mpg' ? 235.214583 / Math.max(1, e) : e;
+      if(['t','j','e','n','h'].some(k=>I(k).value===''||num(I(k))<0)||num(I('e'))<=0){
+        box.querySelectorAll('.calc-ov').forEach(el=>el.textContent='Enter valid values');
+        return;
+      }
+      const e = num(I('e')), lp = I('u').value === 'mpg' ? 235.214583 / e : e;
       const heat = num(I('n')) * num(I('h')) * 0.15, fuel = Math.max(0, (num(I('t')) + num(I('j'))) * 3.785411784 - heat), km = fuel / lp * 100;
       $(box, '[data-o=km]').textContent = fmt(km, 0) + ' km'; $(box, '[data-o=mi]').textContent = fmt(km / 1.609344, 0) + ' miles';
       $(box, '[data-o=heat]').textContent = fmt(heat / 3.785411784, 2) + ' US gal'; $(box, '[data-o=per]').textContent = fmt(lp / 3.785411784, 2) + ' US gal';
