@@ -23,7 +23,7 @@
     td.d { color: #333; }
     .meta { color: var(--mut); font-size: .82rem; }
     .toolbar { text-align:right; margin-bottom:1rem; }
-    .toolbar button { font: inherit; font-size:.85rem; padding:.4rem .9rem; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:5px; cursor:pointer; }
+    .toolbar button, .toolbar a { text-decoration:none; display:inline-block; font: inherit; font-size:.85rem; padding:.4rem .9rem; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:5px; cursor:pointer; }
     .foot { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .82rem; color: var(--mut); }
     a { color: var(--accent); }
     @media print {
@@ -56,7 +56,7 @@
 <!-- seo:end -->
 </head>
 <body>
-  <div class="toolbar"><button onclick="window.print()">⎙ Print this index</button></div>
+  <div class="toolbar"><a href="/native/print-page" onclick="if(location.hostname!=='last-light.reference.local'){event.preventDefault();window.print();}">⎙ Print this index</a></div>
 
   <h1>The Last Light Survival Guide</h1>
   <p class="sub">Master Index — v1.3 · the whole archive at a glance, for paper</p>

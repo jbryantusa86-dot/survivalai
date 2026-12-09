@@ -274,6 +274,15 @@ async function browserChecks() {
   if(!await page.locator("#sidebar").evaluate(el=>el.classList.contains("sidebar"))||!await page.locator(".site-header").isVisible())fail("wallet-layout","Missing standard navigation shell");
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))fail("wallet-layout","Wallet page wider than mobile screen");
 
+  await page.goto(BASE_URL + "skills.html");
+  await page.evaluate(()=>{window.skillsOpen("2.1");window.skillsStepNav(1);window.print=()=>{window.__skillPrinted=true;};});
+  await page.locator(".sm-print-btn").click();
+  if(!await page.evaluate(()=>window.__skillPrinted&&document.querySelectorAll("#skill-print-sheet .print-step").length>=5&&document.querySelector("#sm-body .sm-step-title")))fail("skills-print","Print snapshot did not preserve live step");
+  await page.emulateMedia({media:"print"});
+  if(!await page.locator("#skill-print-sheet").isVisible())fail("skills-print","Print-only sheet missing");
+  await page.emulateMedia({media:"screen"});
+  if(await page.locator("#skill-print-sheet").isVisible())fail("skills-print","Print sheet visible in reading mode");
+
   // Traverse practical-skill steps and ensure each displayed diagram belongs to the active step.
   await page.goto(BASE_URL + "skills.html");
   await page.locator('#skills-query').fill('compass');
@@ -324,7 +333,7 @@ async function browserChecks() {
     const transition=SKILLS.find(s=>s.id==="4.4").steps[4].svg;
     if(!transition?.includes('data-artwork-frame="3-4"')||!transition.includes('Before the roll')||!transition.includes('After rolling toward you'))issues.push("Recovery transition artwork missing");
     const original=SKILLS.flatMap(s=>s.steps).filter(step=>step.svg?.includes("data-original-schematic")).length;
-    if(original!==132)issues.push("Expected 132 new schematic illustrations, found "+original);
+    if(original!==135)issues.push("Expected 135 new schematic illustrations, found "+original);
     const bleed=SKILLS.find(s=>s.id==="4.1");
     if(bleed.steps.some(s=>s.timer)||!bleed.steps[0].body.includes("911"))issues.push("Bleeding care must not depend on a fixed timer");
     const infant=SKILLS.find(s=>s.id==="4.3").steps.find(s=>s.title==="Infant Choking");
@@ -333,7 +342,7 @@ async function browserChecks() {
   });
   for(const issue of skillArtIssues)fail("skills-artwork",issue);
   const inventory=await page.evaluate(()=>({skills:SKILLS.length,steps:SKILLS.reduce((n,s)=>n+s.steps.length,0),illustrated:SKILLS.reduce((n,s)=>n+s.steps.filter(st=>st.svg&&s.steps.filter(x=>x.svg===st.svg).length===1).length,0),header:document.getElementById("skills-count").textContent,rabbit:SKILLS.find(s=>s.id==="5.3").steps[5].body,fire:SKILLS.find(s=>s.id==="1.3").instructorNotes.mistake}));
-  if(inventory.skills!==36||inventory.steps!==204||inventory.illustrated!==191||!inventory.header.includes("191/204"))fail("skills-inventory","Incorrect practical skill totals");
+  if(inventory.skills!==36||inventory.steps!==204||inventory.illustrated!==194||!inventory.header.includes("194/204"))fail("skills-inventory","Incorrect practical skill totals");
   if(!inventory.rabbit.includes("40°F")||!inventory.fire.includes("Never teach"))fail("skills-consistency","Safety revisions regressed");
   // Verify schematic style definitions and the display/print modes on a representative wound-care illustration.
   await page.evaluate(()=>{window.skillsOpen("4.6");window.skillsStepNav(1);});

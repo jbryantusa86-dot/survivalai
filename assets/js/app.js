@@ -2021,7 +2021,12 @@
   /* =================== PRINT =================== */
   function setupPrintButtons() {
     document.querySelectorAll('[data-print]').forEach(btn => {
-      btn.addEventListener('click', () => window.print());
+      if(PERSONAL_ANDROID){
+        // Real links preserve the user gesture required by the native print route.
+        const link=document.createElement('a');
+        for(const attr of btn.attributes)if(attr.name!=='type')link.setAttribute(attr.name,attr.value);
+        link.href='/native/print-page';link.innerHTML=btn.innerHTML;btn.replaceWith(link);
+      }else btn.addEventListener('click', () => window.print());
     });
   }
 
@@ -2094,7 +2099,7 @@
   }
 
   /* =================== UTILITY EXPORTS =================== */
-  window.appPrint = () => window.print();
+  window.appPrint = () => {if(PERSONAL_ANDROID)location.href='/native/print-page';else window.print();};
 
   /* =================== SERVICE WORKER =================== */
   function setupServiceWorker() {

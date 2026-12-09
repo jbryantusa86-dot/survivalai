@@ -383,7 +383,7 @@
     parts.push('<div class="sm-step-title">' + esc(step.title) + '</div>');
     var diagram = stepDiagram(s,step);
     if (diagram) {
-      parts.push('<div class="sm-svg-wrap" data-step-diagram="' + num + '">' + diagram + artButton() + '</div>');
+      parts.push('<div class="sm-svg-wrap" data-step-diagram="' + num + '">' + (diagram.includes('data-safety-reference') ? '<p class="sm-safety-art">Supplementary safety reference — not a procedural illustration.</p>' : '') + diagram + artButton() + '</div>');
     } else {
       parts.push('<p class="sm-text-only" style="font-size:.8rem;color:var(--text-2)">Text-only step — no verified step-specific illustration.</p>');
     }
@@ -635,16 +635,18 @@
   }
 
   // ── Print ─────────────────────────────────────────────────────────────────
-  window.skillsPrintCurrent = function () {
+  window.skillsPrintCurrent = function (event) {
     closeArt();
-    if (!activeSkill) { window.print(); return; }
-    // Replace modal body with all-steps print layout
-    var s = activeSkill;
-    var body = document.getElementById('sm-body');
-    var prevHTML = body.innerHTML;
-    var prevStep = activeStep;
-
-    body.innerHTML = [
+    var nativePrint=location.hostname==='last-light.reference.local';
+    var sheet=document.getElementById('skill-print-sheet');
+    if(!sheet){sheet=document.createElement('div');sheet.id='skill-print-sheet';document.body.appendChild(sheet);}
+    sheet.innerHTML='';
+    sheet.classList.remove('ready');
+    if(!activeSkill){if(!nativePrint){event?.preventDefault();window.print();}return;}
+    var s=activeSkill;
+    // Keep a print-only snapshot separate from the live skill modal. Android
+    // print layout is asynchronous, so restoring modal HTML immediately loses pages.
+    sheet.innerHTML = [
       '<div class="print-all-steps" style="padding:0">',
         '<h2 style="margin-bottom:var(--sp-md)">' + s.icon + ' ' + esc(s.title) + ' — Skill ' + s.id + '</h2>',
         '<p style="color:var(--text-2);margin-bottom:var(--sp-md)">' + esc(s.desc) + '</p>',
@@ -664,14 +666,9 @@
       '</div>',
     ].join('');
 
-    window.print();
-
-    body.innerHTML = prevHTML;
-    activeStep = prevStep;
-    // Rewire events if on complete slide
-    if (prevStep === totalSteps() && activeSkill) {
-      wireNotes(activeSkill.id);
-    }
+    sheet.classList.add('ready');
+    if(!nativePrint){event?.preventDefault();window.print();}
+    // Native anchors navigate to the local print handler without altering the live lesson.
   };
 
   // ── Export reminder ────────────────────────────────────────────────────────

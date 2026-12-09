@@ -810,7 +810,12 @@ public class MainActivity extends Activity {
    if("/quick-reference.html".equals(path))job="Last Light Quick Reference Sheet";
    else if("/print-essentials.html".equals(path))job="Last Light Emergency Step Cards";
    else if("/cards.html".equals(path))job="Last Light Wallet Cards";
-   else return;
+   else if("/skills.html".equals(path))job="Last Light Practical Skills";
+   else if("/index-print.html".equals(path))job="Last Light Master Index";
+   else if("/gear.html".equals(path))job="Last Light Gear Checklist";
+   else if("/home.html".equals(path)||"/tools.html".equals(path)||"/index.html".equals(path)||"/".equals(path))job="Last Light Reference";
+   else if(path!=null&&path.matches("/sections/[a-z0-9-]+\\.html"))job="Last Light Guide Section";
+   else {Toast.makeText(this,"Printing is not available for this page.",Toast.LENGTH_SHORT).show();return;}
    android.print.PrintManager manager=(android.print.PrintManager)getSystemService(PRINT_SERVICE);
    if(manager==null)throw new IllegalStateException("Print service unavailable");
    android.print.PrintAttributes attrs=new android.print.PrintAttributes.Builder().setMediaSize(android.print.PrintAttributes.MediaSize.NA_LETTER).setColorMode(android.print.PrintAttributes.COLOR_MODE_MONOCHROME).build();
@@ -840,7 +845,7 @@ public class MainActivity extends Activity {
      if(req.isForMainFrame()&&"/native/reader-fullscreen/off".equals(path)){readerFullscreen(false);return true;}
      if(req.isForMainFrame()&&readerFullscreen)readerFullscreen(false);
      if(embeddedOnly)return !"/pdfs/reader.html".equals(path);
-     if(req.isForMainFrame()&&"/native/print-emergency-card".equals(path)){if(req.hasGesture())printEmergencyCard(view);return true;}
+     if(req.isForMainFrame()&&("/native/print-emergency-card".equals(path)||"/native/print-page".equals(path))){if(req.hasGesture())printEmergencyCard(view);return true;}
      if(req.isForMainFrame()&&"/native/select-ai-model".equals(path)){if(req.hasGesture())pickBunkerModel();return true;}
      if(req.isForMainFrame()&&"/native/kiwix-library".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class));return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/kiwix-open/")){

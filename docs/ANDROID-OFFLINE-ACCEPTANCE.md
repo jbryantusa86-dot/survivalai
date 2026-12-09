@@ -1,17 +1,17 @@
 # Last Light Android — offline acceptance checklist
 
-Candidate: 1.1.37 / build 156. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
+Candidate: 1.1.38 / build 157. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
 
 ## Before testing
 - [ ] Verify signed package and site workflows passed. Save the APK, matching source archive and checksums outside expiring CI artifacts.
-- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.37 (Build 156).
+- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.38 (Build 157).
 - [ ] Confirm local PDF, ZIM, Memphis/Olive Branch PMTiles and compatible GGUF files are accessible. Record linked file counts.
 - [ ] Export recovery inventory; back up actual files and waypoints separately.
 
 ## Offline cold start
 - [ ] Enable airplane mode and explicitly disable Wi-Fi. Close and reopen the app.
 - [ ] Open the home page, emergency quick reference and guide navigation. Search for "medical readiness" and "tornado".
-- [ ] Open Practical Skills; confirm 36 skills and 191/204 illustrated steps. Advance through a knot lesson, enlarge a diagram to 300%, close it and verify the next step. Test day/night modes and Print where available.
+- [ ] Open Practical Skills; confirm 36 skills and 194/204 illustrated steps. Advance through a knot lesson, enlarge a diagram to 300%, close it and verify the next step. Test day/night modes and Print where available.
 - [ ] Open one linked PDF, change page, pinch zoom, close and reopen. Check bookmarks and page retention.
 - [ ] Open a linked Kiwix article and search within the archive. Confirm no internet is needed.
 - [ ] Open the Memphis/Olive Branch map, zoom and pan; inspect road labels. GPS outdoors is optional; do not assume a satellite fix.
@@ -31,7 +31,7 @@ Pass only when all applicable items succeed on each intended device. Mark unavai
 
 ## Artifact retention and stable release procedure
 
-Designated release candidate: 1.1.37 (156). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
+Designated release candidate: 1.1.38 (157). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
 
 ## Build 143 baseline and Build 144 consolidation
 
@@ -48,3 +48,7 @@ Baseline Build 154: site/browser 48379684286, native signed APK 48379684289, act
 ## Build 156 device feedback corrections
 
 Build 155 passed automated checks but user reported emergency and wallet printing failures, wallet screen formatting and Kiwix back navigation failures. Build 156 uses native print for three allowlisted print pages, standard wallet navigation, mobile card layout and US Letter print styling. Kiwix reader back skips repeated history URLs, invalidates pending canonical/search loads, and returns to library when there is no distinct previous article. Retest each of the three print actions (Android print dialog, Save as PDF, preview for clipping and actual size), then test reader Back after opening a first article and after following a link, Android system Back, and library Back to the guide. Browser tests cannot prove the native print dialog or on-device back behavior. Longer cards intentionally grow rather than crop safety instructions.
+
+## Build 157 combined acceptance follow-up
+
+Retest all Build 156 print and Kiwix corrections. Also check native printing of a guide section, master index, gear checklist and a selected skill. The selected skill uses a separate print-only snapshot to preserve the live lesson. Verify full printed pages, cancel and reopen, and continued step navigation. Three supplementary hygiene visuals raise step-associated visual coverage to 194/204; 10 specialist steps remain text-only. Run offline maps, linked PDF/ZIM, recovery and AI acceptance checks on actual devices. No native model or storage changes. Browser and build checks do not prove physical print or device behavior.
