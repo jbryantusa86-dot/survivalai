@@ -135,5 +135,5 @@ if(typeof require!=='undefined'&&require.main===module){
  if(start<0||end<=start)throw Error('Evidence helpers unavailable');
  const h=vm.runInNewContext(bot.slice(start,end)+'\n({waterStorageAnswer,rankAndroidEvidence,selectAndroidEvidence,isAndroidFollowUp,guideCandidates,guideSnippet,curatedWaterOnly,waterWeightAnswer,relevantGeneralBundled,guideQuery,householdKitQuery,generalFamilyPlan,guideFirstTopic,androidInferenceOutcome,androidFallbackMessage,guideSafetyInstruction,roofDrinkingIntent,reviewedReferenceTopic,householdOutageQuery,combinedRadioTopic})');
  const result=run(h);console.log(JSON.stringify(result,null,2));
- if(result.total!==296||result.failures.length)process.exitCode=1;
+ if(result.total!==300||result.failures.length)process.exitCode=1;
 }
