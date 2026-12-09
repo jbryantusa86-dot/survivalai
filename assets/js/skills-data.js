@@ -1208,3 +1208,397 @@ const SKILLS = [
  const revised={"7.5-4":"For woodworking tools, use the abrasive, angle and stroke method specified by the manufacturer. Work on a stable surface, use light controlled pressure and keep fingers clear of the cutting edge.","7.5-6":"Preserve the tool's original bevel geometry. Some tools have one bevel and others have two. Do not assume every blade needs equal grinding on both faces.","7.5-7":"Use the appropriate finishing abrasive and method for the tool. Avoid direct contact with the cutting edge and inspect the result under good light."};
  for(const skill of SKILLS){if(skill.id==="4.6"){Object.assign(skill,wound);skill.steps.forEach((step,i)=>Object.assign(step,steps[i]));}skill.steps.forEach((step,i)=>{const key=skill.id+"-"+(i+1);if(art[key])step.svg=art[key];if(revised[key])step.body=revised[key];});}
 })();
+
+// Phase nine: US wording, consistency and food safety review.
+(function(){
+ const patches={
+  "1.1": {
+    "fields": {},
+    "steps": {
+      "0": {
+        "body": "Place tinder bundle in center. Lean small kindling sticks inward over the tinder forming a cone. Add progressively thicker sticks around the outside. Light at the base — the flame travels upward through the center naturally."
+      },
+      "2": {
+        "body": "Build a small teepee to start the fire. Lay 4–6 large logs radiating outward from the center like wheel spokes. Feed logs inward as they burn from the ends."
+      },
+      "3": {
+        "body": "Place two parallel logs roughly 16 inches (40 cm) apart and up to 6.5 feet (2 m) long. Fill the gap with kindling and fuel. Light both ends simultaneously for even burning along the full length."
+      },
+      "4": {
+        "body": "Dig two holes 12 inches (30 cm) apart and 12 inches (30 cm) deep. Connect them with an angled tunnel at the base. Build fire in the main hole — air is drawn through the second hole and up through the tunnel, creating a powerful forced draft with minimal visible flame."
+      }
+    }
+  },
+  "1.2": {
+    "fields": {
+      "materials": [
+        "Fireboard — dry softwood (willow, hazel, lime, clematis)",
+        "Spindle — same wood, 12 in (30 cm), as straight as a pencil",
+        "Bow — curved stick about 24 in (60 cm), any wood",
+        "Bowstring — paracord, shoelace, or twisted bark cordage",
+        "Handhold — hardwood block or stone with a socket depression",
+        "Catchboard — thin bark or flat piece under the notch",
+        "Tinder bundle — bone-dry grass, cattail fluff, or birch bark dust"
+      ]
+    },
+    "steps": {
+      "0": {
+        "body": "Carve a thumb-sized depression about 1 inch (2–3 cm) from the edge of the fireboard. Cut a V-notch from the edge to just past the center of the depression. Place the catchboard under the notch to collect the ember."
+      },
+      "2": {
+        "tip": "The wrist-against-shin lock is everything. Without it, you wobble and lose pressure. Practice this position before adding the bow."
+      },
+      "5": {
+        "body": "Gently tap the fireboard to release the coal onto the catchboard. It will look like a small, glowing black disc — not a bright orange glow. It is extremely fragile. Minimize movement."
+      },
+      "6": {
+        "body": "Hold your tinder bundle shaped like a bird's nest. Place the coal in the center. Fold the bundle loosely around it. Hold up and blow slowly and steadily — not hard, not fast. Watch the bundle glow, then smoke, then burst into flame. Drop it immediately."
+      },
+      "7": {
+        "body": "No smoke: wood is too wet or wrong species — try different materials. Smoke but no ember: notch position is wrong — recut to just past center of depression. Ember crumbles: notch is too large or spindle has burned through — make notch smaller. Spindle wobbles: lock your wrist harder against your shin."
+      }
+    }
+  },
+  "1.3": {
+    "fields": {
+      "instructorNotes": {
+        "mistake": "Never teach a flame or smoke color as proof of fuel type or safe air.",
+        "fastTrack": "Review the six examples and explain why visible smoke cannot establish safety.",
+        "adaptations": "This is entirely verbal/visual — fully accessible to all students."
+      },
+      "competencyTest": "Explain why flame and smoke appearance cannot reliably identify fuel or rule out hazardous exposure, including carbon monoxide."
+    },
+    "steps": {}
+  },
+  "2.1": {
+    "fields": {
+      "materials": [
+        "Any rope or cordage, about 1/4 in (6 mm) diameter for practice"
+      ]
+    },
+    "steps": {
+      "4": {
+        "body": "Hold the loop and pull both the standing part and the working end firmly. The knot should cinch into a neat fixed loop. Leave a tail of at least 6 inches (15 cm) beyond the knot."
+      }
+    }
+  },
+  "2.2": {
+    "fields": {
+      "materials": [
+        "Rope",
+        "Post, pole, or carabiner to practice on"
+      ]
+    },
+    "steps": {}
+  },
+  "2.3": {
+    "fields": {
+      "materials": [
+        "Rope minimum 16 ft (5 m)",
+        "Something to lash: tarp, poles, load"
+      ],
+      "instructorNotes": {
+        "mistake": "Students release the load while tying off the half hitches. Teach the lock-one-hold-one technique explicitly.",
+        "fastTrack": "Have students practice on a tarp first where the visual feedback of compression is obvious and motivating.",
+        "adaptations": "The mechanical advantage makes this ideal for people with limited strength — teach it specifically to elderly or less physically strong students."
+      }
+    },
+    "steps": {}
+  },
+  "2.4": {
+    "fields": {
+      "instructorNotes": {
+        "mistake": "Students try to use it on same-thickness ropes — it slips. Show when to use it vs a reef knot.",
+        "fastTrack": "5 minutes, then have them teach their neighbor.",
+        "adaptations": "Easy enough for children."
+      }
+    },
+    "steps": {}
+  },
+  "2.5": {
+    "fields": {
+      "instructorNotes": {
+        "mistake": "Students confuse it with an overhand knot. Emphasize the rope makes a figure-8 shape when laid flat before tightening.",
+        "fastTrack": "Simple and fast. Main teaching point is the follow-through version for creating loops.",
+        "adaptations": "Suitable for all ages and abilities."
+      }
+    },
+    "steps": {
+      "0": {
+        "body": "Make a loop in the rope about 6 inches (15 cm) from the working end, with the working end on top."
+      }
+    }
+  },
+  "2.6": {
+    "fields": {
+      "competencyTest": "Demonstrate the hitch on a practice rope at ground level using gentle hand force only. Explain why this does not establish suitability for life-support use."
+    },
+    "steps": {}
+  },
+  "2.7": {
+    "fields": {
+      "instructorNotes": {
+        "mistake": "Students tie a clove hitch instead — similar start but different tuck. Emphasize the \"under both turns\" step.",
+        "fastTrack": "Have students whip the end of a piece of rope using this knot. The immediate practical result is motivating.",
+        "adaptations": "Requires some hand strength to tighten. Help students who struggle to get the initial tension."
+      }
+    },
+    "steps": {}
+  },
+  "2.9": {
+    "fields": {
+      "materials": [
+        "Two straight poles",
+        "13–20 ft (4–6 m) of rope or natural cordage"
+      ],
+      "instructorNotes": {
+        "mistake": "Students rush the frapping turns. Frapping is what converts a floppy lashing into a rigid joint — emphasize it.",
+        "fastTrack": "Build something useful: a small table, a stretcher, a pot hanger. Students learn better with a real outcome.",
+        "adaptations": "Requires grip strength. Pre-cut rope lengths help people with limited dexterity manage the wraps."
+      }
+    },
+    "steps": {}
+  },
+  "2.10": {
+    "fields": {
+      "materials": [
+        "Two poles equal length",
+        "16–26 ft (5–8 m) of rope"
+      ],
+      "instructorNotes": {
+        "mistake": "Students wrap too tight initially — the poles then cannot be splayed. Teach them it should feel loose before splaying.",
+        "fastTrack": "Build two sheer lashings and add a ridge pole between them: instant A-frame. Immediate visual reward.",
+        "adaptations": "Splaying the poles requires two people. Good for practicing cooperation."
+      }
+    },
+    "steps": {}
+  },
+  "2.11": {
+    "fields": {
+      "desc": "When no cordage is available, make it from plant fibers, bark, or roots. A usable length of rope can be produced in an afternoon.",
+      "materials": [
+        "Long plant fibers: stinging nettles, iris leaves, bark strips from willow or lime",
+        "Smooth stick for tensioning"
+      ],
+      "competencyTest": "Produce an evenly twisted sample about 20 inches (50 cm) long. Inspect for unevenness and fraying. This is not a load-rating test."
+    },
+    "steps": {
+      "0": {
+        "title": "Gather and Prepare Fibers",
+        "body": "Gather long, stringy plant fibers. Nettles: crush stems, remove outer skin, extract the inner fibers. Bark: use inner bark from willow or lime, split into long strips. Dry fibers are stronger — retted (rotted slightly in water) fibers are more pliable."
+      },
+      "1": {
+        "body": "Divide fibers into two even bunches of similar thickness. Thinner bunches produce finer, stronger rope. Test: a single strand should be difficult to break."
+      },
+      "3": {
+        "body": "When a bundle is running short, lay in new fibers alongside and continue twisting. Stagger the join points between the two bundles so they do not both end at the same place."
+      }
+    }
+  },
+  "3.1": {
+    "fields": {
+      "competencyTest": "In a safe practice area, follow a bearing to a known marker about 110 yards (100 m) away and compare your result with the actual location."
+    },
+    "steps": {}
+  },
+  "3.2": {
+    "fields": {},
+    "steps": {
+      "5": {
+        "body": "Every fifth contour line is printed thicker and labeled with the elevation. Use these to quickly count your height gain or loss."
+      },
+      "6": {
+        "body": "On a compatible 1 km grid, a four-figure reference identifies a 1 km square and a six-figure reference a 100 m square. Read eastings first, then northings. Keep the metric grid units as printed on the map and include the full grid-zone and square identifiers when communicating a location."
+      }
+    }
+  },
+  "3.3": {
+    "fields": {
+      "materials": [
+        "Straight stick about 20 in (50 cm)",
+        "Two small stones or sticks as markers",
+        "Flat ground"
+      ]
+    },
+    "steps": {}
+  },
+  "3.4": {
+    "fields": {
+      "materials": [
+        "Clear night sky",
+        "Red-light flashlight (to preserve night vision)",
+        "Star chart (optional)"
+      ]
+    },
+    "steps": {}
+  },
+  "4.1": {
+    "fields": {
+      "desc": "Uncontrolled hemorrhage kills in minutes. This is the single most important first aid skill. Know it. Practice it. Teach everyone.",
+      "instructorNotes": {
+        "mistake": "Students press too gently — social conditioning against hurting someone. Practice on a training pad with a pressure gauge or sponge squeeze toy to build muscle memory for correct force.",
+        "fastTrack": "Practice direct pressure on a suitable training pad, not on a person.",
+        "adaptations": "Have a second trained rescuer assist or take over if pressure cannot be maintained."
+      }
+    },
+    "steps": {
+      "4": {
+        "body": "Apply about 2–3 inches (5–7 cm) above the wound. Never over a joint. Tighten until bleeding stops completely. Note the exact time of application. Do not remove once applied — removal in the field restores bleeding and may cause fatal blood pressure drop."
+      }
+    }
+  },
+  "4.2": {
+    "fields": {
+      "desc": "Cardiac arrest without CPR is fatal. With CPR, survival is possible. Learn this and practice it annually."
+    },
+    "steps": {
+      "4": {
+        "body": "Heel of one hand on the center of the chest (lower half of the breastbone). Second hand on top, fingers interlaced. Arms straight."
+      },
+      "5": {
+        "title": "Compressions — About 2 Inches Deep",
+        "body": "For adult CPR, aim for at least 2 inches (5 cm), avoiding depths greater than 2.4 inches (6 cm). Allow full chest recoil after each compression. Follow your training, AED prompts and emergency dispatcher instructions."
+      }
+    }
+  },
+  "4.4": {
+    "fields": {
+      "instructorNotes": {
+        "mistake": "Students rush and do not stabilize the head, risking airway closure. Slow it down — the recovery position is not an emergency speed maneuver.",
+        "fastTrack": "Practice on each other. The kinesthetic learning from being placed in the position is as valuable as placing someone else.",
+        "adaptations": "If spinal injury is suspected, leave the person as found unless movement is needed for safety, CPR or bleeding control. Follow emergency dispatcher guidance."
+      }
+    },
+    "steps": {}
+  },
+  "4.5": {
+    "fields": {
+      "desc": "Splinting immobilizes a fracture, reduces pain, prevents further injury, and allows the patient to be moved safely.",
+      "instructorNotes": {
+        "mistake": "Students do not pad between splint and skin. A 30-minute splint with no padding can cause pressure necrosis. Emphasize it.",
+        "fastTrack": "Practice on a willing \"patient\" — physical feedback about tightness and comfort is irreplaceable.",
+        "adaptations": "People with limited hand strength should work in pairs — one holds, one ties."
+      },
+      "competencyTest": "Student correctly splints a \"fractured\" arm with appropriate joint immobilization, padding, and CMS check."
+    },
+    "steps": {
+      "1": {
+        "title": "Immobilize Joint Above AND Below",
+        "body": "A splint must immobilize the joint above and below the fracture — not just the fracture site. Arm fracture: from above the elbow to below the wrist. Leg: from above the knee to below the ankle."
+      },
+      "3": {
+        "body": "Hold the splinting material alongside the limb. For a leg, a second splint on the opposite side provides better immobilization. Support the limb in the position found. Do not attempt to straighten it; seek urgent medical care if circulation is impaired."
+      }
+    }
+  },
+  "5.1": {
+    "fields": {
+      "desc": "Traditional trapping method; regulations, animal welfare and non-target capture risks vary. Obtain current state wildlife guidance before use. Success is not guaranteed.",
+      "materials": [
+        "Wire: 0.7–1 mm brass or galvanized for rabbit, 1.2 mm for fox",
+        "Wire cutters",
+        "Gloves (scent control)",
+        "Peg or anchor post"
+      ]
+    },
+    "steps": {
+      "4": {
+        "title": "Minimize Scent"
+      }
+    }
+  },
+  "5.2": {
+    "fields": {
+      "desc": "Historical gravity-trap concept with severe crush-injury and non-target capture risks. Consult current wildlife regulations and qualified instruction; this guide does not establish legality or safe use."
+    },
+    "steps": {}
+  },
+  "5.3": {
+    "fields": {
+      "desc": "Safe handling and preparation of legally harvested rabbit require hygiene, disease precautions, temperature control and supervised instruction.",
+      "materials": [
+        "Disposable gloves",
+        "Clean tools and potable water",
+        "Cooler with ice",
+        "Food thermometer"
+      ],
+      "competencyTest": "Explain disease precautions, cross-contamination prevention, prompt chilling and safe cooking; demonstrate handling only under appropriate supervision."
+    },
+    "steps": {
+      "0": {
+        "title": "Safe Handling",
+        "body": "Wear gloves when handling wild rabbits. Avoid animals found dead or visibly sick. Tularemia can spread through contact with infected animals. Keep raw game and equipment separate from ready-to-eat foods, and wash hands afterward.",
+        "svg": "<svg viewBox=\"0 0 360 205\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Use gloves and clean hands; avoid sick animals\" data-original-schematic=\"true\"><rect x=\"12\" y=\"29\" width=\"108\" height=\"109\" rx=\"5\" class=\"dg-panel\"/><text x=\"66\" y=\"54\" text-anchor=\"middle\" class=\"dg-tb\">Gloves</text><text x=\"66\" y=\"78\" text-anchor=\"middle\" class=\"dg-ts\">Avoid contact</text><rect x=\"126\" y=\"29\" width=\"108\" height=\"109\" rx=\"5\" class=\"dg-panel\"/><text x=\"180\" y=\"54\" text-anchor=\"middle\" class=\"dg-tb\">Clean hands</text><text x=\"180\" y=\"78\" text-anchor=\"middle\" class=\"dg-ts\">Prevent spread</text><rect x=\"240\" y=\"29\" width=\"108\" height=\"109\" rx=\"5\" class=\"dg-panel\"/><text x=\"294\" y=\"54\" text-anchor=\"middle\" class=\"dg-tb\">Sick animal</text><text x=\"294\" y=\"78\" text-anchor=\"middle\" class=\"dg-ts\">Do not handle</text><text x=\"180\" y=\"177\" text-anchor=\"middle\" class=\"dg-tb\">Tularemia and other infections are possible</text><text x=\"180\" y=\"194\" text-anchor=\"middle\" class=\"dg-ts\">Appearance does not establish safety</text></svg>"
+      },
+      "4": {
+        "body": "Avoid contaminating meat with digestive contents. Do not assume organs are safe to eat based on appearance. If disease or contamination is suspected, do not consume the animal; seek qualified wildlife or health guidance.",
+        "svg": "<svg viewBox=\"0 0 360 205\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Separate raw game from ready-to-eat foods\" data-original-schematic=\"true\"><rect x=\"15\" y=\"28\" width=\"160\" height=\"128\" rx=\"5\" class=\"dg-panel\"/><rect x=\"185\" y=\"28\" width=\"160\" height=\"128\" rx=\"5\" class=\"dg-panel\"/><text x=\"95\" y=\"53\" text-anchor=\"middle\" class=\"dg-tb\">RAW GAME</text><text x=\"265\" y=\"53\" text-anchor=\"middle\" class=\"dg-tb\">READY TO EAT</text><rect x=\"42\" y=\"75\" width=\"106\" height=\"56\" rx=\"5\" class=\"dg-red\"/><rect x=\"212\" y=\"75\" width=\"106\" height=\"56\" rx=\"5\" class=\"dg-green\"/><text x=\"95\" y=\"107\" text-anchor=\"middle\" class=\"dg-tb\">Separate tools</text><text x=\"265\" y=\"107\" text-anchor=\"middle\" class=\"dg-tb\">Clean surface</text><text x=\"180\" y=\"181\" text-anchor=\"middle\" class=\"dg-tb\">Avoid cross-contamination</text><text x=\"180\" y=\"197\" text-anchor=\"middle\" class=\"dg-ts\">Discard meat when safety is uncertain</text></svg>"
+      },
+      "5": {
+        "title": "Chill and Cook Safely",
+        "body": "Chill game promptly using ice or reliable refrigeration at 40°F (4°C) or below. Shade alone does not provide safe refrigeration. Cook game thoroughly and use a food thermometer with species-appropriate guidance. If safe handling or storage cannot be assured, discard the meat.",
+        "svg": "<svg viewBox=\"0 0 360 205\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"Chill game promptly and cook thoroughly\" data-original-schematic=\"true\"><rect x=\"17\" y=\"24\" width=\"158\" height=\"133\" rx=\"5\" class=\"dg-panel\"/><rect x=\"185\" y=\"24\" width=\"158\" height=\"133\" rx=\"5\" class=\"dg-panel\"/><text x=\"96\" y=\"51\" text-anchor=\"middle\" class=\"dg-tb\">COLD STORAGE</text><text x=\"96\" y=\"85\" text-anchor=\"middle\" class=\"dg-th\">40°F or below</text><text x=\"96\" y=\"110\" text-anchor=\"middle\" class=\"dg-ts\">Ice / refrigeration</text><text x=\"264\" y=\"51\" text-anchor=\"middle\" class=\"dg-tb\">COOK SAFELY</text><path d=\"M264 65 V121\" class=\"dg-line\"/><circle cx=\"264\" cy=\"126\" r=\"8\" class=\"dg-red\"/><text x=\"264\" y=\"146\" text-anchor=\"middle\" class=\"dg-ts\">Food thermometer</text><text x=\"180\" y=\"185\" text-anchor=\"middle\" class=\"dg-tb\">Shade alone is not refrigeration</text></svg>"
+      }
+    }
+  },
+  "5.4": {
+    "fields": {
+      "desc": "Traditional fishing methods vary in legality and safety. Check current state and waterbody rules and use legal conventional fishing equipment whenever possible.",
+      "materials": [
+        "Improvised line: paracord inner strands, twisted plant fibers, shoelace",
+        "Improvised hook: safety pin, wire bent to J-shape, bent thorn",
+        "Bait: earthworms, insects, small pieces of food",
+        "Stick for rod"
+      ]
+    },
+    "steps": {}
+  },
+  "7.2": {
+    "fields": {},
+    "steps": {
+      "0": {
+        "body": "Look at the end grain of the log. The growth rings show you where the wood will split easily — along the rings (tangentially) is harder; through the center (radially) is easiest. Knots are grain disruptions and will cause splitting problems — plan your splits to avoid them."
+      }
+    }
+  },
+  "7.4": {
+    "fields": {
+      "desc": "Traditional thatch roofing concepts. Roof design, material suitability, fire safety, weather resistance and local building requirements need qualified evaluation.",
+      "instructorNotes": {
+        "mistake": "Do not treat example dimensions as a roof specification. Use a ground-level mock-up and qualified roofing guidance.",
+        "fastTrack": "Use a small ground-level mock-up before considering actual roofing work.",
+        "adaptations": "Working at height requires confidence and physical fitness. Ground preparation of bundles is a valuable supporting role for those unable to work at height."
+      },
+      "competencyTest": "Explain pitch, overlap and fixing concepts using a ground-level mock-up. Identify when professional guidance is needed."
+    },
+    "steps": {
+      "0": {
+        "title": "Roof Pitch",
+        "body": "Traditional thatch commonly uses steep roofs to shed water. Required pitch depends on the roof design, materials and applicable codes. Consult a qualified roofing professional; a single angle is not a universal specification.",
+        "warning": "Do not undertake roof work without appropriate design review and fall protection."
+      },
+      "1": {
+        "body": "Thatch is applied in bundles (called yelms for straw, nitches for reed). Each bundle is about 4–5 inches (10–12 cm) in diameter, tied firmly with twine. Straw goes in butt-end (cut end) outward. Reed goes butt-end down and outward."
+      },
+      "2": {
+        "body": "Begin at the eaves (bottom edge of the roof). The first course is the foundation for all subsequent courses and must overhang the eaves by 12–16 inches (30–40 cm) for water clearance. Fix with a ligger (horizontal hazel rod) pinned with spars driven at regular intervals."
+      },
+      "3": {
+        "body": "Each subsequent course must overlap the previous by at least two-thirds. The thatching depth at any point should be a minimum 10–12 inches (25–30 cm). Use the leggett to dress each course flush and neat."
+      },
+      "4": {
+        "body": "Liggers are bent into place over the thatch. Spars are U-shaped staples split from hazel, twisted to form a spring. Drive spars through the lig and into the thatch to pin it firmly. Spacing: every 12–16 inches (30–40 cm) along each ligger."
+      }
+    }
+  },
+  "7.5": {
+    "fields": {},
+    "steps": {
+      "0": {
+        "tip": "Color the edge bevel with a marker. As you grind, the ink rubs off exactly where the stone is touching — instant feedback on whether your angle is right."
+      }
+    }
+  }
+};
+ for(const skill of SKILLS){const patch=patches[skill.id];if(!patch)continue;Object.assign(skill,patch.fields);for(const [i,fields] of Object.entries(patch.steps))Object.assign(skill.steps[Number(i)],fields);}
+})();

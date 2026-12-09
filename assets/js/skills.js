@@ -100,7 +100,7 @@
       ? SKILLS
       : SKILLS.filter(function(s){ return s.category === activeCategory; });
 
-    if (countEl) countEl.textContent = filtered.length + ' skill' + (filtered.length !== 1 ? 's' : '');
+    if (countEl) { var steps=filtered.reduce(function(n,s){return n+s.steps.length;},0); var illustrated=filtered.reduce(function(n,s){return n+illustratedCount(s);},0); countEl.textContent = filtered.length + ' skill' + (filtered.length !== 1 ? 's' : '') + ' · ' + illustrated + '/' + steps + ' steps illustrated'; }
 
     if (!filtered.length) {
       el.innerHTML = '<div class="skills-empty">No skills in this category.</div>';
@@ -132,7 +132,7 @@
   function practiceCount(id) {
     if (typeof SharedProgress === 'undefined') return '';
     var n = SharedProgress.getPracticeCount(id);
-    return '<span class="badge badge-practice">Practised ' + n + 'x</span>';
+    return '<span class="badge badge-practice">Practiced ' + n + 'x</span>';
   }
 
   var CAT_ICONS = {};
@@ -411,7 +411,7 @@
         '<h2>Guide Complete</h2>',
         '<div style="color:var(--text-2);font-size:.95rem;margin-bottom:var(--sp-md)">' + esc(s.title) + '</div>',
         (s.competencyTest ? '<div style="background:var(--bg-2);border:1px solid var(--border-hi);border-radius:8px;padding:var(--sp-md);margin:var(--sp-md) auto;max-width:420px;font-size:.85rem;color:var(--text-1);text-align:left"><strong style="display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin-bottom:.4rem">Competency test</strong>' + esc(s.competencyTest) + '</div>' : ''),
-        '<div class="sm-practice-count">Practised ' + pCount + ' time' + (pCount !== 1 ? 's' : '') + ' total</div>',
+        '<div class="sm-practice-count">Practiced ' + pCount + ' time' + (pCount !== 1 ? 's' : '') + ' total</div>',
         '<div class="sm-complete-actions">',
           '<button class="sm-action-btn primary" onclick="skillsLogPractice(\'' + s.id + '\')">📋 Log Practice Session</button>',
           '<button class="sm-action-btn secondary" onclick="skillsLogTaught(\'' + s.id + '\')">👥 Mark as Taught (' + tCount + 'x)</button>',
@@ -473,7 +473,7 @@
   window.skillsLogPractice = function (id) {
     if (typeof SharedProgress === 'undefined') return;
     var n = SharedProgress.incrementPractice(id);
-    document.querySelector('.sm-practice-count').textContent = 'Practised ' + n + ' time' + (n !== 1 ? 's' : '') + ' total';
+    document.querySelector('.sm-practice-count').textContent = 'Practiced ' + n + ' time' + (n !== 1 ? 's' : '') + ' total';
     flashGreen(document.querySelector('.sm-action-btn.primary'));
   };
 
