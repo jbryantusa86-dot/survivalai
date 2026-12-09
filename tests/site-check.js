@@ -1106,9 +1106,9 @@ async function browserChecks() {
   if(climateIds.length!==7||climateIds[0]!=='humid-subtropical')fail('personal-climate','Missing Mid-South climate profile');
   for(const id of climateIds){
     await pHome.locator('#zone-picker [data-zone-id="'+id+'"]').click();
-    await pHome.waitForFunction(()=>document.querySelector('#zone-info-rendered')?.classList.contains('visible'));
+    await pHome.waitForFunction(id=>{const panel=document.querySelector('#zone-info-rendered');return panel?.dataset.renderedZone===id&&panel.classList.contains('visible');},id);
     const climate=await pHome.locator('#zone-info-rendered').innerText();
-    if(!climate.includes('Food Readiness')||/Key Edibles|UK.s best dry tinder|Rivers run south|single candle provides meaningful heat|Solar still \(2L\/day/i.test(climate))fail('personal-climate','Legacy climate advice visible: '+id);
+    if(!/Food Readiness/i.test(climate)||/Key Edibles|UK.s best dry tinder|Rivers run south|single candle provides meaningful heat|Solar still \(2L\/day/i.test(climate))fail('personal-climate','Legacy climate advice visible: '+id);
     if(id==='humid-subtropical'&&(!climate.includes('Mississippi')||!climate.includes('Tornadoes')))fail('personal-climate','Missing regional hazards');
   }
   // Original British archives are retained in HTML but not displayed in the personal US edition.

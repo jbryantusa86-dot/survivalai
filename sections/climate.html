@@ -1002,7 +1002,7 @@
     var edibleList = z.edibles.map(function (e) { return '<li>' + e + '</li>'; }).join('');
     var threatList = z.threats.map(function (t) { return '<li>' + t + '</li>'; }).join('');
 
-    panel.innerHTML = '<div class="zone-info" id="zone-info-rendered">' +
+    panel.innerHTML = '<div class="zone-info" id="zone-info-rendered" data-rendered-zone="' + z.id + '">' +
       '<div class="zone-banner" style="background:' + z.bgColor + ';border:1px solid ' + z.color + '40">' +
         '<span class="banner-icon">' + z.icon + '</span>' +
         '<div class="banner-text">' +
