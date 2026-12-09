@@ -555,6 +555,18 @@ async function browserChecks() {
   await desk.locator(wt + ' select[id$=look]').selectOption('2');
   if (await desk.$eval(wt + ' [data-o=decision]', e => e.textContent) !== '16 drops') fail('calc', 'EPA double dose must be 16 drops');
 
+  // US printable household plan: check generated labels and preserved entries.
+  await desk.goto(BASE_URL + 'sections/prepping.html');
+  const prepPlan='.calc[data-calc=prepplan]';
+  await desk.waitForSelector(prepPlan+' .pp-foot');
+  const planFooter=await desk.locator(prepPlan+' .pp-foot').textContent();
+  const planForm=await desk.locator(prepPlan+' .pp-form').innerText();
+  if(!planFooter.includes('911')||!planFooter.includes('1-800-222-1222')||/999 for emergencies|NHS 111|105 power cut|BBC local radio/i.test(planFooter+' '+planForm))fail('personal-prep-plan','Legacy UK emergency contact guidance');
+  await desk.locator(prepPlan+' [name=oc]').fill('Test out-of-area contact');
+  await desk.reload();
+  await desk.waitForSelector(prepPlan+' [name=oc]');
+  if(await desk.locator(prepPlan+' [name=oc]').inputValue()!=='Test out-of-area contact')fail('personal-prep-plan','Saved contact not retained');
+  await desk.locator(prepPlan+' [name=oc]').fill('');
   // US stockpile regression: six people for 90 days, one gallon and 2,000 kcal each daily.
   await desk.goto(BASE_URL + 'sections/prep-stockpile.html');
   const sp = '.calc[data-calc=stockpile]';

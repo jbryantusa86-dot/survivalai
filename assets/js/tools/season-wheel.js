@@ -1,27 +1,8 @@
-/* BunkerBot Season Wheel: <div data-bb-tool="season-wheel"></div>. UK year at a glance: foraging, fishing, game, growing, hazards. Offline. */
+/* BunkerBot Season Wheel: <div data-bb-tool="season-wheel"></div>. US seasonal readiness reminders; not legal seasons or a planting calendar. Offline. */
 (function () {
   'use strict';
-  var CATS = [['forage', 'Foraging', '#3fae5a'], ['fish', 'Fishing', '#4a9fd8'], ['game', 'Game & deer (England)', '#c0763a'], ['grow', 'Growing', '#b6c94a'], ['hazard', 'Hazards', '#dc3c32']];
-  // [cat, name, start, end, note]; months as 1–12 with fractions (e.g. 8.37 = 12 Aug); end is inclusive-ish
-  var D = [
-    ['forage', 'Wild garlic', 3, 5.99, 'Damp woods; don\'t confuse with lords-and-ladies or lily of the valley'], ['forage', 'Nettle tops', 3, 6.5, 'Young tops; cook to remove the sting'],
-    ['forage', 'Elderflower', 5.5, 6.99, 'Cordial, fritters'], ['forage', 'Bilberries', 7, 8.99, 'Moorland edges'], ['forage', 'Blackberries', 8, 9.99, 'Hedges everywhere'],
-    ['forage', 'Elderberries', 8.5, 9.99, 'Always cook; raw berries cause sickness'], ['forage', 'Hazelnuts', 9, 10.5, 'Beat the squirrels'], ['forage', 'Sloes, rosehips', 9.5, 11.99, 'Rosehips: remove the irritant hairs'],
-    ['forage', 'Sweet chestnuts', 10, 11.5, 'Roast; not horse chestnuts (conkers are toxic)'], ['forage', 'Mushrooms (experts only)', 8, 11.99, 'Deadly lookalikes. Never eat on one guide\'s say-so'],
-    ['forage', 'Sea beet, samphire', 4, 8.99, 'Coast; samphire Jul–Aug'],
-    ['fish', 'Coarse rivers CLOSED', 3.45, 6.5, '15 Mar – 15 Jun (England); stillwaters and canals vary'], ['fish', 'Coarse rivers open', 6.5, 3.44, '16 Jun – 14 Mar'],
-    ['fish', 'Brown trout (typical)', 3.5, 9.99, 'Roughly mid-Mar to end-Sep; check your area\'s byelaws'],
-    ['fish', 'Bass: catch & release only', 2, 3.99, '1 Feb – 31 Mar; 42 cm minimum, 3 a day otherwise'], ['fish', 'Mackerel (shore)', 6, 9.5, 'Summer shoals'], ['fish', 'Cod & whiting (shore)', 10.5, 2.5, 'Winter beach and pier fishing'],
-    ['game', 'Rabbit & woodpigeon', 1, 12.99, 'All year (pigeon under general licence conditions)'], ['game', 'Red grouse', 8.37, 12.32, '12 Aug – 10 Dec'], ['game', 'Partridge', 9, 2.03, '1 Sep – 1 Feb'],
-    ['game', 'Pheasant', 10, 2.03, '1 Oct – 1 Feb'], ['game', 'Woodcock', 10, 1.99, '1 Oct – 31 Jan (England & Wales)'], ['game', 'Duck & goose (inland)', 9, 1.99, '1 Sep – 31 Jan (to 20 Feb below high-water mark)'],
-    ['game', 'Roe buck', 4, 10.99, '1 Apr – 31 Oct'], ['game', 'Roe / fallow / red / sika does & hinds', 11, 3.99, '1 Nov – 31 Mar'], ['game', 'Red / fallow / sika stags', 8, 4.99, '1 Aug – 30 Apr'],
-    ['grow', 'Sow potatoes', 3, 4.99, 'Earlies late Mar, maincrop Apr'], ['grow', 'Sow beans, peas, roots', 3.5, 6.5, 'Under cover first in the north'],
-    ['grow', 'Plant brassicas for winter', 5, 7.5, 'Kale and leeks stand all winter'], ['grow', 'Main harvest', 7, 10.99, 'Store roots in sand; dry beans'], ['grow', 'Sow broad beans, garlic', 10, 11.99, 'Overwinter for early crops'],
-    ['grow', 'Lambing / kidding', 2, 4.99, 'Smallholders: peak workload'],
-    ['hazard', 'Storms & gales', 10, 3.5, 'Named storms peak Nov–Feb'], ['hazard', 'Snow & ice', 12, 3.5, 'Uplands Nov–Apr'], ['hazard', 'River flooding', 10, 2.99, 'Also summer flash floods'],
-    ['hazard', 'Heat-health alerts', 6, 9.5, 'UKHSA alerts June–Sept'], ['hazard', 'Moorland wildfire', 3, 8.99, 'Peak in dry springs'], ['hazard', 'Ticks (Lyme)', 3, 10.99, 'Check daily in bracken and grass'],
-    ['hazard', 'Adders active', 3, 9.99, 'Basking in spring sun']
-  ];
+  var CATS = [["home","Household","#3fae5a"],["weather","Weather","#4a9fd8"],["garden","Garden","#b6c94a"],["outdoor","Outdoor readiness","#c0763a"]];
+  var D = [["home","Review winter supplies",10,2.99,"Check safe heating, carbon monoxide alarms, batteries and blankets."],["home","Water and pantry rotation",1,12.99,"Inspect storage, rotate suitable supplies and replenish used items."],["home","Review family plan",3,4.99,"Update contacts, school reunification and meeting locations."],["home","Test backup power",9,11.99,"Follow manufacturer instructions; operate generators outdoors away from openings."],["weather","Severe storm planning",3,5.99,"Prepare for tornadoes and thunderstorms; hazards can occur in any month."],["weather","Summer heat readiness",6,9.99,"Plan cooling, safe drinking water and check on vulnerable people."],["weather","Cold and ice readiness",11,2.99,"Monitor official forecasts and prepare for outages and hazardous roads."],["weather","Tropical weather readiness",6,11.99,"Check local hurricane and inland flood risk, evacuation plans and alerts."],["garden","Spring garden planning",2,5.99,"Consult local extension planting guidance and frost dates."],["garden","Summer garden checks",6,8.99,"Monitor heat, irrigation and plant health; local conditions vary."],["garden","Fall garden planning",8,10.99,"Use local extension guidance for fall crops and first frost."],["outdoor","Check local rules",1,12.99,"Verify current state and waterbody rules before fishing, hunting or collecting plants."],["outdoor","Tick and mosquito precautions",3,10.99,"Use appropriate protection; exposure may occur outside these months."],["outdoor","Check fire and trail restrictions",1,12.99,"Follow local closures, weather alerts and burn restrictions."]];
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function inMonth(it, m) { var s = it[2], e = it[3], a = m, b = m + 0.999; return s <= e ? (b >= s && a <= e) : (b >= s || a <= e); }
   function polar(cx, cy, r, mon) { var a = (mon - 1) / 12 * 2 * Math.PI - Math.PI / 2; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
@@ -32,10 +13,10 @@
   function mount(root) {
     if (root.__bb) return; root.__bb = 1; root.classList.add('bb-tool', 'bb-wheel');
     var now = new Date().getMonth() + 1, sel = now, on = {}; CATS.forEach(function (c) { on[c[0]] = true; });
-    root.innerHTML = '<h3>The UK Year: Season Wheel</h3><p class="bb-sub">What\'s in season, what\'s open, what to plant and what to watch out for. Tap a month.</p>' +
+    root.innerHTML = '<h3>US Seasonal Readiness Wheel</h3><p class="bb-sub">General seasonal preparedness reminders. Tap a month. Conditions and timing vary by location.</p>' +
       '<div class="bb-tabs bb-wh-f">' + CATS.map(function (c) { return '<button class="on" data-c="' + c[0] + '"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + c[2] + ';margin-right:6px"></i>' + c[1] + '</button>'; }).join('') + '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start"><div class="bb-wh-svg" style="flex:1 1 320px;max-width:520px"></div><div class="bb-wh-list" style="flex:1 1 260px" aria-live="polite"></div></div>' +
-      '<p class="bb-note">Seasons are for England unless stated; Scotland and Wales differ for some species. Fishing needs an EA rod licence and permission. Shooting needs the right licence or certificate and the landowner\'s permission. See <a href="hunting-trapping.html">Hunting</a>, <a href="fishing.html">Fishing</a> and <a href="smallholding.html">Smallholding</a>.</p>';
+      '<p class="bb-note">These are broad planning reminders, not legal seasons, live alerts or planting dates. Consult local extension guidance, official forecasts and current state wildlife regulations.</p>';
     root.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { var c = b.getAttribute('data-c'); on[c] = !on[c]; b.classList.toggle('on', on[c]); draw(); }; });
     function draw() {
       var cx = 200, cy = 200, cats = CATS.filter(function (c) { return on[c[0]]; }), ringW = Math.min(26, 120 / Math.max(1, cats.length));

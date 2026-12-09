@@ -1503,11 +1503,11 @@
     const K = 'prep-plan', P = store.get(K, {});
     const F = [
       ['Your household', [['who', 'Who lives here (names, ages)', 'textarea'], ['med', 'Medicines, allergies, needs', 'textarea'], ['pets', 'Pets', 'text']]],
-      ['Meeting points', [['m1', 'Near home, if you can’t get in', 'text', 'The postbox at the end of the road'], ['m2', 'Out of the area, if you can’t get home', 'text', 'Aunt Sue’s, 12 Mill Lane'], ['oc', 'Out-of-area contact everyone calls', 'text', 'Name and number']]],
-      ['Shut-offs in this home', [['st', 'Water stopcock', 'text', 'Under the kitchen sink'], ['gm', 'Gas meter and valve', 'text'], ['fb', 'Fuse box (consumer unit)', 'text']]],
-      ['Where things are', [['gb', 'Grab bags', 'text'], ['ws', 'Stored water', 'text'], ['tk', 'Torches, radio, first aid', 'text'], ['dc', 'Copies of documents, cash', 'text']]],
-      ['Who does what', [['sc', 'Who collects the children (and from where)', 'textarea'], ['nb', 'Neighbours who need checking on', 'textarea'], ['rd', 'Local radio station', 'text', 'BBC local radio, FM']]],
-      ['Numbers', [['nums', 'GP, school, work, insurer, power cut 105, NHS 111', 'textarea']]]
+      ['Meeting points', [['m1', 'Near home, if you can’t get in', 'text', 'The mailbox at the end of the street'], ['m2', 'Out of the area, if you can’t get home', 'text', 'Relative or trusted friend — name and address'], ['oc', 'Out-of-area contact everyone calls', 'text', 'Name and number']]],
+      ['Shut-offs in this home', [['st', 'Main water shutoff', 'text', 'Under the kitchen sink'], ['gm', 'Gas meter and valve', 'text'], ['fb', 'Electrical breaker panel', 'text']]],
+      ['Where things are', [['gb', 'Grab bags', 'text'], ['ws', 'Stored water', 'text'], ['tk', 'Flashlights, radio, first aid', 'text'], ['dc', 'Copies of documents, cash', 'text']]],
+      ['Who does what', [['sc', 'School pickup and reunification arrangements', 'textarea'], ['nb', 'Neighbors who need assistance', 'textarea'], ['rd', 'Local radio station', 'text', 'Local NOAA Weather Radio / AM or FM station']]],
+      ['Numbers', [['nums', 'Doctor, school, work, insurer, electric utility outage line', 'textarea']]]
     ];
     box.innerHTML = '<p class="calc-title">My Prep Plan</p><p class="calc-sub">Fill this in together as a household, then print a copy for the fridge, each grab bag and the car. It’s saved only in this browser: nothing is sent anywhere.</p>' +
       '<form class="pp-form">' + F.map(([h, fs]) => '<fieldset><legend>' + h + '</legend><div class="calc-in">' + fs.map(([k, l, t, ph]) =>
@@ -1522,7 +1522,7 @@
       sheet.innerHTML = '<h3>Our Emergency Plan</h3>' + F.map(([h, fs]) => {
         const rows = fs.filter(([k]) => v[k]).map(([k, l]) => '<div><dt>' + l + '</dt><dd>' + esc(v[k]).replace(/\n/g, '<br>') + '</dd></div>').join('');
         return rows ? '<section><h4>' + h + '</h4><dl>' + rows + '</dl></section>' : '';
-      }).join('') + '<p class="pp-foot">999 for emergencies · 105 power cut · 111 NHS · 0345 988 1188 floodline · Printed ' + new Date().toLocaleDateString() + '</p>';
+      }).join('') + '<p class="pp-foot">US emergencies: 911 · Poison Control: 1-800-222-1222 · Utility outages: call your local provider · Printed ' + new Date().toLocaleDateString() + '</p>';
     }
     form.addEventListener('input', draw);
     $(box, '.pp-print').addEventListener('click', () => { draw(); document.body.classList.add('print-only-plan'); window.print(); });
@@ -1535,10 +1535,10 @@
   function ladder(box) {
     const K = 'prep-ladder', done = store.get(K, {});
     const T = [
-      ['72 hours', 'Start with three days of emergency supplies', ['At least 3 US gallons of water per person (1 gallon a day)', 'Three days of food you normally eat, and a can opener', 'Flashlight and spare batteries', 'Wind-up or battery radio', 'Power bank, charged', 'First aid kit and a week of your medicines', 'Cash in small notes', 'Copies of documents, spare keys', 'A grab bag by the door', 'Arrange backup support for medical or accessibility needs']],
-      ['Two weeks', 'An extended power outage, winter storm or water outage', ['14 days of water, or a way to treat collected water', 'Two weeks of food that needs little cooking', 'A camping stove and fuel, used outdoors', 'A bucket toilet: bags and absorbent', 'A way to keep one room warm without mains power', 'Know where the water shutoff, gas valve and breaker panel are', 'A written household plan and meeting points', 'Get-home bag at work or in the car']],
-      ['Three months', 'Job loss, shortages, a long crisis', ['Three months of rotated food', 'Rainwater collection and a good filter', 'Repeat prescriptions kept a little ahead', 'Solar or other backup power for lights, phones, radio', 'Seeds and somewhere to grow some food', 'Hygiene stock: soap, bleach, sanitary products, nappies', 'An agreement with neighbours: who has what skills', 'Practised a weekend with the power off']],
-      ['A year', 'The long road: rebuilding normal life', ['A year of staples (grains, beans, oil, salt, sugar)', 'Reliable water: well, spring or large storage', 'Growing a real share of your own food', 'Heating fuel for a winter', 'Hand tools and the skills to use them', 'Medical training beyond first aid', 'A group: family, neighbours, a mutual-aid plan', 'This whole guide downloaded, printed in parts']]
+      ['72 hours', 'Start with three days of emergency supplies', ['At least 3 US gallons of water per person (1 gallon a day)', 'Three days of food you normally eat, and a can opener', 'Flashlight and spare batteries', 'Wind-up or battery radio', 'Power bank, charged', 'First aid kit and a week of your medicines', 'Cash in small bills', 'Copies of documents, spare keys', 'A grab bag by the door', 'Arrange backup support for medical or accessibility needs']],
+      ['Two weeks', 'An extended power outage, winter storm or water outage', ['14 days of safe water where feasible; plan a verified safe backup supply', 'Two weeks of food that needs little cooking', 'A camping stove and fuel, used outdoors', 'A bucket toilet: bags and absorbent', 'A safe way to stay warm during a power outage', 'Know where the water shutoff, gas valve and breaker panel are', 'A written household plan and meeting points', 'Get-home bag at work or in the car']],
+      ['Three months', 'Job loss, shortages, a long crisis', ['Three months of rotated food', 'Safe water storage and a verified backup supply; do not assume a filter makes rainwater safe', 'Medication refills coordinated with your pharmacist or clinician', 'Solar or other backup power for lights, phones, radio', 'Seeds and somewhere to grow some food', 'Hygiene stock: soap, bleach, menstrual products, diapers', 'An agreement with neighbors: who has what skills', 'Practiced a safe outage drill']],
+      ['A year', 'The long road: rebuilding normal life', ['A year of staples (grains, beans, oil, salt, sugar)', 'Reliable water: well, spring or large storage', 'Growing a real share of your own food', 'Heating fuel for a winter', 'Hand tools and the skills to use them', 'Medical training beyond first aid', 'A group: family, neighbors, a mutual-aid plan', 'This whole guide downloaded, printed in parts']]
     ];
     box.innerHTML = '<p class="calc-title">Your readiness ladder</p><p class="calc-sub">Climb one rung at a time. Each rung builds on the one below; don’t skip to a bunker before you have three days of water.</p>' +
       '<div class="ld-wrap"><svg class="ld-art" viewBox="0 0 120 260" aria-hidden="true"><path class="ld-rail" d="M20 250 V10 M100 250 V10"/>' +
@@ -1555,7 +1555,7 @@
         $(box, '.ld-rung[data-r="' + i + '"] .ld-fill').style.setProperty('--f', (n / items.length).toFixed(3));
       });
       $(box, '[data-o=score]').textContent = Math.round(got / all * 100) + '%';
-      $(box, '[data-o=next]').textContent = next || 'Every rung done. Now keep it rotated, and help a neighbour start.';
+      $(box, '[data-o=next]').textContent = next || 'Every rung done. Now keep it rotated, and help a neighbor start.';
       store.set(K, done);
     }
     box.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.k; if (k) { if (e.target.checked) done[k] = 1; else delete done[k]; draw(); } });
