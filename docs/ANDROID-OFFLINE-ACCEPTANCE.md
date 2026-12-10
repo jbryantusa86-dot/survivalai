@@ -1,10 +1,10 @@
 # Last Light Android — offline acceptance checklist
 
-Candidate: 1.1.40 / build 159. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
+Candidate: 1.1.41 / build 160. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
 
 ## Before testing
 - [ ] Verify signed package and site workflows passed. Save the APK, matching source archive and checksums outside expiring CI artifacts.
-- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.40 (Build 159).
+- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.41 (Build 160).
 - [ ] Confirm local PDF, ZIM, Memphis/Olive Branch PMTiles and compatible GGUF files are accessible. Record linked file counts.
 - [ ] Export recovery inventory; back up actual files and waypoints separately.
 
@@ -31,7 +31,7 @@ Pass only when all applicable items succeed on each intended device. Mark unavai
 
 ## Artifact retention and stable release procedure
 
-Designated release candidate: 1.1.40 (159). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
+Designated release candidate: 1.1.41 (160). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
 
 ## Build 143 baseline and Build 144 consolidation
 
@@ -60,3 +60,7 @@ Build 157 passed both workflows. User confirmed emergency and wallet cards print
 ## Build 159 embedded PDF and night display follow-up
 
 Build 158 passed both workflows. User observed night mode not inherited by Kiwix, low-contrast Food for Preppers cards and a nonfunctional embedded PDF back button. Build 159 passes the trusted guide display mode to Kiwix, adds red night reading and contrast correction for light panels, and gives embedded PDF a dedicated activity-return route. PDF menu offers original, dark and red night rendering without modifying files; original remains available for color-sensitive references. Test native library and article night mode, archive card contrast, PDF theme changes, zoom and Back to original Kiwix article. Native dialog colors and archive-specific styles may vary. Device confirmation outstanding; printing unchanged.
+
+## Build 160 archive contrast follow-up
+
+Build 159 passed both workflows. User reports the rest works well, but supplied Post Disaster Resource Library screenshots showing unreadable pale text on white cards in dark mode and readable light mode. Replaced class-name-only guessing and the previous faulty color parser with computed-background and contrast-aware correction, restoration on light-mode selection, and dynamic-card handling. Added a browser fixture exercising the exact injected script. Original files, PDF return, print, and library links unchanged. Native archive-specific contrast still requires device verification.

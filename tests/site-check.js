@@ -210,6 +210,23 @@ async function browserChecks() {
   let chromium;
   try { ({ chromium } = require('playwright')); } catch (e) { fail('browser', 'playwright not installed — npm i playwright'); return; }
   const browser = await chromium.launch();
+  // Exercise the exact script injected into native Kiwix, including custom
+  // archive styles, dynamically inserted catalogue cards and mode reversal.
+  const contrastPage=await browser.newPage();
+  try{
+    await contrastPage.setContent('<body style="background:#14191c;color:#e7e8e9"><style>.custom-book{background:white!important}.custom-book h3,.custom-book p{color:#e7e8e9!important}</style><div class="custom-book"><h3>Three Days Emergency Preparedness</h3><p>Various</p></div>');
+    await contrastPage.addScriptTag({content:read('assets/js/kiwix-reader-theme.js')});
+    await contrastPage.evaluate(()=>window.llKiwixTheme(true,false));
+    const colors=()=>contrastPage.locator('.custom-book').first().evaluate(el=>({bg:getComputedStyle(el).backgroundColor,fg:getComputedStyle(el.querySelector('h3')).color}));
+    let color=await colors();
+    if(color.bg!=='rgb(36, 43, 48)'||color.fg!=='rgb(231, 232, 233)')fail('kiwix-contrast','Custom archive card colors incorrect '+JSON.stringify(color));
+    await contrastPage.evaluate(()=>{const e=document.querySelector('.custom-book').cloneNode(true);e.removeAttribute('style');document.body.append(e);});
+    await contrastPage.waitForFunction(()=>getComputedStyle(document.querySelectorAll('.custom-book')[1]).backgroundColor==='rgb(36, 43, 48)');
+    await contrastPage.evaluate(()=>window.llKiwixTheme(false,false));
+    color=await colors();if(color.bg!=='rgb(255, 255, 255)')fail('kiwix-contrast','Original background not restored');
+    await contrastPage.evaluate(()=>window.llKiwixTheme(true,true));
+    if(await contrastPage.locator('#ll-reader-night').count()!==1)fail('kiwix-contrast','Night filter missing');
+  }finally{await contrastPage.close();}
   // Structural checks must not depend on live UK map providers. Simulate
   // their documented offline failure, without substituting local assets or
   // relaxing any page/diagram assertions. The separate native PMTiles tests
