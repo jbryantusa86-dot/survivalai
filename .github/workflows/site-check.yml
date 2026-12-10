@@ -21,7 +21,9 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    # Pin the browser-test environment: ubuntu-latest moved to 26.04,
+    # where Playwright's font dependency installation failed before tests ran.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
