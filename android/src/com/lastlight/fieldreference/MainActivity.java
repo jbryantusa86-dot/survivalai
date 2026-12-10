@@ -801,6 +801,16 @@ public class MainActivity extends Activity {
    return new WebResourceResponse(type,type.startsWith("text/")||type.contains("javascript")||type.equals("application/json")?"UTF-8":null,200,"OK",headers,stream);
   } catch(IOException e) {return error(404,"Not bundled in this preview");}
  }
+ private void startKiwix(WebView view,Intent intent){
+  // Only the trusted guide WebView supplies a display preference; archives
+  // remain isolated with no JavaScript bridge.
+  if(view==null){startActivity(intent);return;}
+  view.evaluateJavascript("(function(){try{return localStorage.getItem('display-mode')||'';}catch(e){return '';}})()",value->{
+   if(isFinishing()||isDestroyed())return;
+   try{String mode=new JSONArray("["+value+"]").optString(0,"");if(mode.equals("mode-nv")||mode.equals("mode-day")||mode.equals("mode-hc")||mode.isEmpty())intent.putExtra("display-mode",mode);}catch(Exception ignored){}
+   startActivity(intent);
+  });
+ }
  private void printEmergencyCard(WebView view){
   try{
    Uri current=Uri.parse(view.getUrl()==null?"":view.getUrl());
@@ -844,20 +854,23 @@ public class MainActivity extends Activity {
      if(req.isForMainFrame()&&"/native/reader-fullscreen/on".equals(path)){readerFullscreen(true);return true;}
      if(req.isForMainFrame()&&"/native/reader-fullscreen/off".equals(path)){readerFullscreen(false);return true;}
      if(req.isForMainFrame()&&readerFullscreen)readerFullscreen(false);
-     if(embeddedOnly)return !"/pdfs/reader.html".equals(path);
+     if(embeddedOnly){
+      if(req.isForMainFrame()&&"/native/return-to-kiwix".equals(path)){finish();return true;}
+      return !"/pdfs/reader.html".equals(path);
+     }
      if(req.isForMainFrame()&&("/native/print-emergency-card".equals(path)||"/native/print-page".equals(path))){if(req.hasGesture())printEmergencyCard(view);return true;}
      if(req.isForMainFrame()&&"/native/select-ai-model".equals(path)){if(req.hasGesture())pickBunkerModel();return true;}
-     if(req.isForMainFrame()&&"/native/kiwix-library".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class));return true;}
+     if(req.isForMainFrame()&&"/native/kiwix-library".equals(path)){startKiwix(view,new Intent(MainActivity.this,KiwixActivity.class));return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/kiwix-open/")){
       String id=path.substring("/native/kiwix-open/".length());
       if(validId(id)){
        Intent intent=new Intent(MainActivity.this,KiwixActivity.class).putExtra("open-id",id);
        String article=req.getUrl().getQueryParameter("article");
        if(article!=null&&!article.isEmpty()&&article.length()<=16384&&article.indexOf('\0')<0)intent.putExtra("open-path",article);
-       startActivity(intent);
+       startKiwix(view,intent);
       }return true;
      }
-     if(req.isForMainFrame()&&"/native/scan-zim-folder".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("scan-folder",true));return true;}
+     if(req.isForMainFrame()&&"/native/scan-zim-folder".equals(path)){startKiwix(view,new Intent(MainActivity.this,KiwixActivity.class).putExtra("scan-folder",true));return true;}
      if(req.isForMainFrame()&&"/native/export-recovery".equals(path)){if(req.hasGesture())exportRecovery();return true;}
      if(req.isForMainFrame()&&"/native/export-waypoints".equals(path)){if(req.hasGesture())exportWaypoints();return true;}
      if(req.isForMainFrame()&&"/native/gps-fix".equals(path)){startGps();return true;}
@@ -874,7 +887,7 @@ public class MainActivity extends Activity {
      if(req.isForMainFrame()&&"/native/scan-reference-folder".equals(path)){pickPdfFolder(true);return true;}
      if(req.isForMainFrame()&&"/native/change-reference-folder".equals(path)){scanPdfFolder(true,true);return true;}
      if(req.isForMainFrame()&&"/native/change-pdf-folder".equals(path)){scanPdfFolder(false,true);return true;}
-     if(req.isForMainFrame()&&"/native/change-zim-folder".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("change-folder",true));return true;}
+     if(req.isForMainFrame()&&"/native/change-zim-folder".equals(path)){startKiwix(view,new Intent(MainActivity.this,KiwixActivity.class).putExtra("change-folder",true));return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/pdfs/")&&path.toLowerCase(Locale.ROOT).endsWith(".pdf")&&openCataloguePdf(path.substring(6)))return true;
      if(req.isForMainFrame()&&"/pdfs/reader.html".equals(path)&&req.getUrl().getQueryParameter("native")==null&&openCataloguePdf(req.getUrl().getQueryParameter("file")))return true;
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/unlink/")){unlinkResource(path.substring("/native/unlink/".length()));return true;}
@@ -905,7 +918,7 @@ public class MainActivity extends Activity {
     return true;
    }
   });
-  if(embeddedOnly){String id=getIntent().getStringExtra("zim-id"),entry=getIntent().getStringExtra("zim-entry");if(!validId(id)||entry==null||entry.isEmpty()||entry.length()>4096||entry.indexOf('\0')>=0){finish();return;}web.loadUrl(new Uri.Builder().scheme("https").authority(HOST).path("/pdfs/reader.html").appendQueryParameter("zim",id).appendQueryParameter("entry",entry).build().toString());}
+  if(embeddedOnly){String id=getIntent().getStringExtra("zim-id"),entry=getIntent().getStringExtra("zim-entry");if(!validId(id)||entry==null||entry.isEmpty()||entry.length()>4096||entry.indexOf('\0')>=0){finish();return;}web.loadUrl(new Uri.Builder().scheme("https").authority(HOST).path("/pdfs/reader.html").appendQueryParameter("zim",id).appendQueryParameter("entry",entry).appendQueryParameter("embedded","1").appendQueryParameter("theme",getIntent().getStringExtra("reader-theme")==null?"original":getIntent().getStringExtra("reader-theme")).build().toString());}
   else if(state==null||web.restoreState(state)==null)web.loadUrl(HOME);
  }
  @Override protected void onActivityResult(int request,int result,Intent data){
@@ -941,6 +954,6 @@ public class MainActivity extends Activity {
   }
  }
  @Override protected void onSaveInstanceState(Bundle state){if(web!=null)web.saveState(state);super.onSaveInstanceState(state);}
- @Override public void onBackPressed(){if(readerFullscreen){readerFullscreen(false);if(web!=null)web.evaluateJavascript("document.getElementById('exit-full')?.click()",null);return;}if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
+ @Override public void onBackPressed(){if(readerFullscreen){readerFullscreen(false);if(web!=null)web.evaluateJavascript("document.getElementById('exit-full')?.click()",null);return;}if(this instanceof EmbeddedPdfActivity){finish();return;}if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
  @Override protected void onDestroy(){inferenceResumed=false;refreshInferenceScreen();if(localBunker!=null)localBunker.close();if(web!=null)web.removeJavascriptInterface("LastLightAI");stopGps();stopCompass();pdfImportClosed=true;pdfImports.shutdown();if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){web.removeJavascriptInterface("LastLightPdf");web.destroy();web=null;}super.onDestroy();}
 }

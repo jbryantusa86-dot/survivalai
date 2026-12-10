@@ -241,6 +241,13 @@ function sample(padding=0,withText=false){
  await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 1 of 2'));
  await linked.goto('https://last-light.reference.local/pdfs/reader.html?zim=22222222-2222-2222-2222-222222222222&entry=docs%2Ffield.pdf&page=2');
  await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 2 of 2'));
+ await linked.goto('https://last-light.reference.local/pdfs/reader.html?zim=22222222-2222-2222-2222-222222222222&entry=docs%2Ffield.pdf&embedded=1&theme=night');
+ await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page '));
+ assert.equal(await linked.locator('#reader-back').getAttribute('href'),'/native/return-to-kiwix');
+ assert(await linked.locator('body').evaluate(e=>e.classList.contains('pdf-night')));
+ await linked.locator('#menu-toggle').click();
+ await linked.locator('#pdf-theme').selectOption('dark');assert(await linked.locator('body').evaluate(e=>e.classList.contains('pdf-dark')&&!e.classList.contains('pdf-night')));
+ await linked.locator('#pdf-theme').selectOption('original');assert(await linked.locator('body').evaluate(e=>!e.classList.contains('pdf-dark')&&!e.classList.contains('pdf-night')));
  await nativeContext.close();
  console.log('PDF reader smoke test passed: local rendering, paging, offline zoom, mobile width, resume, bookmarks, scanned-page search, personal library offline reopen and removal');
  }finally{await browser.close();fs.rmSync(dir,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exit(1);});
