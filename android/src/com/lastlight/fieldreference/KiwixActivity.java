@@ -38,6 +38,7 @@ public final class KiwixActivity extends Activity {
     private String homePath;
     private boolean resetHomeScroll=false;
     private int navigationGeneration=0;
+    private final ReaderHistory readerHistory=new ReaderHistory();
     private LinearLayout root, bar, list;
     private TextView status, heading;
     private WebView viewer;
@@ -81,7 +82,8 @@ public final class KiwixActivity extends Activity {
     private void tell(String msg){if(!closed&&status!=null)status.setText(msg);}
     private void showLibrary(){
         if(closed||searching)return;
-        if(viewer!=null){setReadingFullScreen(false);viewer.stopLoading();viewer.destroy();viewer=null;}
+        navigationGeneration++;readerHistory.reset(null);
+        if(viewer!=null){setReadingFullScreen(false);WebView old=viewer;viewer=null;old.stopLoading();if(readerFrame!=null)readerFrame.removeView(old);old.destroy();}
         synchronized(archiveLock){deactivateLocked();}
         shell("Kiwix Library");
         bar.addView(button("Back",this::finish));
@@ -433,7 +435,7 @@ public final class KiwixActivity extends Activity {
             try{
                 Uri next;
                 synchronized(archiveLock){if(handle==0)return;next=address(ZimArchive.decode(ZimArchive.canonical(handle,ZimArchive.encode(selected))));}
-                runOnUiThread(()->{if(!closed&&viewer==source&&generation==navigationGeneration&&allowed(next))source.loadUrl(next.toString());});
+                runOnUiThread(()->{if(!closed&&viewer==source&&generation==navigationGeneration&&allowed(next)){readerHistory.visit(next.toString(),true);source.loadUrl(next.toString());}});
             }catch(Exception e){runOnUiThread(()->{if(!closed)Toast.makeText(this,"Article unavailable",Toast.LENGTH_SHORT).show();});}
         });
     }
@@ -447,7 +449,7 @@ public final class KiwixActivity extends Activity {
         viewer.scrollTo(0,0);
         viewer.evaluateJavascript("window.scrollTo(0,0)",null);
         if(home.toString().equals(viewer.getUrl()))viewer.reload();
-        else viewer.loadUrl(home.toString());
+        else {readerHistory.visit(home.toString(),true);viewer.loadUrl(home.toString());}
         Toast.makeText(this,"Book home",Toast.LENGTH_SHORT).show();
     }
     private void setReadingFullScreen(boolean enable){
@@ -477,7 +479,10 @@ public final class KiwixActivity extends Activity {
             "a,a:link,a *{color:"+link+"!important;}a:visited,a:visited *{color:"+visited+"!important;}"+
             "input,textarea,select{background-color:"+panel+"!important;color:"+fg+"!important;border-color:"+border+"!important;}"+
             "h1,h2,h3,h4,h5,h6,p,li,dt,dd{color:"+fg+"!important;}"+
-            "table.infobox,table.wikitable,.navbox,.thumbinner{background-color:"+panel+"!important;color:"+fg+"!important;}";
+            "table.infobox,table.wikitable,.navbox,.thumbinner{background-color:"+panel+"!important;color:"+fg+"!important;}"+
+            // Common offline catalogue card components must not keep white
+            // backgrounds under the forced light text of dark reading mode.
+            (dark?".card,.card-body,.card-header,.card-footer,.card-title,.card-text,.list-group-item{background-color:"+panel+"!important;color:"+fg+"!important;border-color:"+border+"!important;}":"");
     }
     private byte[] themedHtml(byte[] body){
         String html=new String(body,StandardCharsets.UTF_8);
@@ -555,7 +560,7 @@ public final class KiwixActivity extends Activity {
         heading.setLayoutParams(new LinearLayout.LayoutParams(0,-1,1));
         status.setVisibility(View.GONE);
         readerControls=new LinearLayout(this);readerControls.setPadding(dp(4),0,dp(4),dp(4));
-        control("‹","Back to previous article or library",this::readerBack);
+        control("← Back","Back to previous article or library",this::readerBack);
         control("Library","Return to library",this::showLibrary);
         control("Home","Book home page",this::goBookHome);
         control("Search","Search this book",this::openSearch);
@@ -578,6 +583,7 @@ public final class KiwixActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){
                 if(!allowed(req.getUrl())||!req.isForMainFrame()){if(req.isForMainFrame()&&req.hasGesture())MainActivity.openExternal(KiwixActivity.this,req.getUrl());return true;}
                 final Uri requested=req.getUrl();
+                final boolean userNavigation=req.hasGesture()&&!req.isRedirect();
                 final int generation=++navigationGeneration;resetHomeScroll=false;
                 worker.execute(()->{
                     try{
@@ -586,7 +592,7 @@ public final class KiwixActivity extends Activity {
                         if(pdfEntry!=null){final String id=pdfId,entry=pdfEntry;runOnUiThread(()->{if(!closed&&viewer==v&&generation==navigationGeneration&&id.equals(currentId))launchEmbeddedPdf(id,entry);});return;}
                         if(requested.getEncodedQuery()!=null)canonical=canonical.buildUpon().encodedQuery(requested.getEncodedQuery()).build();
                         if(requested.getFragment()!=null)canonical=canonical.buildUpon().fragment(requested.getFragment()).build();
-                        String next=canonical.toString();runOnUiThread(()->{if(!closed&&viewer==v&&generation==navigationGeneration&&allowed(Uri.parse(next)))v.loadUrl(next);});
+                        String next=canonical.toString();runOnUiThread(()->{if(!closed&&viewer==v&&generation==navigationGeneration&&allowed(Uri.parse(next))){readerHistory.visit(next,userNavigation);v.loadUrl(next);}});
                     }catch(Exception e){runOnUiThread(()->Toast.makeText(KiwixActivity.this,"Article not found in this book",Toast.LENGTH_SHORT).show());}
                 });return true;
             }
@@ -610,7 +616,8 @@ public final class KiwixActivity extends Activity {
         restoreControls=readerButton("Exit full screen","Restore reader navigation",()->setReadingFullScreen(false));
         // A dedicated footer, never an overlay: it cannot cover an article or link.
         readerFrame.addView(restoreControls,new LinearLayout.LayoutParams(-1,dp(48)));restoreControls.setVisibility(View.GONE);
-        root.addView(readerFrame,new LinearLayout.LayoutParams(-1,0,1));viewer.loadUrl(address(initial).toString());
+        root.addView(readerFrame,new LinearLayout.LayoutParams(-1,0,1));
+        String first=address(initial).toString();readerHistory.reset(first);viewer.loadUrl(first);
     }
     private void readerBack(){
         if(closed)return;
@@ -625,17 +632,11 @@ public final class KiwixActivity extends Activity {
         if(current==null){finish();return;}
         navigationGeneration++;resetHomeScroll=false;
         current.stopLoading();
-        // Skip duplicate entries inserted by canonical URL loads or reloads.
-        android.webkit.WebBackForwardList history=current.copyBackForwardList();
-        int index=history.getCurrentIndex();
-        String url=current.getUrl();
-        for(int i=index-1;i>=0;i--){
-            android.webkit.WebHistoryItem item=history.getItemAtIndex(i);
-            if(item==null)continue;
-            String previous=item.getUrl();
-            if(previous!=null&&!previous.equals(url)&&allowed(Uri.parse(previous))){
-                current.goBackOrForward(i-index);return;
-            }
+        // Explicit article history ignores automatic archive redirects and
+        // reloads, so the first page always has a usable way out.
+        String previous=readerHistory.back();
+        if(previous!=null&&allowed(Uri.parse(previous))){
+            current.loadUrl(previous);return;
         }
         showLibrary();
     }

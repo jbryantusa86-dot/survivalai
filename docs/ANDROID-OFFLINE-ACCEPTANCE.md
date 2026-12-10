@@ -1,10 +1,10 @@
 # Last Light Android — offline acceptance checklist
 
-Candidate: 1.1.38 / build 157. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
+Candidate: 1.1.39 / build 158. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
 
 ## Before testing
 - [ ] Verify signed package and site workflows passed. Save the APK, matching source archive and checksums outside expiring CI artifacts.
-- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.38 (Build 157).
+- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.39 (Build 158).
 - [ ] Confirm local PDF, ZIM, Memphis/Olive Branch PMTiles and compatible GGUF files are accessible. Record linked file counts.
 - [ ] Export recovery inventory; back up actual files and waypoints separately.
 
@@ -31,7 +31,7 @@ Pass only when all applicable items succeed on each intended device. Mark unavai
 
 ## Artifact retention and stable release procedure
 
-Designated release candidate: 1.1.38 (157). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
+Designated release candidate: 1.1.39 (158). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
 
 ## Build 143 baseline and Build 144 consolidation
 
@@ -52,3 +52,7 @@ Build 155 passed automated checks but user reported emergency and wallet printin
 ## Build 157 combined acceptance follow-up
 
 Retest all Build 156 print and Kiwix corrections. Also check native printing of a guide section, master index, gear checklist and a selected skill. The selected skill uses a separate print-only snapshot to preserve the live lesson. Verify full printed pages, cancel and reopen, and continued step navigation. Three supplementary hygiene visuals raise step-associated visual coverage to 194/204; 10 specialist steps remain text-only. Run offline maps, linked PDF/ZIM, recovery and AI acceptance checks on actual devices. No native model or storage changes. Browser and build checks do not prove physical print or device behavior.
+
+## Build 158 Kiwix toolbar follow-up
+
+Build 157 passed both workflows. User confirmed emergency and wallet cards print, wallet layout is correct, quick reference prints, and individual practical skills print. User reported that the Kiwix top Back control still fails in Food for Preppers. Build 158 replaces WebView history dependence with bounded explicit article history, labels the control Back, falls back to library at the first article and detaches the old viewer before destruction. Added pure Java history regression tests. Dark reading mode also adjusts common catalogue card backgrounds for contrast; actual archive CSS may vary. Retest on the actual archive: initial page Back, previous article Back, library return, embedded PDF return, and dark/light contrast. No changes to linked files, native model, or print logic. Device verification remains outstanding.
