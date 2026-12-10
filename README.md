@@ -629,7 +629,7 @@ No build system, no dependencies. To add a section:
 1. Copy an existing file from `sections/`
 2. Add an entry to `NAV_PAGES` in `assets/js/app.js`
 3. Add the page path to `PRECACHE` in `sw.js`
-4. Add search entries to `search/search-index.json`
+4. Edit guide search entries in `assets/js/search.js` and run `node tools/guide-index.js --write` to update the JSON copy.
 
 All icons are inline SVG strings defined in `assets/js/app.js` (`window.ICONS`). No icon fonts, no CDN calls, no external resources of any kind.
 

@@ -99,8 +99,8 @@ function sample(padding=0,withText=false){
  },{encoded:fixture.toString('base64'),id});
  await nativeContext.route('https://last-light.reference.local/**',async route=>{
   const url=new URL(route.request().url());
-  if(url.pathname==='/native/resources.json')return route.fulfill({contentType:'application/json',body:JSON.stringify(await libraryFixtures())});
-  if(url.pathname==='/native/zims.json')return route.fulfill({json:[{id:'22222222-2222-2222-2222-222222222222',name:'Embedded test.zim',size:999999,available:true}]});
+  if(url.pathname==='/native/resources.json')return libraryMode==='failure'?route.fulfill({status:503,body:'Unavailable'}):route.fulfill({contentType:'application/json',body:JSON.stringify(await libraryFixtures())});
+  if(url.pathname==='/native/zims.json')return zimCatalogueDown?route.fulfill({status:503,body:'Unavailable'}):route.fulfill({json:[{id:'22222222-2222-2222-2222-222222222222',name:'Embedded test.zim',size:999999,available:true}]});
   if(url.pathname==='/native/zim-pdfs.json')return route.fulfill({json:{status:'Complete',files:[{path:'docs/field.pdf',name:'Field handbook.pdf',size:fixture.length}]}});
   if(url.pathname.startsWith('/native/'))return route.abort();
   const p=path.join(process.cwd(),url.pathname);
@@ -109,18 +109,78 @@ function sample(padding=0,withText=false){
   return route.fulfill({status:200,contentType:type,body:fs.readFileSync(p)});
  });
  const vm=require('node:vm');
- function libraryFixtures(){const sandbox={window:{}};vm.runInNewContext(fs.readFileSync('assets/js/library-data.js','utf8'),sandbox);const original=sandbox.window.LIBRARY_PDFS[0];return [{id,name:original.file,size:fixture.length,available:true},...Array.from({length:20},(_,i)=>({id:'personal-'+i,name:'Personal reference '+i+'.pdf',size:1000,available:true}))];}
+ let libraryMode='normal',zimCatalogueDown=false;
+ function libraryFixtures(){const sandbox={window:{}};vm.runInNewContext(fs.readFileSync('assets/js/library-data.js','utf8'),sandbox);const original=sandbox.window.LIBRARY_PDFS[0];return [{id,name:original.file,size:fixture.length,available:libraryMode!=='disconnected'},{id,name:original.file,size:fixture.length,available:libraryMode!=='disconnected'},...Array.from({length:20},(_,i)=>({id:'personal-'+i,name:'Personal reference '+(libraryMode==='duplicates'&&i===18?19:i)+'.pdf',size:1000,available:libraryMode!=='disconnected'||i!==19}))];}
  const library=await nativeContext.newPage();
+ let bundledIndexRequests=0;library.on('request',req=>{if(new URL(req.url()).pathname.endsWith('/search/pdf-chunks.json'))bundledIndexRequests++;});
  await library.goto('https://last-light.reference.local/literature.html');
  await library.waitForFunction(()=>document.querySelector('#personal-library-count').textContent.includes('20 personal PDFs'));
  assert.equal(await library.locator('#personal-library-section').evaluate(e=>e.open),false);
- assert(await library.locator('#native-original-shelf .shelf-book').first().isVisible());
+ assert.equal(await library.locator('#personal-ai-index').evaluate(e=>e.open),false);
+ assert.equal(bundledIndexRequests,0,'Opening native library must not preload bundled text index');
+  // New installations default to List; both views must remain usable.
+  assert(await library.locator('#native-collection-grid .pdf-card').first().isVisible(),'Default List view should be visible');
+  assert(!(await library.locator('#native-original-shelf .shelf-book').first().isVisible()),'Shelf should be hidden in List view');
+  await library.locator('#native-original-heading .view-toggle-btn[data-mode="shelf"]').click();
+  assert(await library.locator('#native-original-shelf .shelf-book').first().isVisible(),'Shelf view must still work');
+  await library.locator('#native-original-heading .view-toggle-btn[data-mode="list"]').click();
+  assert(await library.locator('#native-collection-grid .pdf-card').first().isVisible(),'Switching back to List must work');
  await library.locator('#personal-library-section > summary').click();
+ assert.equal(await library.locator('#library-settings').evaluate(e=>e.open),false);
+ await library.locator('#library-settings > summary').click();
  assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),12);
+ assert.equal(await library.locator('#native-resources-grid .pdf-card').count(),21,'Repeated ID must not create another card');
+ await library.locator('#personal-duplicates-only').check();
+ assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),0,'Repeated IDs must not be flagged as separate files');
+ await library.locator('#personal-duplicates-only').uncheck();
  await library.locator('#personal-show-more').click();assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),20);
  await library.locator('#personal-pdf-search').fill('Personal reference 19');assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),1);
+  await library.locator('#native-resources-grid .pdf-card:visible button', {hasText:'Edit'}).click();
+  await library.locator('#modal-category-input').selectOption('comms');
+  await library.locator('#add-modal-overlay button', {hasText:'Save'}).click();
+  await library.waitForFunction(()=>document.querySelector('#native-resources-grid .pdf-card[data-category="comms"]'));
+  await library.locator('#personal-pdf-search').fill('');
+  await library.locator('#personal-category').selectOption('comms');
+  assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),1);
+  await library.locator('#personal-reset-filters').click();
+  assert.equal(await library.locator('#personal-category').inputValue(),'all');
+  assert.equal(await library.locator('#personal-pdf-search').inputValue(),'');
+  assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),12);
+
  await library.locator('#personal-pdf-search').fill('');await library.locator('#personal-show-originals').check();
  assert.equal(await library.locator('#native-resources-grid .pdf-card[data-original="1"]:visible').count(),1);
+ libraryMode='duplicates';await library.evaluate(()=>window.dispatchEvent(new CustomEvent('ll-native-resources')));
+ await library.waitForFunction(()=>document.querySelectorAll('#native-resources-grid .pdf-card[data-possible-duplicate="1"]').length===2);
+ await library.locator('#personal-duplicates-only').check();assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),2);
+ await library.locator('#personal-reset-filters').click();
+ libraryMode='disconnected';await library.evaluate(()=>window.dispatchEvent(new CustomEvent('ll-native-resources')));
+ await library.waitForFunction(()=>document.querySelector('#native-collection-grid').textContent.includes('Linked file unavailable'));
+ await library.locator('#personal-pdf-search').fill('Personal reference 19');
+ assert.equal(await library.locator('#native-resources-grid .pdf-card:visible a.pdf-open-btn').count(),0);
+ await library.locator('#personal-ready-only').check();assert.equal(await library.locator('#native-resources-grid .pdf-card:visible').count(),0);
+ libraryMode='failure';await library.evaluate(()=>window.dispatchEvent(new CustomEvent('ll-native-resources')));
+ await library.waitForFunction(()=>document.querySelector('#native-resources-status').textContent.includes('Unable to load'));
+ assert.equal(await library.locator('#native-collection-grid').getByText('Available offline',{exact:false}).count(),0);
+ libraryMode='normal';await library.evaluate(()=>window.dispatchEvent(new CustomEvent('ll-native-resources')));
+ await library.waitForFunction(()=>document.querySelector('#native-collection-grid').textContent.includes('Available offline'));
+ // Assign a differently named linked file to an essential book, then verify both views and persistence.
+ const essentialCard=library.locator('#native-collection-grid .pdf-card').filter({hasText:'Where There Is No Doctor'});
+ await essentialCard.getByText('Link PDF',{exact:true}).click();
+ await library.locator('#essential-link-search').fill('Personal reference 19');
+ await library.locator('#essential-link-select').selectOption('personal-19');
+ await library.locator('#essential-link-save').click();
+ await library.waitForFunction(()=>[...document.querySelectorAll('#native-collection-grid .pdf-card')].some(c=>c.querySelector('.pdf-card-title').textContent==='Where There Is No Doctor'&&c.querySelector('a[href*="native=personal-19"]')));
+ assert.equal(await library.locator('#book-grid .book-card[data-id="1"] .book-link').getAttribute('href'),'pdfs/reader.html?native=personal-19');
+ await library.reload();
+ await library.waitForFunction(()=>document.querySelector('#book-grid .book-card[data-id="1"] .book-link')?.getAttribute('href')==='pdfs/reader.html?native=personal-19');
+ await essentialCard.getByText('Change linked PDF',{exact:true}).click();
+ await library.locator('#essential-link-select').selectOption('personal-18');
+ await library.locator('#essential-link-save').click();
+ await library.waitForFunction(()=>document.querySelector('#book-grid .book-card[data-id="1"] .book-link')?.getAttribute('href')==='pdfs/reader.html?native=personal-18');
+ await essentialCard.getByText('Change linked PDF',{exact:true}).click();
+ await library.locator('#essential-link-auto').click();
+ await library.waitForFunction(()=>[...document.querySelectorAll('#native-collection-grid .pdf-card')].some(c=>c.querySelector('.pdf-card-title').textContent==='Where There Is No Doctor'&&c.textContent.includes('Not linked')));
+ assert.equal(await library.locator('#native-resources-grid .pdf-card').count(),21,'Manual mapping must not create duplicate file records');
  const outcome=await library.evaluate(async id=>{
   const mod=await import('/assets/js/personal-pdf-index.mjs');
   const item=(await mod.linkedPdfs()).find(x=>x.id===id);
@@ -138,6 +198,12 @@ function sample(padding=0,withText=false){
  });
  assert.deepEqual(excerptChecks,{substring:0,plural:2,late:3,exact:true,length:excerptChecks.length});
  assert(excerptChecks.length<=500,'PDF excerpt exceeded prompt budget');
+ const distant=await library.evaluate(async()=>{
+  const {bestPdfExcerpt}=await import('/assets/js/personal-pdf-index.mjs');
+  const r=bestPdfExcerpt('alpha '+('noise '.repeat(100))+'omega',['alpha','omega']);
+  return {coverage:r.coverage,pageCoverage:r.pageCoverage,actual:['alpha','omega'].filter(w=>r.text.split(/\s+/).includes(w)).length};
+ });
+ assert.equal(distant.coverage,distant.actual);assert.equal(distant.pageCoverage,2);assert.equal(distant.coverage,1);
 
  const embeddedResult=await library.evaluate(async()=>{
   const mod=await import('/assets/js/personal-pdf-index.mjs');const catalogue=await mod.discoverEmbeddedPdfs();
@@ -147,6 +213,23 @@ function sample(padding=0,withText=false){
  await library.reload();
  const embeddedSearch=await library.evaluate(async()=>{const mod=await import('/assets/js/personal-pdf-index.mjs');return mod.searchPersonalPdfs('field handbook marmot beacon calibration');});
  assert(embeddedSearch.hits.some(h=>h.zimId&&h.path==='docs/field.pdf'&&h.text.includes('marmot beacon calibration')),JSON.stringify(embeddedSearch));
+ const searchBoth=()=>library.evaluate(async()=>{const mod=await import('/assets/js/personal-pdf-index.mjs');return mod.searchPersonalPdfs('marmot beacon calibration');});
+ zimCatalogueDown=true;
+ const onlyDirect=await searchBoth();assert(onlyDirect.partial&&onlyDirect.unavailable.includes('Kiwix catalogue'));assert(onlyDirect.hits.some(h=>h.id===id));assert(onlyDirect.hits.every(h=>!h.zimId));
+ zimCatalogueDown=false;libraryMode='failure';
+ const onlyEmbedded=await searchBoth();assert(onlyEmbedded.partial&&onlyEmbedded.unavailable.includes('PDF catalogue'));assert(onlyEmbedded.hits.some(h=>h.zimId));assert(onlyEmbedded.hits.every(h=>h.zimId));
+ libraryMode='normal';
+ const recovered=await searchBoth();assert(!recovered.unavailable.length&&recovered.hits.some(h=>h.id===id)&&recovered.hits.some(h=>h.zimId),'Catalogue recovery must not require reindexing');
+ libraryMode='disconnected';
+ const disconnected=await searchBoth();assert(disconnected.partial&&disconnected.unavailableBooks===1,'Disconnected indexed direct PDF must be reported');assert(disconnected.hits.every(h=>h.zimId),'Disconnected PDF must not be cited');
+ libraryMode='normal';
+ const reconnected=await searchBoth();assert(!reconnected.unavailableBooks&&reconnected.hits.some(h=>h.id===id),'Reconnected book should be searchable without rebuilding');
+ const stalled=await library.evaluate(async()=>{
+  const mod=await import('/assets/js/personal-pdf-index.mjs'),original=window.fetch;
+  window.fetch=(url,options)=>String(url)==='/native/zims.json'?new Promise((resolve,reject)=>{options.signal.addEventListener('abort',()=>reject(new Error('aborted')),{once:true});}):original(url,options);
+  try{return await mod.searchPersonalPdfs('marmot beacon calibration');}finally{window.fetch=original;}
+ });
+ assert(stalled.partial&&stalled.unavailable.includes('Kiwix catalogue')&&stalled.hits.some(h=>h.id===id),'Stalled catalogue must abort without losing direct PDF hits');
  await library.close();
  const linked=await nativeContext.newPage();
  await linked.goto('https://last-light.reference.local/pdfs/reader.html?native='+id);
@@ -158,6 +241,18 @@ function sample(padding=0,withText=false){
  await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 1 of 2'));
  await linked.goto('https://last-light.reference.local/pdfs/reader.html?zim=22222222-2222-2222-2222-222222222222&entry=docs%2Ffield.pdf&page=2');
  await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page 2 of 2'));
+ await linked.goto('https://last-light.reference.local/pdfs/reader.html?zim=22222222-2222-2222-2222-222222222222&entry=docs%2Ffield.pdf&embedded=1&theme=night');
+ await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page '));
+ assert.equal(await linked.locator('#reader-back').getAttribute('href'),'/native/return-to-kiwix');
+ assert(await linked.locator('body').evaluate(e=>e.classList.contains('pdf-night')));
+ await linked.locator('#menu-toggle').click();
+ await linked.locator('[data-pdf-theme="dark"]').click();assert(await linked.locator('body').evaluate(e=>e.classList.contains('pdf-dark')&&!e.classList.contains('pdf-night')));
+ assert.equal(await linked.locator('[data-pdf-theme="dark"]').getAttribute('aria-pressed'),'true');
+ await linked.locator('[data-pdf-theme="original"]').click();assert(await linked.locator('body').evaluate(e=>e.classList.contains('pdf-light')&&!e.classList.contains('pdf-dark')&&!e.classList.contains('pdf-night')));
+ await linked.locator('[data-pdf-theme="night"]').click();assert(await linked.locator('body').evaluate(e=>e.classList.contains('pdf-night')));
+ await linked.reload();await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page '));
+ assert(await linked.locator('body').evaluate(e=>e.classList.contains('pdf-night')));
+ await linked.locator('#menu-toggle').click();await linked.locator('[data-pdf-theme="original"]').click();
  await nativeContext.close();
  console.log('PDF reader smoke test passed: local rendering, paging, offline zoom, mobile width, resume, bookmarks, scanned-page search, personal library offline reopen and removal');
  }finally{await browser.close();fs.rmSync(dir,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exit(1);});

@@ -30,7 +30,7 @@ app.whenReady().then(async()=>{
     wc.on('will-redirect',(e,url)=>{if(!isLocal(url))e.preventDefault();});
     wc.on('will-attach-webview',e=>e.preventDefault());
   });
-  win=new BrowserWindow({title:'Last Light Survival — Windows Preview',width:1200,height:800,minWidth:560,minHeight:480,show:!smoke,backgroundColor:'#101815',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}});
+  win=new BrowserWindow({title:'Last Light Survival — Windows Preview',width:1200,height:800,minWidth:420,minHeight:380,show:!smoke,backgroundColor:'#101815',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}});
   Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
   await win.loadURL(home);
   if(!smoke)return;
@@ -42,6 +42,13 @@ app.whenReady().then(async()=>{
   assert.equal(await win.webContents.executeJavaScript("fetch('lastlight://desktop/%2e%2e%2fpackage.json').then(r=>!r.ok,()=>true)"),true,'path traversal blocked');
   await win.loadURL('lastlight://desktop/quick-reference.html');
   await waitFor("document.querySelector('h1')?.textContent.length>0");
+  await waitFor("!!document.querySelector('#print-emergency-card')");
+  assert.equal(await win.webContents.executeJavaScript("(()=>{let called=false;window.print=()=>{called=true};document.querySelector('#print-emergency-card').click();return called})()"),true,'print fallback');
+  await win.loadURL('lastlight://desktop/skills.html');
+  await waitFor("typeof SKILLS!=='undefined' && typeof window.skillsOpen==='function'");
+  assert.equal(await win.webContents.executeJavaScript("SKILLS.reduce((n,s)=>n+s.steps.filter(st=>st.svg&&s.steps.filter(x=>x.svg===st.svg).length===1).length,0)"),196,'shared illustrations');
+  await win.webContents.executeJavaScript("window.skillsOpen('2.1');window.skillsStepNav(1)");
+  await waitFor("!!document.querySelector('#sm-body .sm-svg-wrap svg')");
   await win.loadURL('lastlight://desktop/pdfs/reader.html');
   await waitFor("!!document.querySelector('#pdf-file')");
   let pdf='%PDF-1.4\n',offsets=[0];const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>','<< /Length 15 >>\nstream\n0 0 50 50 re f\nendstream'];
@@ -50,7 +57,13 @@ app.whenReady().then(async()=>{
   await waitFor("document.querySelector('#reader-status')?.textContent.startsWith('Page 1 of 2') && !!document.querySelector('.pdf-page[data-page=\"1\"] canvas')");
   await win.webContents.executeJavaScript("document.querySelector('#next').click()");
   await waitFor("document.querySelector('#reader-status')?.textContent.startsWith('Page 2 of 2')");
-  record('PASS: local Windows shell, isolation, offline navigation, PDF rendering and paging');
+  await win.webContents.executeJavaScript("document.querySelector('#menu-toggle').click()");
+  await waitFor("!document.querySelector('#reader-menu').hidden");
+  for(const [mode,cls] of [['dark','pdf-dark'],['night','pdf-night'],['original','pdf-light']]){
+    await win.webContents.executeJavaScript("document.querySelector('[data-pdf-theme="+mode+"]').click()");
+    assert.equal(await win.webContents.executeJavaScript("document.body.classList.contains("+JSON.stringify(cls)+")"),true,'PDF theme '+mode);
+  }
+  record('PASS: local Windows shell, isolation, offline navigation, shared artwork, print action, PDF rendering, paging and three reading modes');
   app.exit(0);
 }).catch(e=>{record('FAIL: '+(e.stack||e));app.exit(1);});
 app.on('window-all-closed',()=>app.quit());

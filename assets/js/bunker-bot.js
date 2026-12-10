@@ -259,7 +259,8 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
       if(input){input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,120)+'px';});}
       window.addEventListener('ll-ai-model',updateAndroidStatus);
     }
-    updateAndroidStatus();loadAndroidIndex();
+    // Load bundled PDF text only when a reference query actually needs it.
+    updateAndroidStatus();
   }
   // Render emphasis using DOM nodes, never interpret model text as HTML or URLs.
   function renderMobileAnswer(el,raw){
@@ -287,7 +288,7 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     try{
       const r=await fetch('/native/ai-zim-search.json?q='+encodeURIComponent(words.join(' ').slice(0,160)),{signal:ctl.signal,cache:'no-store'});
       if(!r.ok)throw Error('Kiwix search unavailable');
-      const data=await r.json();const hits=Array.isArray(data.hits)?data.hits.filter(h=>h&&/^[a-f0-9-]{36}$/.test(h.id)&&typeof h.path==='string'&&typeof h.text==='string'&&typeof h.title==='string'&&typeof h.book==='string'&&h.path.length>0&&h.path.length<=4096).slice(0,4):[];
+      const data=await r.json();const hits=Array.isArray(data.hits)?data.hits.filter(h=>h&&/^[a-f0-9-]{36}$/.test(h.id)&&typeof h.path==='string'&&typeof h.text==='string'&&typeof h.title==='string'&&typeof h.book==='string'&&h.path.length>0&&h.path.length<=4096).slice(0,16):[];
       return {...data,hits};
     }catch{return {hits:[],error:'Linked Kiwix search unavailable or timed out'};}
     finally{clearTimeout(timer);}
@@ -318,9 +319,9 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     catch{return {hits:[],error:'Personal PDF index unavailable'};}
   }
   function addPersonalPdfSources(search,hits){
-    if(!search.indexed&&!search.error)return;
+    if(!search.indexed&&!search.error&&!search.unavailable?.length&&!search.unavailableBooks)return;
     const box=document.createElement('div');box.className='aria-pdf-sources';box.style.cssText='padding:.4rem;font-size:.8rem;max-width:100%;overflow-wrap:anywhere';
-    box.textContent=search.error||('Personal PDFs: '+(search.searched||0)+' of '+search.indexed+' indexed books searched'+(search.partial?' · limited search':'')+(hits.length?'':' · no selected excerpt'));
+    box.textContent=search.error||('Personal PDFs: '+(search.searched||0)+' of '+search.indexed+' indexed books searched'+(search.failed?' · '+search.failed+' index records unavailable':'')+(search.unavailable?.length?' · unavailable: '+search.unavailable.join(', '):'')+(search.unavailableBooks?' · '+search.unavailableBooks+' indexed books disconnected or changed':'')+(search.partial?' · limited search':'')+(hits.length?'':' · no selected excerpt'));
     for(const h of hits){const a=document.createElement('a');a.href='/pdfs/reader.html?'+(h.zimId?'zim='+encodeURIComponent(h.zimId)+'&entry='+encodeURIComponent(h.path):'native='+encodeURIComponent(h.id))+'&page='+h.page;a.textContent=(h.archive?h.archive+' — ':'')+h.book+' — page '+h.page;a.style.display='block';box.append(a);}
     $('aria-messages')?.appendChild(box);
   }
@@ -377,7 +378,8 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     return (matched/terms.length)*12+2*bm+4*tm+5*phraseHits+(tm===terms.length&&terms.length>=2?8:0);
   }
   function rankAndroidEvidence(q,pdfs,zims,original){
-    return [...pdfs.map(h=>({type:'pdf',h,score:evidenceScore(q,h.book,h.text)})),...zims.map(h=>({type:'zim',h,score:evidenceScore(q,h.title,h.text)})),...original.map(h=>({type:'original',h,score:evidenceScore(q,h.s,h.t)}))].filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+    const ranked=[...pdfs.map(h=>({type:'pdf',h,score:evidenceScore(q,h.book,h.text)})),...zims.map(h=>({type:'zim',h,score:evidenceScore(q,h.title,h.text)})),...original.map(h=>({type:'original',h,score:evidenceScore(q,h.s,h.t)}))].filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+    const seen=new Set();return ranked.filter(x=>{const key=JSON.stringify(x.type==='pdf'?['pdf',x.h.id||x.h.book,x.h.page,x.h.text]:x.type==='zim'?['zim',x.h.id||x.h.book,x.h.path||x.h.title,x.h.text]:['original',x.h.s,x.h.p,x.h.t]);if(seen.has(key))return false;seen.add(key);return true;});
   }
   // Keep the mobile prompt compact while admitting a second relevant source for detailed answers.
   function selectAndroidEvidence(ranked,useAI,referenceOnly,detailed){
@@ -385,8 +387,10 @@ You cover: first aid, water purification, shelter, fire, signalling for rescue, 
     if(!ranked.length)return [];
     const first=ranked[0];
     if(!detailed)return [first];
-    const key=x=>x.type==='pdf'?x.h.id||x.h.book:x.type==='zim'?x.h.book||x.h.title:x.h.s;
-    const second=ranked.slice(1).find(x=>x.score>=first.score*0.65&&(x.type!==first.type||key(x)!==key(first)));
+    const key=x=>x.type==='pdf'?x.h.id||x.h.book:x.type==='zim'?x.h.id||x.h.book||x.h.title:x.h.s;
+    const passage=x=>String(x.h.text||x.h.t||'').trim().replace(/\s+/g,' ').toLowerCase();
+    const firstText=passage(first);
+    const second=ranked.slice(1).find(x=>x.score>=first.score*0.65&&(x.type!==first.type||key(x)!==key(first))&&(!firstText||passage(x)!==firstText));
     return second?[first,second]:[first];
   }
   // Safety-critical first aid: prefer reviewed built-in guidance over model synthesis.

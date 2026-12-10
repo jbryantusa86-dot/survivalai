@@ -252,7 +252,25 @@ $('page').onchange=()=>move(Number($('page').value));
 $('zoom-in').onclick=()=>resize(zoom*1.25);$('zoom-out').onclick=()=>resize(zoom/1.25);$('fit').onclick=()=>resize(1);
 $('pdf-file').onchange=()=>{const f=$('pdf-file').files[0];if(!f)return;if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){status('Choose a PDF file.');return;}open(f,f.name,'last-light:pdf:local:'+f.name+':'+f.size+':'+f.lastModified,true);};
 const params=new URLSearchParams(location.search),file=params.get('file'),native=params.get('native'),zim=params.get('zim'),entry=params.get('entry');
+const embedded=nativeHost&&zim&&params.get('embedded')==='1';
+const pdfThemes=['original','dark','night'];
+let theme=pdfThemes.includes(params.get('theme'))?params.get('theme'):'original';
+try{
+ const guideMode=localStorage.getItem('display-mode');
+ if(!pdfThemes.includes(params.get('theme'))){if(guideMode==='mode-nv')theme='night';else if(guideMode==='mode-hc')theme='dark';}
+ const saved=localStorage.getItem('ll-pdf-theme');if(pdfThemes.includes(saved))theme=saved;
+}catch{}
+function setPdfTheme(value){
+ if(!pdfThemes.includes(value))value='original';
+ document.body.classList.toggle('pdf-light',value==='original');
+ document.body.classList.toggle('pdf-dark',value==='dark');
+ document.body.classList.toggle('pdf-night',value==='night');
+ document.querySelectorAll('[data-pdf-theme]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.pdfTheme===value)));
+}
+setPdfTheme(theme);
+document.querySelectorAll('[data-pdf-theme]').forEach(button=>button.onclick=()=>{const value=button.dataset.pdfTheme;setPdfTheme(value);try{localStorage.setItem('ll-pdf-theme',value);}catch{}});
 if(nativeHost){$('native-library-link').hidden=false;$('reader-back').href='../literature.html';}
+if(embedded){$('reader-back').href='/native/return-to-kiwix';$('reader-back').setAttribute('aria-label','Back to Kiwix');$('native-library-link').href='/native/return-to-kiwix';$('native-library-link').textContent='Return to Kiwix';$('reader-menu').querySelector('a[href="../index.html"]').hidden=true;$('pdf-file').closest('.reader-bar').hidden=true;$('personal-library').hidden=true;}
 if(!native&&!file&&!zim)menu(true);
 if(zim&&nativeHost){
  try{

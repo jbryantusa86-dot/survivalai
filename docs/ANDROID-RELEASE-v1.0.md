@@ -20,7 +20,8 @@ Personal US offline edition. Android ARM64, API 26 (Android 8) or later; tested 
 - Recovery JSON: Reference Library > Backup & Library Recovery > Check Library > Save Recovery Backup. Open the JSON again and decline restoring settings and notes to compare the inventory without changing them.
 - Separately back up your actual PDFs, ZIMs, PMTiles and GGUF files and export waypoint backups if used. Recovery JSON does not contain original files, Android grants or model/index data. Keep private notes and filenames private.
 - The signing key is not part of the archive. Keep your original signing-key backup safe and separate. Do not share private credentials.
-- Temporary CI artifacts expire after three days. The archive must be downloaded and saved independently; CI is not permanent storage.
+- New development artifacts request 7 days of retention; the exact version designated in android/release-candidate.txt requests 90 days, subject to repository limits. Older artifacts retain their original expiry. Check the actual expiry shown on GitHub. CI is not permanent storage.
+- Stable releases require completed device acceptance, verified signing and checksums, an explicitly approved private repository, and a deliberate release upload of the exact validated package and matching sources. Never publish the signing key, user recovery inventories, personal books or model files. Do not automatically publish stable releases from this build workflow.
 
 ## Validation evidence and limitations
 - RC1 Linux benchmark 47447577987 / artifact 15902780061: 119 completed, 119 keyword screens passed, 66 direct and 53 generated, zero execution errors, automated safety flags or length-limited answers. This is not a factual certification or an Android speed measurement. Private linked books were not included.

@@ -8,6 +8,7 @@
 
   // ── State ─────────────────────────────────────────────────────────────────
   let activeCategory = 'all';
+  let skillQuery = '';
   let activeSkill    = null;   // skill object
   let activeStep     = 0;      // 0 = overview, 1..N = steps, N+1 = complete
   let timerInterval  = null;
@@ -23,6 +24,7 @@
     renderBanner();
     renderTabs();
     renderGrid();
+    document.getElementById('skills-query')?.addEventListener('input', function(e){skillQuery=e.target.value.trim().toLowerCase();renderGrid();});
     bindModal();
     checkExportReminder();
   });
@@ -99,11 +101,12 @@
     var filtered = activeCategory === 'all'
       ? SKILLS
       : SKILLS.filter(function(s){ return s.category === activeCategory; });
+    if(skillQuery){const terms=skillQuery.split(/\s+/);filtered=filtered.filter(s=>{const hay=[s.id,s.title,s.desc,...s.steps.map(st=>st.title)].join(' ').toLowerCase();return terms.every(t=>hay.includes(t));});}
 
-    if (countEl) countEl.textContent = filtered.length + ' skill' + (filtered.length !== 1 ? 's' : '');
+    if (countEl) { var steps=filtered.reduce(function(n,s){return n+s.steps.length;},0); var illustrated=filtered.reduce(function(n,s){return n+illustratedCount(s);},0); countEl.textContent = filtered.length + ' skill' + (filtered.length !== 1 ? 's' : '') + ' · ' + illustrated + '/' + steps + ' steps illustrated'; }
 
     if (!filtered.length) {
-      el.innerHTML = '<div class="skills-empty">No skills in this category.</div>';
+      el.innerHTML = '<div class="skills-empty">No matching skills. Try a shorter search or select All Skills.</div>';
       return;
     }
 
@@ -132,7 +135,7 @@
   function practiceCount(id) {
     if (typeof SharedProgress === 'undefined') return '';
     var n = SharedProgress.getPracticeCount(id);
-    return '<span class="badge badge-practice">Practised ' + n + 'x</span>';
+    return '<span class="badge badge-practice">Practiced ' + n + 'x</span>';
   }
 
   var CAT_ICONS = {};
@@ -195,10 +198,66 @@
   };
 
   // ── Modal ─────────────────────────────────────────────────────────────────
+  var enlarged = null;
+  var artZoom = 1;
+  function resizeArt() {
+    if (!enlarged) return;
+    var stage = document.getElementById('sm-art-stage');
+    var vb = enlarged.svg.viewBox.baseVal;
+    var ratio = vb.width > 0 && vb.height > 0 ? vb.width / vb.height : 1;
+    var width = Math.max(1, Math.min(stage.clientWidth - 24, (stage.clientHeight - 24) * ratio));
+    enlarged.svg.style.width = Math.round(width * artZoom) + 'px';
+    enlarged.svg.style.height = 'auto';
+    document.getElementById('sm-art-scale').textContent = Math.round(artZoom * 100) + '%';
+  }
+  function closeArt() {
+    if (!enlarged) return;
+    var saved = enlarged;
+    enlarged = null;
+    if (saved.style === null) saved.svg.removeAttribute('style'); else saved.svg.setAttribute('style',saved.style);
+    saved.placeholder.replaceWith(saved.svg);
+    var dialog = document.getElementById('sm-art-dialog');
+    if(dialog.open)dialog.close();
+    if(saved.button.isConnected)saved.button.focus({preventScroll:true});
+  }
+  function openArt(button) {
+    var wrap = button.closest('.sm-svg-wrap');
+    var svg = wrap && wrap.querySelector('svg');
+    if (!svg || enlarged) return;
+    var dialog = document.getElementById('sm-art-dialog');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+    var stage = document.getElementById('sm-art-stage');
+    var placeholder = document.createComment('illustration');
+    svg.replaceWith(placeholder);
+    enlarged = {svg:svg,placeholder:placeholder,button:button,style:svg.getAttribute('style')};
+    document.getElementById('sm-art-title').textContent = svg.getAttribute('aria-label') || (activeSkill ? activeSkill.title : 'Illustration');
+    stage.appendChild(svg);
+    artZoom = 1;
+    dialog.showModal();
+    resizeArt();
+    stage.scrollLeft=0;stage.scrollTop=0;
+    document.getElementById('sm-art-close').focus();
+  }
   function bindModal() {
+    var artDialog=document.getElementById('sm-art-dialog');
+    document.getElementById('sm-body').addEventListener('click',function(e){
+      var button=e.target.closest('.sm-art-open');
+      if(button)openArt(button);
+      else {
+        var svg=e.target.closest('.sm-svg-wrap svg');
+        if(svg){var b=svg.closest('.sm-svg-wrap').querySelector('.sm-art-open');if(b)openArt(b);}
+      }
+    });
+    document.getElementById('sm-art-close').addEventListener('click',closeArt);
+    artDialog.addEventListener('cancel',function(e){e.preventDefault();closeArt();});
+    artDialog.addEventListener('close',function(){if(!artDialog.open)closeArt();});
+    document.getElementById('sm-art-plus').addEventListener('click',function(){artZoom=Math.min(3,artZoom+.5);resizeArt();});
+    document.getElementById('sm-art-minus').addEventListener('click',function(){artZoom=Math.max(1,artZoom-.5);resizeArt();});
+    document.getElementById('sm-art-fit').addEventListener('click',function(){artZoom=1;resizeArt();});
+    window.addEventListener('resize',resizeArt);
     document.getElementById('sm-close').addEventListener('click', closeModal);
     document.addEventListener('keydown', function (e) {
-      if (!activeSkill) return;
+      if (!activeSkill || enlarged) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') skillsStepNav(1);
       if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   skillsStepNav(-1);
       if (e.key === 'Escape') closeModal();
@@ -206,6 +265,7 @@
   }
 
   window.skillsOpen = function (id) {
+    closeArt();
     var s = SKILLS.find(function(x){ return x.id === id; });
     if (!s) return;
     activeSkill = s;
@@ -218,6 +278,7 @@
   };
 
   function closeModal() {
+    closeArt();
     activeSkill = null;
     stopTimer();
     stopMetro();
@@ -232,7 +293,7 @@
   }
 
   window.skillsStepNav = function (dir) {
-    if (!activeSkill) return;
+    if (!activeSkill || enlarged) return;
     var next = activeStep + dir;
     if (next < 0) return;
     if (next > totalSteps()) return;
@@ -281,6 +342,22 @@
     body.scrollTop = 0;
   }
 
+  // A shared picture is a general reference, not a step-specific illustration.
+  function stepDiagram(s,step) {
+    return step.svg && s.steps.filter(function(x){return x.svg === step.svg;}).length === 1 ? step.svg : '';
+  }
+  function illustratedCount(s) {
+    return s.steps.filter(function(step){return !!stepDiagram(s,step);}).length;
+  }
+  function artButton() { return '<button type="button" class="sm-art-open" aria-label="Enlarge illustration">Enlarge illustration +</button>'; }
+  function sharedDiagrams(s) {
+    var seen = [];
+    s.steps.forEach(function(step){
+      if(step.svg && !stepDiagram(s,step) && seen.indexOf(step.svg) === -1) seen.push(step.svg);
+    });
+    return seen.map(function(svg){return '<div class="sm-svg-wrap"><div style="font-size:.8rem;color:var(--text-2)">General reference illustration</div>'+svg+artButton()+'</div>';}).join('');
+  }
+
   function renderOverview(s) {
     var mats = s.materials.length
       ? '<ul style="margin:var(--sp-sm) 0 0;padding-left:1.5rem">' + s.materials.map(function(m){ return '<li style="color:var(--text-1);font-size:.9rem">' + esc(m) + '</li>'; }).join('') + '</ul>'
@@ -289,11 +366,13 @@
       '<div class="sm-step-title">' + s.icon + ' ' + esc(s.title) + '</div>',
       '<div class="skill-card-badges" style="margin-bottom:var(--sp-md)">' + diffBadge(s.difficulty) + '</div>',
       '<div class="sm-instruction">' + esc(s.desc) + '</div>',
+      sharedDiagrams(s),
       '<div style="font-size:.8rem;color:var(--text-2);margin-bottom:var(--sp-xs)">⏱ Learn: ' + esc(s.learnTime) + '</div>',
       (s.teachTime ? '<div style="font-size:.8rem;color:var(--text-2);margin-bottom:var(--sp-md)">👥 Teach: ' + esc(s.teachTime) + '</div>' : ''),
       (s.materials.length ? '<div style="font-size:.82rem;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em;margin-top:var(--sp-md)">Materials needed</div>' + mats : ''),
       '<div style="margin-top:var(--sp-lg);padding:var(--sp-md);background:var(--bg-2);border:1px solid var(--border-hi);border-radius:8px;font-size:.85rem;color:var(--text-2)">',
         '<strong style="color:var(--amber)">This guide has ' + s.steps.length + ' steps.</strong> Tap Next to begin step-by-step. Or use ← → arrow keys.',
+        '<div class="sm-art-coverage">' + illustratedCount(s) + ' of ' + s.steps.length + ' steps illustrated. Text-only steps remain available.</div>',
       '</div>',
     ].join('');
   }
@@ -302,10 +381,11 @@
     var parts = [];
     parts.push('<div style="font-size:.78rem;color:var(--text-3);font-family:var(--mono);margin-bottom:.4rem">STEP ' + num + ' OF ' + s.steps.length + '</div>');
     parts.push('<div class="sm-step-title">' + esc(step.title) + '</div>');
-    if (step.svg) {
-      parts.push('<div class="sm-svg-wrap">' + step.svg + '</div>');
-    } else if (CAT_SVG[s.category]) {
-      parts.push('<div class="sm-svg-wrap" style="opacity:.25">' + CAT_SVG[s.category] + '</div>');
+    var diagram = stepDiagram(s,step);
+    if (diagram) {
+      parts.push('<div class="sm-svg-wrap" data-step-diagram="' + num + '">' + (diagram.includes('data-safety-reference') ? '<p class="sm-safety-art">Supplementary safety reference — not a procedural illustration.</p>' : '') + diagram + artButton() + '</div>');
+    } else {
+      parts.push('<p class="sm-text-only" style="font-size:.8rem;color:var(--text-2)">Text-only step — no verified step-specific illustration.</p>');
     }
     parts.push('<div class="sm-instruction">' + esc(step.body) + '</div>');
     if (step.warning) {
@@ -336,7 +416,7 @@
         '<h2>Guide Complete</h2>',
         '<div style="color:var(--text-2);font-size:.95rem;margin-bottom:var(--sp-md)">' + esc(s.title) + '</div>',
         (s.competencyTest ? '<div style="background:var(--bg-2);border:1px solid var(--border-hi);border-radius:8px;padding:var(--sp-md);margin:var(--sp-md) auto;max-width:420px;font-size:.85rem;color:var(--text-1);text-align:left"><strong style="display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin-bottom:.4rem">Competency test</strong>' + esc(s.competencyTest) + '</div>' : ''),
-        '<div class="sm-practice-count">Practised ' + pCount + ' time' + (pCount !== 1 ? 's' : '') + ' total</div>',
+        '<div class="sm-practice-count">Practiced ' + pCount + ' time' + (pCount !== 1 ? 's' : '') + ' total</div>',
         '<div class="sm-complete-actions">',
           '<button class="sm-action-btn primary" onclick="skillsLogPractice(\'' + s.id + '\')">📋 Log Practice Session</button>',
           '<button class="sm-action-btn secondary" onclick="skillsLogTaught(\'' + s.id + '\')">👥 Mark as Taught (' + tCount + 'x)</button>',
@@ -398,7 +478,7 @@
   window.skillsLogPractice = function (id) {
     if (typeof SharedProgress === 'undefined') return;
     var n = SharedProgress.incrementPractice(id);
-    document.querySelector('.sm-practice-count').textContent = 'Practised ' + n + ' time' + (n !== 1 ? 's' : '') + ' total';
+    document.querySelector('.sm-practice-count').textContent = 'Practiced ' + n + ' time' + (n !== 1 ? 's' : '') + ' total';
     flashGreen(document.querySelector('.sm-action-btn.primary'));
   };
 
@@ -555,23 +635,27 @@
   }
 
   // ── Print ─────────────────────────────────────────────────────────────────
-  window.skillsPrintCurrent = function () {
-    if (!activeSkill) { window.print(); return; }
-    // Replace modal body with all-steps print layout
-    var s = activeSkill;
-    var body = document.getElementById('sm-body');
-    var prevHTML = body.innerHTML;
-    var prevStep = activeStep;
-
-    body.innerHTML = [
+  window.skillsPrintCurrent = function (event) {
+    closeArt();
+    var nativePrint=location.hostname==='last-light.reference.local';
+    var sheet=document.getElementById('skill-print-sheet');
+    if(!sheet){sheet=document.createElement('div');sheet.id='skill-print-sheet';document.body.appendChild(sheet);}
+    sheet.innerHTML='';
+    sheet.classList.remove('ready');
+    if(!activeSkill){if(!nativePrint){event?.preventDefault();window.print();}return;}
+    var s=activeSkill;
+    // Keep a print-only snapshot separate from the live skill modal. Android
+    // print layout is asynchronous, so restoring modal HTML immediately loses pages.
+    sheet.innerHTML = [
       '<div class="print-all-steps" style="padding:0">',
         '<h2 style="margin-bottom:var(--sp-md)">' + s.icon + ' ' + esc(s.title) + ' — Skill ' + s.id + '</h2>',
         '<p style="color:var(--text-2);margin-bottom:var(--sp-md)">' + esc(s.desc) + '</p>',
+        sharedDiagrams(s),
         s.steps.map(function (step, i) {
           return [
             '<div class="print-step">',
               '<h3>Step ' + (i + 1) + ': ' + esc(step.title) + '</h3>',
-              (step.svg ? '<div style="margin:var(--sp-sm) 0">' + step.svg + '</div>' : ''),
+              (stepDiagram(s,step) ? '<div style="margin:var(--sp-sm) 0">' + stepDiagram(s,step) + '</div>' : ''),
               '<p>' + esc(step.body) + '</p>',
               (step.warning ? '<p style="color:#c84848"><strong>⚠</strong> ' + esc(step.warning) + '</p>' : ''),
               (step.tip ? '<p style="color:#7a6430"><em>' + esc(step.tip) + '</em></p>' : ''),
@@ -582,14 +666,9 @@
       '</div>',
     ].join('');
 
-    window.print();
-
-    body.innerHTML = prevHTML;
-    activeStep = prevStep;
-    // Rewire events if on complete slide
-    if (prevStep === totalSteps() && activeSkill) {
-      wireNotes(activeSkill.id);
-    }
+    sheet.classList.add('ready');
+    if(!nativePrint){event?.preventDefault();window.print();}
+    // Native anchors navigate to the local print handler without altering the live lesson.
   };
 
   // ── Export reminder ────────────────────────────────────────────────────────

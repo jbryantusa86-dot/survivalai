@@ -326,6 +326,23 @@
       height: auto;
       color: var(--amber);
     }
+    .sm-svg-wrap svg { display:block; margin:0 auto; cursor:zoom-in; }
+    .sm-art-open { display:block; margin:8px auto 0; min-height:44px; padding:8px 14px; border:1px solid var(--border-hi); border-radius:8px; background:var(--bg-2); color:var(--amber-light); font:600 .85rem var(--font); cursor:pointer; }
+    /* Open strokes must never fill a closed-looking black region. */
+    svg[data-original-schematic] path.dg-wood-s { fill:none; }
+    /* Larger and more readable labels on small screens and in the enlarged viewer. */
+    svg[data-original-schematic] .dg-ts { font-size:11px; }
+    svg[data-original-schematic] .dg-guide { stroke-width:1.5; }
+    .sm-art-coverage { margin-top:8px; color:var(--text-2); font-size:.85rem; }
+    #sm-art-dialog { position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none; box-sizing:border-box; border:0; padding:0; background:var(--bg-0); color:var(--text-0); }
+    #sm-art-dialog[open] { display:flex; flex-direction:column; }
+    #sm-art-dialog::backdrop { background:var(--bg-0); }
+    .sm-art-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:12px; border-bottom:1px solid var(--border-hi); flex-shrink:0; }
+    #sm-art-title { flex:1 1 100%; font-size:.9rem; line-height:1.3; }
+    .sm-art-toolbar button { min-height:44px; min-width:44px; background:var(--bg-2); color:var(--text-0); border:1px solid var(--border-hi); border-radius:8px; font:600 .9rem var(--font); }
+    #sm-art-stage { flex:1; min-height:0; overflow:auto; padding:12px; box-sizing:border-box; overscroll-behavior:contain; }
+    #sm-art-stage svg { display:block; max-width:none; margin:0 auto; color:var(--amber); flex:none; }
+    @media print { .sm-art-open, #sm-art-dialog { display:none !important; } }
     .sm-instruction {
       font-size: 1.05rem;
       line-height: 1.75;
@@ -591,6 +608,13 @@
     .sm-nav-btn.next { border-color: var(--amber-dim); color: var(--amber); background: rgba(201,169,78,.08); }
     .sm-nav-btn.next:hover { background: rgba(201,169,78,.18); color: var(--amber-light); }
 
+    #skill-print-sheet { display:none; }
+    @media print {
+      body:has(#skill-print-sheet.ready) > :not(#skill-print-sheet) { display:none !important; }
+      body:has(#skill-print-sheet.ready) { position:static !important; overflow:visible !important; width:auto !important; height:auto !important; }
+      #skill-print-sheet.ready { display:block !important; width:auto; color:#111; }
+      #skill-print-sheet .sm-art-open { display:none !important; }
+    }
     /* ── Print styles ──────────────────────────────────── */
     @media print {
       #sidebar, .site-header, #progress-banner, #category-tabs,
@@ -605,7 +629,12 @@
       body { background: white; color: #111; }
       .sm-step-title { color: #111 !important; }
       .sm-instruction { color: #333 !important; }
-      .sm-svg-wrap svg { filter: invert(1); }
+      /* Shared diagram CSS already converts vector artwork to monochrome for printing. */
+      .sm-svg-wrap svg:not([data-original-schematic]):not([data-artwork-source]) { filter: invert(1); }
+      .sm-svg-wrap svg[data-original-schematic], .sm-svg-wrap svg[data-artwork-source],
+      .print-step svg[data-original-schematic], .print-step svg[data-artwork-source] { filter:none !important; }
+      .print-step svg { display:block; width:100%; max-width:480px; height:auto; margin:auto; }
+      .sm-art-coverage { color:#333 !important; }
       .sm-timer { display: none; }
 
       .print-all-steps .print-step {
@@ -683,7 +712,7 @@
     <span class="page-title">Practical Skills</span>
   </div>
   <div class="header-actions">
-    <button onclick="skillsPrintCurrent()" class="btn btn-sm btn-outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M9 18v4h6v-4H9z"/></svg> Print</button>
+    <a href="/native/print-page" onclick="skillsPrintCurrent(event)" class="btn btn-sm btn-outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M9 18v4h6v-4H9z"/></svg> Print</a>
     <button id="aria-toggle" class="btn btn-sm btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M8 10V8a4 4 0 018 0v2"/><circle cx="9" cy="15" r="1.5"/><circle cx="15" cy="15" r="1.5"/><path d="M9 19h6"/><line x1="12" y1="3" x2="12" y2="5"/></svg> Bunker Bot</button>
   </div>
 </header>
@@ -702,6 +731,9 @@
   <!-- Category filter tabs -->
   <div id="category-tabs" role="tablist" aria-label="Filter skills by category"></div>
 
+  <label for="skills-query" style="display:block;margin:.75rem 0 .25rem">Find a practical skill</label>
+  <input id="skills-query" type="search" placeholder="Search skill titles and steps" autocomplete="off" style="width:100%;box-sizing:border-box;padding:.65rem;border:1px solid var(--border-hi);border-radius:6px;background:var(--bg-2);color:var(--text-1);font:inherit">
+
   <!-- Skills count label -->
   <div class="skills-count" id="skills-count"></div>
 
@@ -717,7 +749,7 @@
     <button class="sm-close" id="sm-close" aria-label="Close skill guide">✕</button>
     <div class="sm-title" id="sm-title"></div>
     <span class="sm-counter" id="sm-counter"></span>
-    <button class="sm-print-btn" onclick="skillsPrintCurrent()" title="Print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;display:block"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M9 18v4h6v-4H9z"/></svg></button>
+    <a href="/native/print-page" class="sm-print-btn" onclick="skillsPrintCurrent(event)" title="Print" aria-label="Print this skill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;display:block"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M9 18v4h6v-4H9z"/></svg></a>
   </div>
   <div class="sm-progress-bar">
     <div class="sm-progress-fill" id="sm-progress-fill"></div>
@@ -728,6 +760,20 @@
     <button class="sm-nav-btn next" id="sm-next" onclick="skillsStepNav(1)">Next →</button>
   </div>
 </div>
+
+<!-- Offline illustration viewer; moves the original SVG to avoid duplicate IDs. -->
+<dialog id="sm-art-dialog" aria-labelledby="sm-art-title">
+  <div class="sm-art-toolbar">
+    <div id="sm-art-title">Illustration</div>
+    <button type="button" id="sm-art-close">Close</button>
+    <button type="button" id="sm-art-minus" aria-label="Zoom out">−</button>
+    <span id="sm-art-scale" aria-live="polite">100%</span>
+    <button type="button" id="sm-art-plus" aria-label="Zoom in">+</button>
+    <button type="button" id="sm-art-fit">Fit</button>
+    <span style="font-size:.75rem;color:var(--text-2)">Scroll to explore at higher zoom.</span>
+  </div>
+  <div id="sm-art-stage"></div>
+</dialog>
 
 <!-- Bunker Bot panel -->
 <aside id="aria-panel" class="aria-panel" aria-label="Bunker Bot AI assistant"></aside>

@@ -871,3 +871,25 @@ Checked by rendering each and reading its labels against the section text:
 - **NBC**: fallout-shelter cross-section, decontamination flow (1:10 bleach for surfaces; soap and water for skin).
 - **Textiles**: drop spindle (Z = clockwise), frame loom terms, tunic layout, moccasin pattern, welted boot (resoleable), sashiko.
 - **Vehicles**: cargo bike, four-stroke cycle, Imbert gasifier zones, biodiesel processor (≈55 °C, below methanol's boiling point), dugout canoe, skiff.
+
+## Practical Skills phase five
+
+Fire appearance illustrations are examples, not a fuel-identification or safety test. Revised the legacy Reading Fire text to remove color-based assurances and the claim that white smoke is harmless. References: EPA, Wood Smoke and Your Health (https://www.epa.gov/burnwise/wood-smoke-and-your-health); CDC, Carbon Monoxide Poisoning Basics (https://www.cdc.gov/carbon-monoxide/about/index.html). Poison Control contact verified against https://www.poison.org/first-aid-for-poisonings. Roofing and splint padding are conceptual drawings, not specifications or a substitute for trained instruction. The new schematics require visual review on devices; medical and roof content require appropriate expert review.
+
+## Practical Skills phase six — first-aid safety review
+
+Reviewed the specified bleeding, choking, recovery-position and splinting instructions against American Red Cross public first-aid references. Removed fixed-duration bleeding-control countdowns, replaced improvised tourniquet construction with equipment readiness, corrected infant back blows, added emergency activation and spinal-injury precautions, and corrected CMS terminology. The new illustrations are simplified learning reminders, not clinical validation or substitutes for certified hands-on instruction. Other first-aid material remains to be reviewed.
+
+- https://www.redcross.org/take-a-class/resources/learn-first-aid/bleeding-life-threatening-external
+- https://www.redcross.org/take-a-class/resources/learn-first-aid/infant-choking
+- https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking
+- https://www.redcross.org/take-a-class/resources/learn-first-aid/unresponsive-and-breathing-person
+- https://www.redcross.org/take-a-class/resources/learn-first-aid/fractures
+
+## Practical Skills phase seven
+
+Reused original clove hitch and rope terminology diagrams as references. New workshop, lashing and natural-navigation schematics are conceptual, not load-rated designs or independently reviewed knot-tying sequences. Directional claims about spider webs, ant hills, crescent moon orientation and left/right star movement were replaced with observation and independent verification. References for further training: Mississippi State University Extension, https://extension.msstate.edu/publications/basic-compass-orienteering; Scouting America, https://troopleader.scouting.org/rank-advancement-skills/pioneering/lashings/. Visual and specialist review remain outstanding.
+
+## Practical Skills phase eight — wound care and artwork quality
+
+Replaced the legacy wound-closure lesson with basic wound care and dressing, including minor-wound cleaning, clean dressings and referral for serious wounds or suspected infection. Sources reviewed: Mayo Clinic, Cuts and scrapes: First aid, https://www.mayoclinic.org/first-aid/first-aid-cuts/basics/art-20056711; American Red Cross, Wounds, https://www.redcross.org/take-a-class/resources/learn-first-aid/wounds. Simplified bleeding-control and woodworking schematics are educational reminders, not clinical or technical validation. Added checks for SVG parsing, style class availability, day/night layout and print filters. 165 of 204 steps have dedicated art; 39 remain. Do not invent rope crossings, medical procedure illustrations or trap mechanisms just to reach 100% coverage. Device visual review and subject-matter review are still required.

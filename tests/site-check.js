@@ -23,6 +23,7 @@ const vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 const BASE_URL = process.env.SITE_URL || 'http://localhost:8765/';
 const STATIC_ONLY = process.argv.includes('--static');
+require('node:child_process').execFileSync(process.execPath, [path.join(ROOT, 'tools/guide-index.js'), '--check']);
 const failures = [];
 const fail = (check, msg) => failures.push(`[${check}] ${msg}`);
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -58,9 +59,29 @@ function checkTarget(check, from, href) {
   if (anchor && target.endsWith('.html') && !idsIn(read(target)).has(anchor)) fail(check, `${from} → ${href}: no id="${anchor}" in ${target}`);
 }
 
+/* Personal edition version labels must come from the APK manifest, not stale HTML. */
+try {
+  const home=read('index.html'), about=read('about.html');
+  for(const [html,marker,label] of [[home,'home','Personal US Edition'],[home,'footer','Last Light · Personal US Edition'],[about,'about','Personal US Offline Edition']]){
+    const expected='data-personal-text="'+label+'" data-personal-build="'+marker+'"';
+    if(html.split(expected).length!==2)throw Error('Missing unique version marker: '+marker);
+  }
+  const manifest=read('android/AndroidManifest.xml');
+  const ver=manifest.match(/android:versionName="([^"]+)"/)?.[1];
+  if(!ver||read('android/release-candidate.txt').trim()!==ver)throw Error('Candidate and manifest disagree');
+  if(!read('android/build-preview.sh').includes('python3 android/stamp-release.py android/AndroidManifest.xml android-build/assets/site'))throw Error('Missing APK version stamping');
+} catch(e){fail('personal-version',e.message);}
+
 /* Parse the shared calculator script before launching browser tests. */
 try { new vm.Script(read('assets/js/calc.js'), { filename: 'assets/js/calc.js' }); }
 catch (e) { fail('calc-syntax', e.message); }
+
+/* Parse and evaluate practical skill data before browser checks. */
+try {
+  const data = vm.runInNewContext(read('assets/js/skills-data.js')+'\nSKILLS;', {}, { filename:'assets/js/skills-data.js' });
+  if(!Array.isArray(data)||!data.length||data.some(s=>!Array.isArray(s.steps)||!s.steps.length))throw Error('Missing practical skill data');
+  new vm.Script(read('assets/js/skills.js'), { filename:'assets/js/skills.js' });
+} catch(e) { fail('skills-syntax',e.message); }
 
 /* Offline evidence ranking and deterministic water storage regressions. */
 try {
@@ -82,6 +103,8 @@ try {
   if(h.selectAndroidEvidence(candidates,true,false,true)[1]?.type!=='zim')throw Error('Detailed answer did not select a distinct relevant source');
   if(h.selectAndroidEvidence([candidates[0],candidates[3]],true,false,true).length!==1)throw Error('Weak second source accepted');
   if(h.selectAndroidEvidence(candidates,true,true,false).length!==4)throw Error('Reference-only coverage regressed');
+  const duplicateEvidence=[{type:'pdf',score:20,h:{id:'a',text:'A matching passage'}},{type:'zim',score:19,h:{id:'z',text:'A  matching passage'}},{type:'original',score:17,h:{s:'Other',t:'Different relevant evidence'}}];
+  if(h.selectAndroidEvidence(duplicateEvidence,true,false,true)[1]?.type!=='original')throw Error('Repeated passage displaced independent evidence');
   const heat=h.heatEmergencyAnswer('What are the differences between heat exhaustion and heat stroke, and how should I respond to each? Use my offline reference library.');
   if(!heat?.includes('Call 911 immediately')||!heat.includes('begin active cooling')||!heat.includes('sweating does not rule out')||!heat.includes('HEAT EXHAUSTION: Heavy sweating'))throw Error('Heat emergency safety guidance missing');
   if(h.heatEmergencyAnswer('Quote the exact passage about heat stroke from my PDF')!==null||h.heatEmergencyAnswer('How do I use a compass?')!==null)throw Error('Heat route intercepted unrelated or quotation question');
@@ -151,6 +174,16 @@ for (const f of ['sitemap.xml', 'llms.txt']) if (!exists(f)) fail('seo', `${f} m
   for (const m of src.matchAll(/sos:'([a-z]+)'/g)) if (!ids.has(m[1])) fail('search', `search entry links to emergency card "${m[1]}" which doesn't exist`);
 }
 
+for (const personal of [false, true]) {
+  const hostname = personal ? 'last-light.reference.local' : 'localhost';
+  const { guideSearch } = loadScript('assets/js/search.js', { location: { hostname, pathname: '/' } });
+  const recovery = guideSearch('library recovery', 100).find(entry => entry.id === 'library-recovery');
+  if (Boolean(recovery) !== personal) fail('search', 'Recovery visibility on ' + hostname);
+  if (recovery) checkTarget('search', 'index.html', recovery.file + recovery.anchor);
+  const prompt = guideSearch('system prompt', 100).some(entry => entry.id === 'aria-prompt');
+  if (prompt === personal) fail('search', 'Desktop prompt visibility on ' + hostname);
+}
+
 /* ── 5. Book catalogue: covers exist ────────────────────────────── */
 const books = loadScript('assets/js/library-data.js').LIBRARY_PDFS || [];
 for (const b of books) if (!exists('assets/covers/' + b.file.replace(/\.pdf$/, '.jpg'))) fail('covers', `no cover for ${b.file} (run make-covers.sh)`);
@@ -177,6 +210,23 @@ async function browserChecks() {
   let chromium;
   try { ({ chromium } = require('playwright')); } catch (e) { fail('browser', 'playwright not installed — npm i playwright'); return; }
   const browser = await chromium.launch();
+  // Exercise the exact script injected into native Kiwix, including custom
+  // archive styles, dynamically inserted catalogue cards and mode reversal.
+  const contrastPage=await browser.newPage();
+  try{
+    await contrastPage.setContent('<body style="background:#14191c;color:#e7e8e9"><style>.custom-book{background:white!important}.custom-book h3,.custom-book p{color:#e7e8e9!important}</style><div class="custom-book"><h3>Three Days Emergency Preparedness</h3><p>Various</p></div>');
+    await contrastPage.addScriptTag({content:read('assets/js/kiwix-reader-theme.js')});
+    await contrastPage.evaluate(()=>window.llKiwixTheme(true,false));
+    const colors=()=>contrastPage.locator('.custom-book').first().evaluate(el=>({bg:getComputedStyle(el).backgroundColor,fg:getComputedStyle(el.querySelector('h3')).color}));
+    let color=await colors();
+    if(color.bg!=='rgb(36, 43, 48)'||color.fg!=='rgb(231, 232, 233)')fail('kiwix-contrast','Custom archive card colors incorrect '+JSON.stringify(color));
+    await contrastPage.evaluate(()=>{const e=document.querySelector('.custom-book').cloneNode(true);e.removeAttribute('style');document.body.append(e);});
+    await contrastPage.waitForFunction(()=>getComputedStyle(document.querySelectorAll('.custom-book')[1]).backgroundColor==='rgb(36, 43, 48)');
+    await contrastPage.evaluate(()=>window.llKiwixTheme(false,false));
+    color=await colors();if(color.bg!=='rgb(255, 255, 255)')fail('kiwix-contrast','Original background not restored');
+    await contrastPage.evaluate(()=>window.llKiwixTheme(true,true));
+    if(await contrastPage.locator('#ll-reader-night').count()!==1)fail('kiwix-contrast','Night filter missing');
+  }finally{await contrastPage.close();}
   // Structural checks must not depend on live UK map providers. Simulate
   // their documented offline failure, without substituting local assets or
   // relaxing any page/diagram assertions. The separate native PMTiles tests
@@ -214,6 +264,154 @@ async function browserChecks() {
     }
     for (const e of errors) fail('js-error', `${p}: ${e}`);
   }
+
+  // Emergency print control remains visible on mobile and invokes the browser print fallback.
+  await page.goto(BASE_URL + "quick-reference.html");
+  const printCard=page.locator("#print-emergency-card");
+  if(!await printCard.isVisible())fail("emergency-print","Mobile print control hidden");
+  await page.evaluate(()=>{window.print=()=>{window.__cardPrinted=true;};});
+  await printCard.click();
+  if(!await page.evaluate(()=>window.__cardPrinted===true))fail("emergency-print","Browser print fallback not invoked");
+  await page.emulateMedia({media:"print"});
+  if(await printCard.isVisible())fail("emergency-print","Print controls visible on printed card");
+  await page.emulateMedia({media:"screen"});
+
+  // Keep the two links to the quick reference sheet distinct from emergency step cards.
+  await page.goto(BASE_URL + "print-essentials.html");
+  if(await page.locator('.pe-actions a[href="quick-reference.html"]').innerText()!=="Quick Reference Sheet"||await page.locator('.pe-kit a[href="quick-reference.html"] strong').innerText()!=="2 · Quick Reference Sheet")fail("print-kit-labels","Quick Reference Sheet labels inconsistent");
+
+  for(const [path,selector] of [["print-essentials.html","#print-emergency-steps"],["cards.html","#print-wallet-cards"]]){
+    await page.goto(BASE_URL + path);
+    const action=page.locator(selector);
+    if(!await action.isVisible()||await action.getAttribute("href")!=="/native/print-emergency-card")fail("print-kit",path+": missing print action");
+    await page.evaluate(()=>{window.print=()=>{window.__kitPrinted=true;};});
+    await action.click();
+    if(!await page.evaluate(()=>window.__kitPrinted===true))fail("print-kit",path+": browser fallback failed");
+  }
+  if(!await page.locator("#sidebar").evaluate(el=>el.classList.contains("sidebar"))||!await page.locator(".site-header").isVisible())fail("wallet-layout","Missing standard navigation shell");
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))fail("wallet-layout","Wallet page wider than mobile screen");
+
+  await page.goto(BASE_URL + "skills.html");
+  await page.evaluate(()=>{window.skillsOpen("2.1");window.skillsStepNav(1);window.print=()=>{window.__skillPrinted=true;};});
+  await page.locator(".sm-print-btn").click();
+  if(!await page.evaluate(()=>window.__skillPrinted&&document.querySelectorAll("#skill-print-sheet .print-step").length>=5&&document.querySelector("#sm-body .sm-step-title")))fail("skills-print","Print snapshot did not preserve live step");
+  await page.emulateMedia({media:"print"});
+  if(!await page.locator("#skill-print-sheet").isVisible())fail("skills-print","Print-only sheet missing");
+  await page.emulateMedia({media:"screen"});
+  if(await page.locator("#skill-print-sheet").isVisible())fail("skills-print","Print sheet visible in reading mode");
+
+  // Traverse practical-skill steps and ensure each displayed diagram belongs to the active step.
+  await page.goto(BASE_URL + "skills.html");
+  await page.locator('#skills-query').fill('compass');
+  if(await page.locator('#skills-grid .skill-card').count()===0||await page.locator('#skills-grid .skill-card').count()>=36)fail('skills-search','Compass filter did not narrow skills');
+  await page.locator('#skills-query').fill('unmatchable-skill-123');
+  if(await page.locator('#skills-grid .skill-card').count()!==0)fail('skills-search','No-match filter returned skills');
+  await page.locator('#skills-query').fill('');
+  const skillArtIssues = await page.evaluate(() => {
+    const issues = [];
+    let reused = 0;
+    for (const skill of SKILLS) {
+      window.skillsOpen(skill.id);
+      const seen = new Set();
+      for (let i=0;i<skill.steps.length;i++) {
+        window.skillsStepNav(1);
+        const step=skill.steps[i];
+        const body=document.getElementById("sm-body");
+        const actual=body.querySelector(".sm-svg-wrap");
+        const expected=step.svg && skill.steps.filter(x=>x.svg===step.svg).length===1;
+        const key=skill.id+"-"+(i+1);
+        if(body.querySelector(".sm-step-title")?.textContent!==step.title)issues.push(key+": wrong step title");
+        if(!!actual!==!!expected)issues.push(key+": incorrect diagram presence");
+        if(!!body.querySelector('.sm-text-only')===!!expected)issues.push(key+": incorrect text-only label");
+        if(actual){
+          if(actual.dataset.stepDiagram!==String(i+1))issues.push(key+": incorrect diagram step");
+          const svg=actual.querySelector("svg");
+          if(!svg||seen.has(svg.outerHTML))issues.push(key+": missing or repeated diagram");
+          if(svg){seen.add(svg.outerHTML);if(svg.dataset.artworkSource){
+            reused++;
+            if(svg.querySelector("[data-s]"))issues.push(key+": unselected animation frames remain");
+            for(const el of svg.querySelectorAll("[href]")){
+              const target=el.getAttribute("href");
+              if(target?.startsWith("#")&&!Array.from(svg.querySelectorAll("[id]")).some(x=>x.id===target.slice(1)))issues.push(key+": missing SVG reference");
+            }
+          }}
+        }
+      }
+      if(skill.steps.length>1){
+        window.skillsStepNav(-1);
+        if(document.getElementById("sm-body").querySelector(".sm-step-title")?.textContent!==skill.steps[skill.steps.length-2].title)issues.push(skill.id+": previous step incorrect");
+      }
+      document.getElementById("sm-close").click();
+    }
+    if(reused<50)issues.push("Expected at least 50 reused step-specific diagrams, found "+reused);
+    for(const skill of SKILLS.filter(s=>s.category==="knots")){
+      if(skill.steps.some(st=>!st.svg||skill.steps.filter(x=>x.svg===st.svg).length!==1))issues.push("Missing unique ropework illustration: "+skill.id);
+    }
+    const transition=SKILLS.find(s=>s.id==="4.4").steps[4].svg;
+    if(!transition?.includes('data-artwork-frame="3-4"')||!transition.includes('Before the roll')||!transition.includes('After rolling toward you'))issues.push("Recovery transition artwork missing");
+    const original=SKILLS.flatMap(s=>s.steps).filter(step=>step.svg?.includes("data-original-schematic")).length;
+    if(original!==137)issues.push("Expected 137 new schematic illustrations, found "+original);
+    const bleed=SKILLS.find(s=>s.id==="4.1");
+    if(bleed.steps.some(s=>s.timer)||!bleed.steps[0].body.includes("911"))issues.push("Bleeding care must not depend on a fixed timer");
+    const infant=SKILLS.find(s=>s.id==="4.3").steps.find(s=>s.title==="Infant Choking");
+    if(!infant.body.includes("heel of the hand")||!infant.body.includes("911"))issues.push("Infant choking correction regressed");
+    return issues;
+  });
+  for(const issue of skillArtIssues)fail("skills-artwork",issue);
+  const inventory=await page.evaluate(()=>({skills:SKILLS.length,steps:SKILLS.reduce((n,s)=>n+s.steps.length,0),illustrated:SKILLS.reduce((n,s)=>n+s.steps.filter(st=>st.svg&&s.steps.filter(x=>x.svg===st.svg).length===1).length,0),header:document.getElementById("skills-count").textContent,rabbit:SKILLS.find(s=>s.id==="5.3").steps[5].body,fire:SKILLS.find(s=>s.id==="1.3").instructorNotes.mistake}));
+  if(inventory.skills!==36||inventory.steps!==204||inventory.illustrated!==196||!inventory.header.includes("196/204"))fail("skills-inventory","Incorrect practical skill totals");
+  if(!inventory.rabbit.includes("40°F")||!inventory.fire.includes("Never teach"))fail("skills-consistency","Safety revisions regressed");
+  // Verify schematic style definitions and the display/print modes on a representative wound-care illustration.
+  await page.evaluate(()=>{window.skillsOpen("4.6");window.skillsStepNav(1);});
+  const artStyleIssues=await page.evaluate(()=>{
+    const problems=[];
+    const selectors=new Set();
+    for(const sheet of document.styleSheets){try{for(const rule of sheet.cssRules){for(const match of (rule.selectorText||"").matchAll(/\.([a-zA-Z][\w-]*)/g))selectors.add(match[1]);}}catch(e){}}
+    const classes=new Set();
+    for(const skill of SKILLS)for(const step of skill.steps)if(step.svg?.includes("data-original-schematic")){
+      const root=new DOMParser().parseFromString(step.svg,"image/svg+xml");
+      if(root.querySelector("parsererror"))problems.push(skill.id+": invalid SVG");
+      for(const el of root.querySelectorAll("[class]"))for(const name of el.getAttribute("class").split(/\s+/))classes.add(name);
+    }
+    for(const name of classes)if(!selectors.has(name))problems.push("Undefined schematic CSS class: "+name);
+    const svg=document.querySelector("#sm-body svg[data-original-schematic]");
+    const label=svg?.querySelector(".dg-tb");
+    if(!svg||!label||svg.getBoundingClientRect().width<=0||getComputedStyle(label).fill==="none")problems.push("Missing visible artwork/label");
+    const before=document.body.className;
+    for(const mode of ["mode-night","mode-day"]){
+      document.body.classList.remove("mode-night","mode-day","mode-hc","mode-nv");
+      document.body.classList.add(mode);
+      if(!svg||svg.getBoundingClientRect().height<=0||getComputedStyle(label).visibility==="hidden")problems.push(mode+": artwork not visible");
+    }
+    document.body.className=before;
+    return problems;
+  });
+  for(const issue of artStyleIssues)fail("skills-art-style",issue);
+  await page.emulateMedia({media:"print"});
+  if(await page.locator("#sm-body svg[data-original-schematic]").evaluate(el=>getComputedStyle(el).filter)!=="none")fail("skills-art-print","Modern schematic still inverted in print");
+  await page.emulateMedia({media:"screen"});
+  await page.locator("#sm-close").click();
+  // Mobile viewer works without network, retains the exact SVG, and preserves step navigation.
+  await page.evaluate(()=>window.skillsOpen("2.1"));
+  if(!(await page.locator(".sm-art-coverage").innerText()).includes("5 of 5"))fail("skills-coverage","Incorrect illustrated count");
+  await page.locator("#sm-next").click();
+  const originalSvg=await page.locator("#sm-body .sm-svg-wrap svg").evaluate(el=>el.outerHTML);
+  await page.context().setOffline(true);
+  try {
+    await page.locator(".sm-art-open").click();
+    if(!await page.locator("#sm-art-dialog").isVisible())fail("skills-zoom","Viewer not open");
+    if(await page.locator("#sm-body .sm-svg-wrap svg").count()!==0)fail("skills-zoom","Duplicate SVG while enlarged");
+    const fitWidth=await page.locator("#sm-art-stage svg").evaluate(el=>el.getBoundingClientRect().width);
+    await page.locator("#sm-art-plus").click();
+    if(await page.locator("#sm-art-scale").innerText()!=="150%"||await page.locator("#sm-art-stage svg").evaluate(el=>el.getBoundingClientRect().width)<=fitWidth)fail("skills-zoom","Zoom did not enlarge art");
+    await page.locator("#sm-art-fit").click();
+    if(await page.locator("#sm-art-scale").innerText()!=="100%")fail("skills-zoom","Fit failed");
+    await page.locator("#sm-art-close").click();
+    if(await page.locator("#sm-art-dialog").isVisible()||await page.locator("#sm-body .sm-svg-wrap svg").evaluate(el=>el.outerHTML)!==originalSvg)fail("skills-zoom","Original artwork not restored");
+    await page.locator("#sm-next").click();
+    if(await page.locator("#sm-counter").innerText()!=="Step 2 of 5")fail("skills-zoom","Step navigation changed");
+    await page.locator("#sm-close").click();
+  } finally { await page.context().setOffline(false); }
 
   // Prev/Next walks the guide in menu order and never repeats a page.
   const deskContext = await structuralContext({ viewport: { width: 1280, height: 900 } });
@@ -406,6 +604,11 @@ async function browserChecks() {
   await desk.goto(BASE_URL + 'sections/energy.html'); await desk.waitForSelector('.calc[data-calc=solar] .calc-ov');
   if (await desk.$eval('.calc[data-calc=solar] [data-o=bat]', e => e.textContent) !== '275 Ah at 12 V') fail('calc', 'solar battery for 550 Wh/day is not 275 Ah (the page’s worked example)');
 
+  const solarCalc='.calc[data-calc=solar]';
+  await desk.locator(solarCalc+' input[id$=h]').fill('0');
+  if(await desk.locator(solarCalc+' [data-o=pv]').textContent()!=='Enter valid values')fail('calc','Zero sunlight must not produce a sizing estimate');
+  await desk.locator(solarCalc+' input[id$=h]').fill('4');
+  if(await desk.locator(solarCalc+' [data-o=bat]').textContent()!=='275 Ah at 12 V')fail('calc','Valid solar input failed to recover');
   // Emergency water decision aid: reject suspected chemical contamination even when boiling is available.
   const wt = '.calc[data-calc=watertreat]';
   await desk.goto(BASE_URL + 'sections/food.html');
@@ -418,6 +621,18 @@ async function browserChecks() {
   await desk.locator(wt + ' select[id$=look]').selectOption('2');
   if (await desk.$eval(wt + ' [data-o=decision]', e => e.textContent) !== '16 drops') fail('calc', 'EPA double dose must be 16 drops');
 
+  // US printable household plan: check generated labels and preserved entries.
+  await desk.goto(BASE_URL + 'sections/prepping.html');
+  const prepPlan='.calc[data-calc=prepplan]';
+  await desk.waitForSelector(prepPlan+' .pp-foot');
+  const planFooter=await desk.locator(prepPlan+' .pp-foot').textContent();
+  const planForm=await desk.locator(prepPlan+' .pp-form').innerText();
+  if(!planFooter.includes('911')||!planFooter.includes('1-800-222-1222')||/999 for emergencies|NHS 111|105 power cut|BBC local radio/i.test(planFooter+' '+planForm))fail('personal-prep-plan','Legacy UK emergency contact guidance');
+  await desk.locator(prepPlan+' [name=oc]').fill('Test out-of-area contact');
+  await desk.reload();
+  await desk.waitForSelector(prepPlan+' [name=oc]');
+  if(await desk.locator(prepPlan+' [name=oc]').inputValue()!=='Test out-of-area contact')fail('personal-prep-plan','Saved contact not retained');
+  await desk.locator(prepPlan+' [name=oc]').fill('');
   // US stockpile regression: six people for 90 days, one gallon and 2,000 kcal each daily.
   await desk.goto(BASE_URL + 'sections/prep-stockpile.html');
   const sp = '.calc[data-calc=stockpile]';
@@ -452,9 +667,16 @@ async function browserChecks() {
   if(!(await desk.$eval(vl+' .vl-bar',e=>e.classList.contains('over')))) fail('calc-us','vehicle overload warning not activated');
   const vr = '.calc[data-calc=vanrange]';
   await desk.waitForSelector(vr+' [data-o=mi]', {state:'attached'});
-  for(const [k,v] of [['t',37.85411784],['j',0],['e',20],['n',0],['h',0]]) await setCalc(vr+' input[id$='+k+']',v);
+  for(const [k,v] of [['t',10],['j',0],['e',20],['n',0],['h',0]]) await setCalc(vr+' input[id$='+k+']',v);
   await setCalc(vr+' select[id$=u]','mpg');
   if(await amount(vr+' [data-o=mi]')!==200) fail('calc-us','10 US gallons at 20 mpg should give 200 miles');
+  await setCalc(vr+' input[id$=e]',0);
+  if(await desk.locator(vr+' [data-o=mi]').textContent()!=='Enter valid values')fail('calc-us','Zero economy returned a range estimate');
+  await setCalc(vr+' input[id$=e]',20);
+  if(await amount(vr+' [data-o=mi]')!==200)fail('calc-us','Range did not recover after invalid input');
+  const vp='.calc[data-calc=vanpower]';
+  for(const [k,v] of [['f',20],['g',16],['p',2],['w',2]]) await setCalc(vp+' input[id$='+k+']',v);
+  if(await desk.$eval(vp+' [data-o=h2o]',e=>e.textContent)!=='5 days')fail('calc-us','RV 20 gal / 2 people / 2 gal should last 5 days');
 
   // Sun clock: London midsummer noon sun stands about 62° high; the overhang shades the window then.
   await desk.goto(BASE_URL + 'sections/shelter.html'); await desk.waitForSelector('.calc[data-calc=sun] .calc-ov', { timeout: 5000 }).catch(() => fail('calc', 'shelter.html: sun clock did not render'));
@@ -648,6 +870,27 @@ async function browserChecks() {
   });
   await personal.addInitScript(()=>{window.LastLightAI={status:()=>JSON.stringify({available:true,model:'',state:'idle'}),start:()=>false,cancel:()=>{}};});
   const pHome = await personal.newPage();
+  await pHome.goto("http://last-light.reference.local/quick-reference.html");
+  const nativePrint=pHome.locator("#print-emergency-card");
+  if(!await nativePrint.isVisible()||await nativePrint.getAttribute("href")!=="/native/print-emergency-card")fail("emergency-print","Native print action missing");
+  await pHome.goto('http://last-light.reference.local/sections/bug-out-bag.html');
+  const bagText=await pHome.locator('.content-wrapper').innerText();
+  if(!bagText.includes('At least 1 US gallon/person/day')||!bagText.includes('At least 3 US gallons of stored water')||bagText.includes('3 L/person/day')||bagText.includes('local/BBC'))fail('bag-us-consistency','Inconsistent water or broadcast guidance');
+  if(!await pHome.locator('body').evaluate(e=>e.classList.contains('ll-personal-static-art')))fail('personal-art','Static decoration mode missing');
+  if(await pHome.locator('.sec-art .sa-ring').count()&&await pHome.locator('.sec-art .sa-ring').first().evaluate(e=>getComputedStyle(e).animationName)!=='none')fail('personal-art','Decorative animations still running');
+  await pHome.goto('http://last-light.reference.local/about.html');
+  if(!await pHome.locator('#personal-about').isVisible()||!await pHome.locator('#personal-about').innerText().then(v=>v.includes('What we built')&&v.includes('Bunker Bot')))fail('personal-about','Personal About missing');
+  if(await pHome.locator('#sidebar a[href="changelog.html"]').count())fail('personal-about','Changelog still in sidebar');
+  if(await pHome.locator('#personal-about a[href="https://github.com/hamtechautomation/survivalai"]').count()!==1)fail('personal-about','Original attribution missing');
+  await pHome.goto('http://last-light.reference.local/changelog.html');await pHome.waitForURL('**/about.html');
+  await pHome.waitForFunction(()=>typeof window.guideSearch==='function');
+  if(await pHome.evaluate(()=>window.guideSearch('changelog version history',100).some(e=>e.section==='changelog')))fail('personal-about','Changelog appears in search');
+  // Cross-section combustion guidance must not contradict the US home safety guidance.
+  for(const [page,required,forbidden] of [['bug-out-bag','An open window or CO alarm does not make indoor use safe','used outdoors or in a well-ventilated space'],['fire-warmth','without obstructing exits, required ventilation','HETAS-installed'],['field-shelter','A smoke hole does not establish safety','a stone hearth with a smoke hole'],['shelter','Do not substitute improvised ductwork','two cardboard tubes']]){
+    await pHome.goto('http://last-light.reference.local/sections/'+page+'.html');
+    const body=await pHome.locator('.content-wrapper').innerText();
+    if(!body.includes(required)||body.includes(forbidden))fail('combustion-safety','Inconsistent active guidance: '+page);
+  }
   // Verify the actual offline engineering pages and printable water card agree with US safety guidance.
   for(const [page,selector,required,forbidden] of [
     ['build-water','#wells','Never enter a well','A lowered candle'],
@@ -678,10 +921,25 @@ async function browserChecks() {
       livestock:check('livestock poultry state agriculture','prep-rural-4')?.title,
       water:check('water systems rainwater harvesting head pressure','build-water-overview')?.file,
       structures:check('rafter span timber framing','build-structures-overview')?.file,
-      legacy:window.guideSearch('Yorkshire Cumbria Wales Scottish Highlands',100).some(e=>/^region-/.test(e.section))
+      legacy:window.guideSearch('Yorkshire Cumbria Wales Scottish Highlands',100).some(e=>/^region-/.test(e.section)),
+      hiddenBotany:!!check('Botanical Illustrations and Lookalike Practice','climate-uk-edibles'),
+      readiness:check('medical readiness medication allergies emergency contacts','medical-readiness-quick')?.anchor,
+      utility:check('older disabled relatives utility medical needs','family-prepping-5')?.content
     };
   });
-  if(usSearch.bunker!=='US Safe Room Permits and Building Rules'||usSearch.livestock!=='US Livestock Care and Local Rules'||usSearch.water!=='sections/build-water.html'||usSearch.structures!=='sections/build-structures.html'||usSearch.legacy)fail('personal-us-search','US metadata or legacy filtering incorrect: '+JSON.stringify(usSearch));
+  if(usSearch.bunker!=='US Safe Room Permits and Building Rules'||usSearch.livestock!=='US Livestock Care and Local Rules'||usSearch.water!=='sections/build-water.html'||usSearch.structures!=='sections/build-structures.html'||usSearch.legacy||usSearch.hiddenBotany)fail('personal-us-search','US metadata or legacy filtering incorrect: '+JSON.stringify(usSearch));
+  if(usSearch.readiness!=='#quick-ref'||!usSearch.utility?.includes('no guaranteed priority restoration')||usSearch.utility.includes('priority services register'))fail('personal-us-search','Medical readiness or utility search metadata incorrect');
+  // Exercise the three dynamically rendered gear destinations through real search taps.
+  for (const [query, anchor] of [['Water & Purification Gear','cat-water'],['Medical Gear & First Aid Supplies','cat-medical'],['Bug-Out Bag Contents','cat-bob']]) {
+    await pHome.goto('http://last-light.reference.local/index.html');
+    await pHome.locator('#personal-search').click();
+    await pHome.waitForFunction(()=>typeof window.guideSearch==='function');
+    await pHome.locator('.palette-input').fill(query);
+    const link = pHome.locator('.palette-item[href="gear.html#'+anchor+'"]').first();
+    await link.click({timeout:10000});
+    await pHome.locator('#'+anchor).waitFor({state:'attached',timeout:10000});
+    if (new URL(pHome.url()).hash !== '#'+anchor) fail('search-gear','Wrong destination for '+query);
+  }
   await pHome.goto('http://last-light.reference.local/index.html');
   await pHome.locator('#aria-toggle').click();
   await pHome.waitForFunction(()=>document.querySelector('.aria-status-label')?.textContent.includes('Offline reference search'));
@@ -930,6 +1188,22 @@ async function browserChecks() {
 
 
 
+  // Active apartment guidance must not suggest indoor use of outdoor-only stoves.
+  await pHome.goto('http://last-light.reference.local/sections/prep-urban.html');
+  const urbanText=await pHome.locator('.content-wrapper').innerText();
+  if(!urbanText.includes('Never use outdoor-only camping stoves')||urbanText.includes('Cook on a camping stove by an open window'))fail('personal-urban','Unsafe indoor cooking guidance');
+  await pHome.goto('http://last-light.reference.local/sections/climate.html');
+  if(await pHome.locator('.otp-list a[href="#uk-edibles"]').count()||await pHome.locator('.toc a[href="#uk-edibles-table"]').isVisible())fail('personal-us-archive','Hidden botanical navigation leaked');
+  // All interactive climate profiles must use the revised US-facing guidance.
+  const climateIds=await pHome.locator('#zone-picker .zone-btn').evaluateAll(nodes=>nodes.map(n=>n.dataset.zoneId));
+  if(climateIds.length!==7||climateIds[0]!=='humid-subtropical')fail('personal-climate','Missing Mid-South climate profile');
+  for(const id of climateIds){
+    await pHome.locator('#zone-picker [data-zone-id="'+id+'"]').click();
+    await pHome.waitForFunction(id=>{const panel=document.querySelector('#zone-info-rendered');return panel?.dataset.renderedZone===id&&panel.classList.contains('visible');},id);
+    const climate=await pHome.locator('#zone-info-rendered').innerText();
+    if(!/Food Readiness/i.test(climate)||/Key Edibles|UK.s best dry tinder|Rivers run south|single candle provides meaningful heat|Solar still \(2L\/day/i.test(climate))fail('personal-climate','Legacy climate advice visible: '+id);
+    if(id==='humid-subtropical'&&(!climate.includes('Mississippi')||!climate.includes('Tornadoes')))fail('personal-climate','Missing regional hazards');
+  }
   // Original British archives are retained in HTML but not displayed in the personal US edition.
   for(const [page,count,anchor] of [['prep-van',2,'weight'],['prep-rural',1,'fig-petrol-law-archive'],['prep-urban',1,'official-guidance'],['prep-bunkers',2,'law'],['field-shelter',1,'law']]){
     await pHome.goto('http://last-light.reference.local/sections/'+page+'.html');
@@ -939,10 +1213,20 @@ async function browserChecks() {
     for(const a of await archives.all())if(await a.isVisible())fail('personal-us-archive','British archive visible: '+page);
     if(page!=='prep-rural'&&!(await pHome.locator('#'+anchor).isVisible()))fail('personal-us-archive','US section missing: '+page);
   }
+  // Previously saved bookmarks must not bypass the US regional navigation.
+  for(const region of ['yorkshire','cumbria','peak-district','wales','scottish-highlands']){
+    await pHome.goto('http://last-light.reference.local/sections/region-'+region+'.html');
+    await pHome.waitForURL('**/sections/regions.html');
+  }
   await pHome.goto('http://last-light.reference.local/ai-setup.html');
   await pHome.waitForFunction(()=>document.querySelector('#android-ai-setup')?.hidden===false);
   if(await pHome.locator('#desktop-ai-setup').isVisible()||!(await pHome.locator('#android-ai-setup').isVisible()))fail('personal-ai-setup','Desktop instructions visible or Android instructions missing');
+  await pHome.goto('http://last-light.reference.local/print-essentials.html');
+  for(const selector of ["#print-essentials-header","#print-emergency-steps"]){
+    if(await pHome.locator(selector).getAttribute("href")!=="/native/print-emergency-card")fail("emergency-print","Missing native emergency step cards route");
+  }
   await pHome.goto('http://last-light.reference.local/cards.html');
+  if(await pHome.locator("#print-wallet-cards").getAttribute("href")!=="/native/print-emergency-card")fail("emergency-print","Missing native wallet print route");
   await pHome.waitForFunction(()=>document.querySelector('#card-android-ai')?.hidden===false);
   if(await pHome.locator('.wallet-card[data-personal-hide]').isVisible()||!(await pHome.locator('#card-android-ai').isVisible()))fail('personal-cards','Wrong AI setup card visible');
   if(!(await pHome.locator('#card-bleach-us').textContent()).includes('6 drops')||!(await pHome.locator('#card-foraging-us').textContent()).includes('cannot prove edibility')||!(await pHome.locator('#card-dental-us').textContent()).includes('Do not self-prescribe antibiotics'))fail('personal-cards','Revised safety cards missing');
@@ -951,10 +1235,45 @@ async function browserChecks() {
   await pHome.emulateMedia({media:'print'});
   const printCards=await pHome.evaluate(()=>[...document.querySelectorAll('.wallet-card')].filter(c=>getComputedStyle(c).display!=='none').map(c=>({title:c.querySelector('h3')?.textContent,width:c.getBoundingClientRect().width,clipped:c.scrollHeight>c.clientHeight+2||c.scrollWidth>c.clientWidth+2})));
   if(!printCards.length||printCards.some(c=>Math.abs(c.width-336)>1||c.clipped))fail('personal-cards','Print card width or clipping: '+JSON.stringify(printCards));
+  if(await pHome.locator('.section-hero').isVisible()||await pHome.locator('.site-header').isVisible())fail('personal-cards','Screen header visible in printed wallet cards');
   if(await pHome.locator('.wallet-card[data-personal-hide]').isVisible()||!(await pHome.locator('#card-android-ai').isVisible()))fail('personal-cards','Incorrect print AI setup card');
   await pHome.emulateMedia({media:'screen'});
   await pHome.goto('http://last-light.reference.local/literature.html');
   await pHome.waitForFunction(()=>[...document.querySelectorAll('.book-card')].some(c=>c.textContent.includes('Wouxun KG-935G User Manual')&&c.querySelector('.book-link')?.getAttribute('href')?.includes('native=11111111')));
+  // Android shelf categories must describe the replacement titles, not the original IDs.
+  const categoryCheck=await pHome.evaluate(()=>Object.fromEntries(['4','12','30','41','45','46','47','48','57','58','59','60'].map(id=>[id,document.querySelector('.book-card[data-id="'+id+'"]')?.dataset.cat])));
+  const expectedCategories={'4':'survival','12':'survival','30':'agriculture','41':'survival','45':'survival','46':'survival','47':'comms','48':'comms','57':'comms','58':'survival','59':'survival','60':'comms'};
+  for(const [id,cat] of Object.entries(expectedCategories))if(categoryCheck[id]!==cat)fail('library-subjects','Wrong category for '+id);
+  if(await pHome.locator('#native-collection-grid .pdf-card').count()!==34)fail('library-subjects','32 active original titles plus two priority extras expected');
+  if(await pHome.locator('#library-settings').evaluate(e=>e.open))fail('library-settings','Settings must start collapsed');
+  if(await pHome.locator('#native-collection-grid .pdf-card[data-priority="1"]').count()!==5)fail('library-settings','Five priority books must appear once in essential collection');
+  if(await pHome.locator('#essential-priority').count())fail('library-settings','Separate priority list must be removed');
+  const libraryOrder=await pHome.evaluate(()=>{const a=document.getElementById('native-original-panel'),b=document.getElementById('library-settings'),c=document.getElementById('native-collection-count'),g=document.getElementById('native-collection-grid');const essential=[...g.querySelectorAll('.pdf-card-title')].map(e=>e.textContent);const refs=[...document.querySelectorAll('#book-grid .book-card[data-essential="1"]')];return {settingsLast:b===b.parentElement.lastElementChild,booksFirst:!!(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING),countAfter:!!(g.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING),unique:new Set(essential).size===essential.length,subjects:refs.length,files:new Set(refs.map(x=>x.dataset.essentialFile).filter(Boolean)).size,priority:refs.filter(x=>x.dataset.priority==='1').length};});
+  if(!libraryOrder.settingsLast||!libraryOrder.booksFirst||!libraryOrder.countAfter||!libraryOrder.unique||libraryOrder.subjects!==34||libraryOrder.files!==32||libraryOrder.priority!==5)fail('library-settings','Essential catalogue or settings order incorrect: '+JSON.stringify(libraryOrder));
+  await pHome.locator('#library-settings > summary').click();
+  await pHome.locator('#native-original-search').fill('Bowditch');
+  if(await pHome.locator('#native-collection-grid .pdf-card').count()!==1)fail('library-search','Original title search failed');
+  await pHome.locator('#native-original-search').fill('');
+  await pHome.locator('#native-original-ready').check();
+  if(await pHome.locator('#native-collection-grid .pdf-card').count()!==0)fail('library-search','Unlinked originals shown in available-only filter');
+  await pHome.locator('#native-original-ready').uncheck();
+  if(await pHome.locator('#personal-ready-only').count()!==1)fail('library-search','Personal available-only control missing');
+
+  await pHome.locator('#native-original-category').selectOption('sanitation');
+  if(await pHome.locator('#native-collection-grid .pdf-card').count()!==2)fail('library-subjects','Sanitation category should contain two original references');
+  await pHome.locator('#native-original-category').selectOption('security');
+  if(await pHome.locator('#native-collection-grid .pdf-card').count()!==1)fail('library-subjects','Security category should contain one original reference');
+  await pHome.locator('#native-original-category').selectOption('legacy');
+  if(await pHome.locator('#native-collection-grid .pdf-card').count()!==1||!(await pHome.locator('#native-collection-grid').textContent()).includes('not US guidance'))fail('library-subjects','Legacy reference isolation failed');
+  await pHome.locator('#native-original-category').selectOption('all');
+  // Verify personal library layout at representative phone and tablet widths.
+  for(const width of [390,600,800,1280]){
+    await pHome.setViewportSize({width,height:900});
+    const layout=await pHome.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('main *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>document.documentElement.clientWidth+2&&!e.closest('.shelf-row,.table-scroll');}).slice(0,8).map(e=>({tag:e.tagName,id:e.id,cls:typeof e.className==='string'?e.className:'svg',right:Math.round(e.getBoundingClientRect().right)}))}));
+    if(layout.scroll>width+2)fail('personal-library-layout','Horizontal overflow at '+width+'px: '+JSON.stringify(layout));
+  }
+  await pHome.setViewportSize({width:390,height:844});
+
   await pHome.goto('http://last-light.reference.local/expansion.html');
   await pHome.waitForFunction(()=>!!document.querySelector('#tier1 a[href="/native/kiwix-open/22222222-2222-2222-2222-222222222222"]'));
   await pHome.goto('http://last-light.reference.local/maps.html');
@@ -1082,6 +1401,11 @@ async function browserChecks() {
   if(await pHome.locator('a[href="/native/scan-reference-folder"],a[href="/native/scan-zim-folder"]').count())fail('library-scan','unrelated scan controls remain on PDF library');
   await pHome.goto('http://last-light.reference.local/expansion.html');
   await pHome.waitForFunction(()=>!!document.querySelector('#personal-expansion a[href="/native/scan-zim-folder"]'));
+  if(await pHome.locator('#external-map-resources').isVisible()||await pHome.locator('#desktop-download-instructions').isVisible())fail('expansion-localization','Desktop-only references visible in Android');
+  if(!(await pHome.locator('#personal-map-formats').isVisible())||await pHome.locator('#expansion-map-intro a[href="maps.html"]').count()!==1)fail('expansion-localization','Missing native map entry point');
+  if(await pHome.locator('h2 .view-toggle').count())fail('expansion-layout','Shelf/List controls contaminate headings');
+  if(await pHome.evaluate(()=>/whole.?uk|great britain|northern england|yorkshire/i.test(document.querySelector('main').innerText)))fail('expansion-localization','UK map guidance still visible');
+
   if(await pHome.locator('#personal-expansion .btn-primary').first().getAttribute('href')!=='/native/kiwix-library')fail('library-folders','Kiwix not primary');
   if(await pHome.locator('#personal-expansion a[href="/native/change-zim-folder"]').count()!==1)fail('library-folders','change Kiwix folder missing');
   if(await pHome.locator('a[href="/native/scan-reference-folder"],a[href="/native/change-reference-folder"]').count())fail('library-folders','combined reference scan still visible');
@@ -1090,6 +1414,7 @@ async function browserChecks() {
   await pHome.goto('http://last-light.reference.local/sections/regions.html');
   if(await pHome.locator('#us-offline-map-note a[href="../maps.html"]').count()!==1||await pHome.getByText('US regional map tiles are not yet included in this build.',{exact:false}).count())fail('us-regions','Outdated map notice or missing offline map link');
   await pHome.goto('http://last-light.reference.local/literature.html');
+  if(!await pHome.locator('#library-settings').evaluate(e=>e.open))await pHome.locator('#library-settings > summary').click();
   await pHome.locator('#ll-recovery-panel > summary').click();
   await pHome.waitForFunction(()=>document.querySelector('#ll-recovery-status')?.textContent.includes('Inventory checked.'));
   const recovery=await pHome.evaluate(()=>{localStorage.setItem('aria-claude-key','private-test-only');localStorage.setItem('ll-ai-performance','fast-prompt');return window.llRecoveryBackup();});

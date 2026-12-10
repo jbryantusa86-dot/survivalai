@@ -26,7 +26,7 @@
     .pe-red { --pe-c: #e06060; } .pe-orange { --pe-c: var(--orange); } .pe-blue { --pe-c: #6fa3d8; } .pe-amber { --pe-c: var(--amber); }
     .pe-note { font-size: var(--fs-sm); color: var(--text-2); margin-top: 1.5rem; }
     @media print {
-      @page { size: A4; margin: 10mm; }
+      @page { size: letter; margin: 0.35in; }
       body { font-size: 8.6pt !important; }
       .section-header, .pe-actions, .pe-kit, .pe-intro { display: none !important; }
       .pe-print-title { display: block !important; font-size: 13pt; font-weight: 800; margin: 0 0 5pt; border-bottom: 2px solid #000; padding-bottom: 3pt; }
@@ -72,7 +72,7 @@
       <span class="page-title">Print the Essentials</span>
     </div>
     <div class="header-actions">
-      <button class="btn btn-sm btn-outline" data-print>Print</button>
+      <a id="print-essentials-header" class="btn btn-sm btn-outline no-print" href="/native/print-emergency-card" onclick="if(location.hostname!=='last-light.reference.local'){event.preventDefault();window.print();}">Print</a>
       <button id="aria-toggle" class="btn btn-sm btn-primary">Bunker Bot</button>
     </div>
   </header>
@@ -85,21 +85,21 @@
     </header>
 
     <div class="pe-actions">
-      <button type="button" class="btn btn-primary" onclick="window.print()">Print the emergency cards</button>
-      <a class="btn btn-outline" href="quick-reference.html">Emergency Card (1 page)</a>
+      <a id="print-emergency-steps" class="btn btn-primary no-print" href="/native/print-emergency-card" onclick="if(location.hostname!=='last-light.reference.local'){event.preventDefault();window.print();}">Print the emergency cards</a>
+      <a class="btn btn-outline" href="quick-reference.html">Quick Reference Sheet</a>
       <a class="btn btn-outline" href="cards.html">Wallet cards</a>
     </div>
 
     <p class="pe-intro">A complete paper kit is three things:</p>
     <div class="pe-kit">
-      <a href="#pe-cards"><strong>1 · These emergency cards</strong>Bleeding, CPR, choking, allergy, burns, cold, heat, seizure, stroke, low sugar, fractures, snakebite, poisoning, head injury, dehydration, plus power cut, flood, gas leak, water outage, evacuation and stuck in snow — about 6 sheets.</a>
-      <a href="quick-reference.html"><strong>2 · The Emergency Card</strong>One double-sided sheet: water purification, triage, radio frequencies, signals, navigation.</a>
+      <a href="#pe-cards"><strong>1 · These emergency cards</strong>Bleeding, CPR, choking, allergy, burns, cold, heat, seizure, stroke, low sugar, fractures, snakebite, poisoning, head injury, dehydration, plus power outage, flood, gas leak, water outage, evacuation and stuck in snow — about 6 sheets.</a>
+      <a href="quick-reference.html"><strong>2 · Quick Reference Sheet</strong>One double-sided sheet: water purification, triage, radio frequencies, signals, navigation.</a>
       <a href="cards.html"><strong>3 · Wallet cards</strong>Credit-card-size essentials to laminate and carry.</a>
     </div>
 
     <div class="pe-print-title">The Last Light Survival Guide — Emergency step cards</div>
     <div class="pe-grid" id="pe-cards"><p>Loading the cards…</p></div>
-    <p class="pe-note">These steps summarise the guide’s medical sections (named on each card). They are not a substitute for first-aid training. Call for help if you can — 911 (United States) · Poison Control: 1-800-222-1222.</p>
+    <p class="pe-note">These steps summarize the guide’s medical sections (named on each card). They are not a substitute for first-aid training. Call for help if you can — 911 (United States) · Poison Control: 1-800-222-1222.</p>
   </div>
   </main>
 

@@ -16,7 +16,7 @@ import android.widget.Toast;
 import java.io.*;
 import java.util.*;
 
-public final class MainActivity extends Activity {
+public class MainActivity extends Activity {
  private static final String HOST = "last-light.reference.local";
  private static final String HOME = "https://" + HOST + "/index.html";
  private static final int PICK = 21, PICK_RESOURCES = 22, PICK_PDF_FOLDER = 23, PICK_PDF_BATCH = 24, PICK_REFERENCE_FOLDER = 25, PICK_MAPS = 26, SAVE_WAYPOINTS = 28, PICK_MAP_FOLDER = 29;
@@ -801,6 +801,37 @@ public final class MainActivity extends Activity {
    return new WebResourceResponse(type,type.startsWith("text/")||type.contains("javascript")||type.equals("application/json")?"UTF-8":null,200,"OK",headers,stream);
   } catch(IOException e) {return error(404,"Not bundled in this preview");}
  }
+ private void startKiwix(WebView view,Intent intent){
+  // Only the trusted guide WebView supplies a display preference; archives
+  // remain isolated with no JavaScript bridge.
+  if(view==null){startActivity(intent);return;}
+  view.evaluateJavascript("(function(){try{return localStorage.getItem('display-mode')||'';}catch(e){return '';}})()",value->{
+   if(isFinishing()||isDestroyed())return;
+   try{String mode=new JSONArray("["+value+"]").optString(0,"");if(mode.equals("mode-nv")||mode.equals("mode-day")||mode.equals("mode-hc")||mode.isEmpty())intent.putExtra("display-mode",mode);}catch(Exception ignored){}
+   startActivity(intent);
+  });
+ }
+ private void printEmergencyCard(WebView view){
+  try{
+   Uri current=Uri.parse(view.getUrl()==null?"":view.getUrl());
+   if(!isLocal(current))return;
+   String path=current.getPath();
+   String job;
+   if("/quick-reference.html".equals(path))job="Last Light Quick Reference Sheet";
+   else if("/print-essentials.html".equals(path))job="Last Light Emergency Step Cards";
+   else if("/cards.html".equals(path))job="Last Light Wallet Cards";
+   else if("/skills.html".equals(path))job="Last Light Practical Skills";
+   else if("/index-print.html".equals(path))job="Last Light Master Index";
+   else if("/gear.html".equals(path))job="Last Light Gear Checklist";
+   else if("/home.html".equals(path)||"/tools.html".equals(path)||"/index.html".equals(path)||"/".equals(path))job="Last Light Reference";
+   else if(path!=null&&path.matches("/sections/[a-z0-9-]+\\.html"))job="Last Light Guide Section";
+   else {Toast.makeText(this,"Printing is not available for this page.",Toast.LENGTH_SHORT).show();return;}
+   android.print.PrintManager manager=(android.print.PrintManager)getSystemService(PRINT_SERVICE);
+   if(manager==null)throw new IllegalStateException("Print service unavailable");
+   android.print.PrintAttributes attrs=new android.print.PrintAttributes.Builder().setMediaSize(android.print.PrintAttributes.MediaSize.NA_LETTER).setColorMode(android.print.PrintAttributes.COLOR_MODE_MONOCHROME).build();
+   manager.print(job,view.createPrintDocumentAdapter(job),attrs);
+  }catch(Exception e){Toast.makeText(this,"Printing unavailable. Check Android print services.",Toast.LENGTH_LONG).show();}
+ }
  @Override public void onCreate(Bundle state) {
   super.onCreate(state);
   web=new WebView(this);setContentView(web);
@@ -812,7 +843,8 @@ public final class MainActivity extends Activity {
   s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
   s.setMediaPlaybackRequiresUserGesture(true);
   web.addJavascriptInterface(new NativePdf(),"LastLightPdf");
-  localBunker=new LocalBunker(this,this::refreshInferenceScreen);web.addJavascriptInterface(localBunker,"LastLightAI");
+  final boolean embeddedOnly=this instanceof EmbeddedPdfActivity;
+  if(!embeddedOnly){localBunker=new LocalBunker(this,this::refreshInferenceScreen);web.addJavascriptInterface(localBunker,"LastLightAI");}
   web.setWebViewClient(new WebViewClient(){
    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon){stopGps();stopCompass();if(localBunker!=null)localBunker.cancel();super.onPageStarted(view,url,favicon);}
    @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req){return asset(req);}
@@ -822,18 +854,23 @@ public final class MainActivity extends Activity {
      if(req.isForMainFrame()&&"/native/reader-fullscreen/on".equals(path)){readerFullscreen(true);return true;}
      if(req.isForMainFrame()&&"/native/reader-fullscreen/off".equals(path)){readerFullscreen(false);return true;}
      if(req.isForMainFrame()&&readerFullscreen)readerFullscreen(false);
+     if(embeddedOnly){
+      if(req.isForMainFrame()&&"/native/return-to-kiwix".equals(path)){finish();return true;}
+      return !"/pdfs/reader.html".equals(path);
+     }
+     if(req.isForMainFrame()&&("/native/print-emergency-card".equals(path)||"/native/print-page".equals(path))){if(req.hasGesture())printEmergencyCard(view);return true;}
      if(req.isForMainFrame()&&"/native/select-ai-model".equals(path)){if(req.hasGesture())pickBunkerModel();return true;}
-     if(req.isForMainFrame()&&"/native/kiwix-library".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class));return true;}
+     if(req.isForMainFrame()&&"/native/kiwix-library".equals(path)){startKiwix(view,new Intent(MainActivity.this,KiwixActivity.class));return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/kiwix-open/")){
       String id=path.substring("/native/kiwix-open/".length());
       if(validId(id)){
        Intent intent=new Intent(MainActivity.this,KiwixActivity.class).putExtra("open-id",id);
        String article=req.getUrl().getQueryParameter("article");
        if(article!=null&&!article.isEmpty()&&article.length()<=16384&&article.indexOf('\0')<0)intent.putExtra("open-path",article);
-       startActivity(intent);
+       startKiwix(view,intent);
       }return true;
      }
-     if(req.isForMainFrame()&&"/native/scan-zim-folder".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("scan-folder",true));return true;}
+     if(req.isForMainFrame()&&"/native/scan-zim-folder".equals(path)){startKiwix(view,new Intent(MainActivity.this,KiwixActivity.class).putExtra("scan-folder",true));return true;}
      if(req.isForMainFrame()&&"/native/export-recovery".equals(path)){if(req.hasGesture())exportRecovery();return true;}
      if(req.isForMainFrame()&&"/native/export-waypoints".equals(path)){if(req.hasGesture())exportWaypoints();return true;}
      if(req.isForMainFrame()&&"/native/gps-fix".equals(path)){startGps();return true;}
@@ -850,23 +887,24 @@ public final class MainActivity extends Activity {
      if(req.isForMainFrame()&&"/native/scan-reference-folder".equals(path)){pickPdfFolder(true);return true;}
      if(req.isForMainFrame()&&"/native/change-reference-folder".equals(path)){scanPdfFolder(true,true);return true;}
      if(req.isForMainFrame()&&"/native/change-pdf-folder".equals(path)){scanPdfFolder(false,true);return true;}
-     if(req.isForMainFrame()&&"/native/change-zim-folder".equals(path)){startActivity(new Intent(MainActivity.this,KiwixActivity.class).putExtra("change-folder",true));return true;}
+     if(req.isForMainFrame()&&"/native/change-zim-folder".equals(path)){startKiwix(view,new Intent(MainActivity.this,KiwixActivity.class).putExtra("change-folder",true));return true;}
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/pdfs/")&&path.toLowerCase(Locale.ROOT).endsWith(".pdf")&&openCataloguePdf(path.substring(6)))return true;
      if(req.isForMainFrame()&&"/pdfs/reader.html".equals(path)&&req.getUrl().getQueryParameter("native")==null&&openCataloguePdf(req.getUrl().getQueryParameter("file")))return true;
      if(req.isForMainFrame()&&path!=null&&path.startsWith("/native/unlink/")){unlinkResource(path.substring("/native/unlink/".length()));return true;}
      return false;
     }
-    if(req.isForMainFrame()&&req.hasGesture())openExternal(MainActivity.this,req.getUrl());
+    if(!embeddedOnly&&req.isForMainFrame()&&req.hasGesture())openExternal(MainActivity.this,req.getUrl());
     return true;
    }
   });
-  if(android.os.Build.VERSION.SDK_INT>=24){
+  if(!embeddedOnly&&android.os.Build.VERSION.SDK_INT>=24){
    ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient(){
     @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest req){return asset(req);}
    });
   }
   web.setWebChromeClient(new WebChromeClient(){
    @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> cb,FileChooserParams params){
+    if(embeddedOnly){cb.onReceiveValue(null);return true;}
     if(picker!=null)picker.onReceiveValue(null);picker=cb;
     Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
     intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -880,7 +918,8 @@ public final class MainActivity extends Activity {
     return true;
    }
   });
-  if(state==null||web.restoreState(state)==null)web.loadUrl(HOME);
+  if(embeddedOnly){String id=getIntent().getStringExtra("zim-id"),entry=getIntent().getStringExtra("zim-entry");if(!validId(id)||entry==null||entry.isEmpty()||entry.length()>4096||entry.indexOf('\0')>=0){finish();return;}web.loadUrl(new Uri.Builder().scheme("https").authority(HOST).path("/pdfs/reader.html").appendQueryParameter("zim",id).appendQueryParameter("entry",entry).appendQueryParameter("embedded","1").appendQueryParameter("theme",getIntent().getStringExtra("reader-theme")==null?"original":getIntent().getStringExtra("reader-theme")).build().toString());}
+  else if(state==null||web.restoreState(state)==null)web.loadUrl(HOME);
  }
  @Override protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
@@ -915,6 +954,6 @@ public final class MainActivity extends Activity {
   }
  }
  @Override protected void onSaveInstanceState(Bundle state){if(web!=null)web.saveState(state);super.onSaveInstanceState(state);}
- @Override public void onBackPressed(){if(readerFullscreen){readerFullscreen(false);if(web!=null)web.evaluateJavascript("document.getElementById('exit-full')?.click()",null);return;}if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
+ @Override public void onBackPressed(){if(readerFullscreen){readerFullscreen(false);if(web!=null)web.evaluateJavascript("document.getElementById('exit-full')?.click()",null);return;}if(this instanceof EmbeddedPdfActivity){finish();return;}if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
  @Override protected void onDestroy(){inferenceResumed=false;refreshInferenceScreen();if(localBunker!=null)localBunker.close();if(web!=null)web.removeJavascriptInterface("LastLightAI");stopGps();stopCompass();pdfImportClosed=true;pdfImports.shutdown();if(picker!=null){picker.onReceiveValue(null);picker=null;}if(web!=null){web.removeJavascriptInterface("LastLightPdf");web.destroy();web=null;}super.onDestroy();}
 }

@@ -33,6 +33,20 @@ body .reader{height:100vh;height:100dvh;max-width:none;display:flex;flex-directi
 .pdf-page{position:relative;margin:0 auto 8px;background:#e7e7e7;color:#555;display:flex;align-items:center;justify-content:center;flex:none}
 .pdf-page canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:white;max-width:none}
 .pdf-page .page-label{font:14px system-ui}
+/* Explicit reader palettes, independent of the guide's display filters. */
+body.pdf-light{--bg-0:#f6f7f7;--bg-1:#fff;--bg-2:#e9edef;--bg-3:#dce2e5;--text-0:#171b20;--text-1:#293039;--text-2:#4a535b;--amber-light:#304654;--border:#9ba8b0}
+body.pdf-light #page-area,body.pdf-light #page-stack{background:#dbe0e3}
+body.pdf-light .pdf-page{background:#fff;color:#171b20}
+body.pdf-dark{--bg-0:#111619;--bg-1:#171d21;--bg-2:#242b30;--bg-3:#303940;--text-0:#f2f3f4;--text-1:#e7e8e9;--text-2:#b8c1c8;--amber-light:#e5cd8b;--border:#56636d}
+body.pdf-dark #page-area,body.pdf-dark #page-stack{background:#111619}
+body.pdf-dark .pdf-page canvas{filter:invert(1) hue-rotate(180deg)}
+.reader .pdf-theme-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.reader .pdf-theme-controls button{min-height:42px;padding:7px 4px;white-space:normal}
+.reader .pdf-theme-controls button[aria-pressed="true"]{outline:2px solid var(--amber-light);outline-offset:-2px;font-weight:700}
+body.pdf-night .pdf-page canvas{filter:url(#pdf-night-filter)}
+body.pdf-night{--bg-0:#110000;--bg-1:#190000;--bg-2:#280606;--bg-3:#320808;--text-0:#ff7070;--text-1:#ef6060;--text-2:#db5555;--amber-light:#ff6565;--border:#692323}
+body.pdf-night #page-area,body.pdf-night #page-stack,body.pdf-night .pdf-page{background:#110000;color:#cc5555}
+body.pdf-dark .pdf-page{background:#202428;color:#ddd}
 #page-stack{position:relative;min-width:100%;width:max-content;padding-top:4px;box-sizing:border-box}
 #page-tail{height:0}
 .reader #page-controls{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border,#475345);flex:0 0 auto;flex-wrap:nowrap}
@@ -49,10 +63,11 @@ body .reader{height:100vh;height:100dvh;max-width:none;display:flex;flex-directi
 @media(max-width:420px){.reader .reader-top button,.reader .reader-top a{padding:7px 8px}.reader #doc-title{font-size:.92rem}}
 </style>
 </head>
-<body><main class="reader" id="main-content">
+<body><svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><filter id="pdf-night-filter" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="-0.2126 -0.7152 -0.0722 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter></svg><main class="reader" id="main-content">
 <header class="reader-top"><a id="reader-back" href="index.html" aria-label="Back to library">←</a><h1 id="doc-title">PDF reader</h1><button id="full-screen" aria-label="Full screen">⛶</button><button id="menu-toggle" aria-label="Reader menu" aria-expanded="false">☰</button></header>
 <section id="reader-menu" hidden aria-label="Reader options">
 <div class="reader-bar"><a id="native-library-link" href="../literature.html" hidden>Reference Library</a><a href="../index.html">Last Light</a></div>
+<div class="reader-bar pdf-theme-controls" role="group" aria-label="PDF reading mode"><button type="button" data-pdf-theme="original" aria-pressed="false">Light</button><button type="button" data-pdf-theme="dark" aria-pressed="false">Dark</button><button type="button" data-pdf-theme="night" aria-pressed="false">Red Night</button></div>
 <div class="reader-bar"><label for="pdf-file">Open PDF</label><input id="pdf-file" type="file" accept="application/pdf,.pdf"></div>
 <details id="personal-library"><summary>My PDFs · saved copies</summary>
 <p>Open an original PDF without copying it, or explicitly save a copy for offline reading in this browser. Keep your original files; browser storage can be cleared.</p>
