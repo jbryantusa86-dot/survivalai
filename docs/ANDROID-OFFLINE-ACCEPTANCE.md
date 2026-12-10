@@ -1,10 +1,10 @@
 # Last Light Android — offline acceptance checklist
 
-Candidate: 1.1.41 / build 160. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
+Candidate: 1.1.42 / build 161. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
 
 ## Before testing
 - [ ] Verify signed package and site workflows passed. Save the APK, matching source archive and checksums outside expiring CI artifacts.
-- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.41 (Build 160).
+- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.42 (Build 161).
 - [ ] Confirm local PDF, ZIM, Memphis/Olive Branch PMTiles and compatible GGUF files are accessible. Record linked file counts.
 - [ ] Export recovery inventory; back up actual files and waypoints separately.
 
@@ -31,7 +31,7 @@ Pass only when all applicable items succeed on each intended device. Mark unavai
 
 ## Artifact retention and stable release procedure
 
-Designated release candidate: 1.1.41 (160). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
+Designated release candidate: 1.1.42 (161). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
 
 ## Build 143 baseline and Build 144 consolidation
 
@@ -64,3 +64,7 @@ Build 158 passed both workflows. User observed night mode not inherited by Kiwix
 ## Build 160 archive contrast follow-up
 
 Build 159 passed both workflows. User reports the rest works well, but supplied Post Disaster Resource Library screenshots showing unreadable pale text on white cards in dark mode and readable light mode. Replaced class-name-only guessing and the previous faulty color parser with computed-background and contrast-aware correction, restoration on light-mode selection, and dynamic-card handling. Added a browser fixture exercising the exact injected script. Original files, PDF return, print, and library links unchanged. Native archive-specific contrast still requires device verification.
+
+## Build 161 PDF reading modes
+
+Combined with Build 160 archive contrast changes. PDF menu exposes distinct Light, Dark, Red Night buttons with selected state; light changes the reader UI and leaves document colors original, dark inverts page colors, red night converts page luminance to red ink on black. Explicit reader selection persists and overrides inherited initial preference. Added mode switching and reload checks. Native return, printing and source documents unchanged. Device verification required; use Light for color-critical original diagrams.

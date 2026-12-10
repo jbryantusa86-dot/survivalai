@@ -246,8 +246,13 @@ function sample(padding=0,withText=false){
  assert.equal(await linked.locator('#reader-back').getAttribute('href'),'/native/return-to-kiwix');
  assert(await linked.locator('body').evaluate(e=>e.classList.contains('pdf-night')));
  await linked.locator('#menu-toggle').click();
- await linked.locator('#pdf-theme').selectOption('dark');assert(await linked.locator('body').evaluate(e=>e.classList.contains('pdf-dark')&&!e.classList.contains('pdf-night')));
- await linked.locator('#pdf-theme').selectOption('original');assert(await linked.locator('body').evaluate(e=>!e.classList.contains('pdf-dark')&&!e.classList.contains('pdf-night')));
+ await linked.locator('[data-pdf-theme="dark"]').click();assert(await linked.locator('body').evaluate(e=>e.classList.contains('pdf-dark')&&!e.classList.contains('pdf-night')));
+ assert.equal(await linked.locator('[data-pdf-theme="dark"]').getAttribute('aria-pressed'),'true');
+ await linked.locator('[data-pdf-theme="original"]').click();assert(await linked.locator('body').evaluate(e=>e.classList.contains('pdf-light')&&!e.classList.contains('pdf-dark')&&!e.classList.contains('pdf-night')));
+ await linked.locator('[data-pdf-theme="night"]').click();assert(await linked.locator('body').evaluate(e=>e.classList.contains('pdf-night')));
+ await linked.reload();await linked.waitForFunction(()=>document.querySelector('#reader-status').textContent.startsWith('Page '));
+ assert(await linked.locator('body').evaluate(e=>e.classList.contains('pdf-night')));
+ await linked.locator('#menu-toggle').click();await linked.locator('[data-pdf-theme="original"]').click();
  await nativeContext.close();
  console.log('PDF reader smoke test passed: local rendering, paging, offline zoom, mobile width, resume, bookmarks, scanned-page search, personal library offline reopen and removal');
  }finally{await browser.close();fs.rmSync(dir,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exit(1);});
