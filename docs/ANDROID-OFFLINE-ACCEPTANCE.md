@@ -1,17 +1,17 @@
 # Last Light Android — offline acceptance checklist
 
-Candidate: 1.1.42 / build 161. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
+Candidate: 1.1.43 / build 162. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
 
 ## Before testing
 - [ ] Verify signed package and site workflows passed. Save the APK, matching source archive and checksums outside expiring CI artifacts.
-- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.42 (Build 161).
+- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.43 (Build 162).
 - [ ] Confirm local PDF, ZIM, Memphis/Olive Branch PMTiles and compatible GGUF files are accessible. Record linked file counts.
 - [ ] Export recovery inventory; back up actual files and waypoints separately.
 
 ## Offline cold start
 - [ ] Enable airplane mode and explicitly disable Wi-Fi. Close and reopen the app.
 - [ ] Open the home page, emergency quick reference and guide navigation. Search for "medical readiness" and "tornado".
-- [ ] Open Practical Skills; confirm 36 skills and 194/204 illustrated steps. Advance through a knot lesson, enlarge a diagram to 300%, close it and verify the next step. Test day/night modes and Print where available.
+- [ ] Open Practical Skills; confirm 36 skills and 196/204 illustrated steps. Advance through a knot lesson, enlarge a diagram to 300%, close it and verify the next step. Test day/night modes and Print where available.
 - [ ] Open one linked PDF, change page, pinch zoom, close and reopen. Check bookmarks and page retention.
 - [ ] Open a linked Kiwix article and search within the archive. Confirm no internet is needed.
 - [ ] Open the Memphis/Olive Branch map, zoom and pan; inspect road labels. GPS outdoors is optional; do not assume a satellite fix.
@@ -31,7 +31,7 @@ Pass only when all applicable items succeed on each intended device. Mark unavai
 
 ## Artifact retention and stable release procedure
 
-Designated release candidate: 1.1.42 (161). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
+Designated release candidate: 1.1.43 (162). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
 
 ## Build 143 baseline and Build 144 consolidation
 
@@ -68,3 +68,7 @@ Build 159 passed both workflows. User reports the rest works well, but supplied 
 ## Build 161 PDF reading modes
 
 Combined with Build 160 archive contrast changes. PDF menu exposes distinct Light, Dark, Red Night buttons with selected state; light changes the reader UI and leaves document colors original, dark inverts page colors, red night converts page luminance to red ink on black. Explicit reader selection persists and overrides inherited initial preference. Added mode switching and reload checks. Native return, printing and source documents unchanged. Device verification required; use Light for color-critical original diagrams.
+
+## Build 162 release acceptance record
+
+Owner confirmed Build 157 emergency-card printing, wallet-card printing and formatting, quick-reference printing and individual skill printing. After further fixes, owner reported Build 161 Kiwix contrast and PDF Light/Dark/Red Night testing 'All good' on December 9, 2026. Treat these as user-reported acceptance, not an exhaustive test of every archive, print service or intended device. Build 161 signed APK run 48459919889 passed; browser workflow initially failed before executing tests because of missing runner dependencies. CI pin to Ubuntu 24.04 is commit b3e8a53ff4c1daca9853ebbe8348c8e6f143649c. Build 162 is a limited content update, not a change to printing, readers, models, maps or stored data. Retest practical skills display and verify both workflows before stable release. Eight specialist procedure visuals remain text-only. Full offline cold-start and tablet acceptance and comprehensive specialist content review are not documented as complete. Preserve Build 161 as working fallback; do not publish a permanent public release.

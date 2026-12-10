@@ -140,3 +140,7 @@ Reviewed effective displayed practical skills data for UK-specific terminology a
 ## 1.1.36 — Targeted release-candidate review
 
 Scanned effective practical skills notes and selected vehicles, fishing, communications, disaster and home-preparedness section source lines for common UK-specific terms. The targeted scan did not identify active matching lines in those five sections. This is not an exhaustive full-guide or embedded-publication localization audit. Clarified hunting/fishing instructor guidance and retained 13 specialist steps as text-only pending appropriate verified artwork. Updated acceptance document. Added a four-second local catalogue timeout and disconnected/changed book reporting; independent catalogue availability and contiguous PDF excerpt selection are covered by regression fixtures. No measured native model performance improvement is claimed.
+
+## Build 162 — effective practical-skills terminology review
+
+Recursively scanned displayed skill data (excluding SVG markup) for common UK-specific emergency numbers, agencies, locations and terminology. No matches for the selected word-boundary terms (999, 112, NHS, BBC, Ofcom, DVLA, UK, United Kingdom, Britain, British, metres, centimetres, litres, petrol, torch, kilogrammes, colour, whilst, summarise). This is a targeted terminology scan, not a complete source, embedded publication, regulatory or specialist audit. Reconciled practice materials and safety warnings in the hunting/fishing skills; added two supplementary concept/safety visuals.

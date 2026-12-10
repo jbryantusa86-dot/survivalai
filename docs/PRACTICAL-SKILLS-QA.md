@@ -1,6 +1,6 @@
-# Practical Skills QA inventory — Build 157
+# Practical Skills QA inventory — Build 162
 
-36 skills, 204 steps, 194 distinct step-associated visuals, including conceptual safety aids. 10 text-only steps. Coverage is not professional validation.
+36 skills, 204 steps, 196 distinct step-associated visuals (including conceptual and safety aids); 8 text-only steps. Coverage is not a count of verified procedural diagrams or professional certification.
 
 | Category | Skills | Steps | Illustrated |
 |---|---:|---:|---:|
@@ -8,7 +8,7 @@
 | knots | 11 | 50 | 50 |
 | navigation | 5 | 32 | 32 |
 | first-aid | 6 | 40 | 40 |
-| hunting | 4 | 24 | 14 |
+| hunting | 4 | 24 | 16 |
 | plants | 2 | 9 | 9 |
 | construction | 5 | 30 | 30 |
 
@@ -21,7 +21,5 @@
 - 5.2, step 2: Figure-4 Deadfall Trap — Carve the Upright Notch
 - 5.2, step 3: Figure-4 Deadfall Trap — Carve the Diagonal Notch
 - 5.2, step 4: Figure-4 Deadfall Trap — Carve the Trigger
-- 5.4, step 4: Improvised Fishing — Tickling
-- 5.4, step 5: Improvised Fishing — Spear Fishing
 
-Build 157 adds three non-graphic hygiene illustrations to rabbit handling. They are labelled safety references, not anatomical or cutting instructions. No new trapping or spear-fishing operational diagrams. Manual visual and expert review remain open.
+Build 162 adds a bank/water hazard schematic and a pencil-in-water refraction concept illustration, not operational fishing diagrams. Aligns materials with conceptual practice and lawful equipment guidance. Corrects outdated text-only warnings for rabbit hygiene visuals. All eight remaining text-only steps concern snare or deadfall methods; no unverified trapping diagrams added. Manual visual and specialist review remain outstanding.
