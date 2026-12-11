@@ -269,17 +269,17 @@
 
   function personalizeWindows() {
     document.querySelectorAll('[data-legacy-reference], [data-personal-hide], #aria-toggle, #aria-panel, #aria-toggle-footer, .aria-ask, .quick-bot').forEach(e=>{e.hidden=true;e.style.display='none';});
-    const unavailable=new Set(['maps.html','expansion.html','literature.html','ai-setup.html','bunker-bot-prompt.html','download.html','changelog.html','bunker-bot.html']);
+    const unavailable=new Set(['expansion.html','literature.html','ai-setup.html','bunker-bot-prompt.html','download.html','changelog.html','bunker-bot.html']);
     const home=document.getElementById('personal-home');
     if(home){
       home.querySelector('h1').textContent='Last Light · Windows';
-      home.querySelector('p').textContent='Portable offline reference · Windows 0.2 preview · US / Mid-South';
+      home.querySelector('p').textContent='Portable offline reference · Windows 0.3 preview · US / Mid-South';
       const lib=home.querySelector('a[href="literature.html"]');
       if(lib){lib.href='pdfs/reader.html';lib.querySelector('strong').textContent='Open PDF';lib.querySelector('small').textContent='Read a local document';}
-      const maps=home.querySelector('a[href="maps.html"]');if(maps)maps.remove();
-      const notice=document.createElement('p');notice.id='windows-preview-notice';notice.textContent='Build 162 guide baseline · PDF reading, practical skills and print layouts. Native Windows AI, Kiwix, maps, library indexing and recovery are not connected yet.';home.append(notice);
+      const maps=home.querySelector('a[href="maps.html"]');if(maps)maps.querySelector('small').textContent='Open local PMTiles';
+      const notice=document.createElement('p');notice.id='windows-preview-notice';notice.textContent='Build 162 guide baseline · PDF reading, local PMTiles maps, practical skills and print layouts. Native Windows AI, Kiwix, library indexing and recovery are not connected yet.';home.append(notice);
     }
-    document.querySelectorAll('[data-personal-build]').forEach(e=>{e.textContent='Last Light · Windows 0.2 preview';});
+    document.querySelectorAll('[data-personal-build]').forEach(e=>{e.textContent='Last Light · Windows 0.3 preview';});
     document.querySelectorAll('a[href]').forEach(el=>{
       let url;try{url=new URL(el.getAttribute('href'),location.href);}catch{return;}
       if(url.protocol==='lastlight:'&&url.hostname==='desktop'&&/^\/native\/print-(?:page|emergency-card)$/.test(url.pathname))return; // shared print controls use browser fallback
@@ -1723,7 +1723,7 @@
     const groups = [{ name: '', slug: 'top', pages: [] }];
     NAV_PAGES.forEach(p => {
       if (PERSONAL_EDITION && (p.id === 'download' || p.href.startsWith('sections/region-'))) return;
-      if(PERSONAL_WINDOWS && ['maps.html','literature.html','expansion.html','ai-setup.html','bunker-bot-prompt.html','changelog.html'].includes(p.href))return;
+      if(PERSONAL_WINDOWS && ['literature.html','expansion.html','ai-setup.html','bunker-bot-prompt.html','changelog.html'].includes(p.href))return;
       if (p.section) groups.push({ name: p.section, slug: p.section.toLowerCase().replace(/[^a-z]+/g, '-'), pages: [] });
       groups[groups.length - 1].pages.push(p);
     });

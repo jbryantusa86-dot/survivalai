@@ -87,6 +87,7 @@
   <script src="assets/js/globe.js"></script>
   <script>LastLightGlobe('#ll-globe',{mode:'intro-drag', caption:'drag to spin — then download a map of anywhere on it'});</script>
 
+  <div id="windows-map-panel" hidden class="callout callout-info"><div class="callout-content"><strong>Open a local offline map</strong><p>Choose a compatible PMTiles v3 street or raster map from your computer or external drive. The viewer reads needed file ranges without copying the archive. Select it again after reopening this page. No live GPS, routing or map downloads are included.</p><label for="windows-map-file">Map file (.pmtiles)</label> <input id="windows-map-file" type="file" accept=".pmtiles"><button id="windows-map-close" type="button" class="btn btn-sm btn-outline" disabled>Close map</button></div></div>
   <div id="native-map-panel" hidden class="callout callout-info"><div class="callout-content"><strong>My offline maps</strong><p>Link a local PMTiles v3 street (Protomaps vector) or raster topographic archive (PNG/JPEG/WebP). The app reads only the needed bytes, without copying the file. Choose a map folder once and rescan it whenever you add maps. Maps must be obtained separately.</p><p><a class="btn btn-primary" href="/native/scan-map-folder">Scan Map Folder</a> <a class="btn btn-outline" href="/native/add-maps">Add Map Files</a> <a class="btn btn-outline" href="/native/change-map-folder">Change Map Folder</a> <button id="native-map-refresh" class="btn btn-outline" type="button">Refresh</button> <a id="native-map-remove" class="btn btn-outline" hidden>Unlink Map</a></p><p id="native-map-message" role="status"></p></div></div>
   <div id="native-navigation" hidden class="callout callout-info"><div class="callout-content"><strong>Offline position &amp; compass</strong><p id="gps-result" role="status">Tap Locate me for a fresh satellite fix. Precise location permission required.</p><p><button class="btn btn-sm btn-outline" type="button" id="copy-coordinates" disabled>Copy Coordinates</button> <a class="btn btn-sm btn-outline" href="/native/gps-stop">Stop GPS</a></p><p id="compass-result" role="status">Magnetic heading — hold your device flat, away from metal and magnets.</p><p><a class="btn btn-sm btn-outline" href="/native/compass-start">Start Compass</a> <a class="btn btn-sm btn-outline" href="/native/compass-stop">Stop Compass</a></p></div></div>
   <details id="native-grid" hidden class="callout callout-info"><summary style="font-weight:700;cursor:pointer;padding:.35rem 0">Coordinate Tools — UTM &amp; MGRS</summary><div class="callout-content"><p>Convert WGS84 latitude/longitude offline. Grid digits are not a guarantee of location accuracy. Polar UPS is not supported.</p><form id="grid-form"><div class="wp-fields"><label>Latitude<input id="grid-lat" type="number" step="any" min="-80" max="83.999999" required></label><label>Longitude<input id="grid-lon" type="number" step="any" min="-180" max="180" required></label></div><div class="map-controls"><button type="submit" class="btn btn-sm btn-primary">Convert</button><button type="button" class="btn btn-sm btn-outline" id="grid-gps" disabled>Use Last GPS Fix</button><button type="button" class="btn btn-sm btn-outline" id="grid-copy" disabled>Copy Grid</button></div></form><p id="grid-result" role="status" style="white-space:pre-line;overflow-wrap:anywhere">Enter decimal coordinates.</p><p>UTM easting/northing in meters; MGRS uses WGS84 grid squares.</p></div></details>
@@ -219,13 +220,14 @@
   var $ = function (id) { return document.getElementById(id); };
   var statusEl = $('map-status'), missingEl = $('map-missing');
   var nativeAndroid = location.hostname === 'last-light.reference.local';
-  var DEFAULT_HOME = nativeAndroid ? [34.96, -89.83] : [54.2, -1.6], DEFAULT_ZOOM = nativeAndroid ? 10 : 7;
+  var desktopWindows = location.protocol==='lastlight:' && location.hostname==='desktop';
+  var DEFAULT_HOME = (nativeAndroid||desktopWindows) ? [34.96, -89.83] : [54.2, -1.6], DEFAULT_ZOOM = (nativeAndroid||desktopWindows) ? 10 : 7;
   var home = DEFAULT_HOME.slice(), homeZoom = DEFAULT_ZOOM;
 
   if (window.L) L.Icon.Default.imagePath = 'assets/vendor/maps/images/';
   var map = L.map('map', { zoomControl: true, attributionControl: true, zoomAnimation: !nativeAndroid }).setView(home, homeZoom);
   map.attributionControl.setPrefix('');
-  if(nativeAndroid)L.control.scale({imperial:true,metric:false,maxWidth:130,position:'bottomleft'}).addTo(map);
+  if(nativeAndroid||desktopWindows)L.control.scale({imperial:true,metric:false,maxWidth:130,position:'bottomleft'}).addTo(map);
 
   var currentSource = null;   // a PMTiles instance (local, in-memory) OR a URL string (live world)
   var layer = null, theme = 'light', rasterHeader = null, nativeVectorHeader = null;
@@ -261,7 +263,7 @@
       layer.addTo(map);return;
     }
     // Direct native vector renderer avoids cross-tile label layout and remote styling.
-    if(nativeAndroid&&nativeVectorHeader){
+    if((nativeAndroid||desktopWindows)&&nativeVectorHeader){
       const archive=currentSource,header=nativeVectorHeader;
       const dark=theme==='dark',mono=theme==='grayscale'||theme==='white';
       const p={background:dark?'#202a28':'#f1efe8',earth:dark?'#28332c':'#eeeae0',landuse:dark?'#324638':'#dce8d2',natural:dark?'#34483b':'#d9e6d2',water:dark?'#31546b':'#acd5eb',buildings:dark?'#59615d':'#c8c0b5',minor:dark?'#89918b':'#ffffff',major:dark?'#e6c382':'#efbd71',casing:dark?'#444d47':'#b7aea0',boundary:dark?'#9c9b96':'#817d78',text:dark?'#f1f1e9':'#333b3e'};
@@ -629,6 +631,43 @@
     $('native-map-remove').addEventListener('click',e=>{if(!confirm('Unlink this map? The original file will not be deleted.'))e.preventDefault();});
     window.addEventListener('ll-native-maps',e=>refreshMaps(e.detail));
     refreshMaps();
+  }else if(desktopWindows){
+    const picker=$('windows-map-file'),close=$('windows-map-close');
+    $('windows-map-panel').hidden=false;
+    $('region-select').parentElement.hidden=true;
+    $('btn-locate').hidden=true;$('btn-add-region').hidden=true;$('ll-globe').hidden=true;
+    document.querySelector('.section-header h1').textContent='Offline Maps';
+    document.querySelector('.section-desc').textContent='Read local PMTiles street and raster maps on Windows. No internet, live GPS or turn-by-turn routing.';
+    const intro=document.querySelector('.section-header'),panel=$('windows-map-panel'),controls=$('map-main-controls'),wrap=document.querySelector('.map-wrap');
+    const oldIntro=intro.nextElementSibling;if(oldIntro?.classList.contains('callout-info'))oldIntro.hidden=true;
+    intro.after(panel);panel.after(controls);controls.after(wrap);
+    document.querySelectorAll('.content-wrapper > .callout-tip').forEach(e=>e.hidden=true);
+    missingEl.querySelector('h3').textContent='No offline map selected';
+    const msg=missingEl.querySelectorAll('p');msg[0].textContent='Select a local .pmtiles file above.';msg[1].textContent='Map archives are not bundled; keep the original on your computer or offline drive.';
+    let generation=0;
+    function clearDesktopMap(){
+      if(layer){map.removeLayer(layer);layer=null;}
+      currentSource=null;rasterHeader=null;nativeVectorHeader=null;
+      map.setMinZoom(0);map.setMaxZoom(24);map.setView(DEFAULT_HOME,DEFAULT_ZOOM,{animate:false});
+      missingEl.classList.add('show');$('btn-home').disabled=true;$('map-flavor').disabled=true;close.disabled=true;
+    }
+    clearDesktopMap();statusEl.textContent='Choose a local map file.';
+    close.addEventListener('click',()=>{generation++;clearDesktopMap();picker.value='';statusEl.textContent='Map closed. Original file unchanged.';});
+    picker.addEventListener('change',async()=>{
+      const file=picker.files?.[0];picker.value='';if(!file)return;
+      const token=++generation;clearDesktopMap();close.disabled=false;statusEl.textContent='Checking '+file.name+'…';
+      try{
+        if(!/\.pmtiles$/i.test(file.name)||file.size<127)throw Error('Not a PMTiles archive');
+        const archive=new pmtiles.PMTiles(new pmtiles.FileSource(file));const h=await archive.getHeader();
+        if(token!==generation)return;
+        if(h.specVersion!==3||![1,2,3,4].includes(h.tileType)||![h.minLat,h.minLon,h.maxLat,h.maxLon,h.centerLat,h.centerLon].every(Number.isFinite)||h.minLat>=h.maxLat||h.minLon>=h.maxLon||h.minZoom>h.maxZoom||h.maxZoom>24)throw Error('Unsupported map header');
+        currentSource=archive;rasterHeader=h.tileType===1?null:h;nativeVectorHeader=h.tileType===1?h:null;
+        home=[h.centerLat,h.centerLon];homeZoom=Math.min(h.maxZoom,Math.max(h.minZoom,h.centerZoom,Math.min(12,map.getBoundsZoom([[h.minLat,h.minLon],[h.maxLat,h.maxLon]]))));
+        map.invalidateSize({pan:false});map.setMinZoom(h.minZoom);map.setMaxZoom(Math.min(24,h.maxZoom+2));map.setView(home,homeZoom,{animate:false});
+        $('map-flavor').disabled=!!rasterHeader;$('btn-home').disabled=false;buildLayer();
+        missingEl.classList.remove('show');statusEl.textContent=file.name+(rasterHeader?' · raster map':' · street map')+' · local file';
+      }catch(e){if(token===generation){clearDesktopMap();statusEl.textContent='Unable to open map: '+String(e.message||e).slice(0,180);}}
+    });
   }else fetch('maps/regions.json')
     .then(function (r) { return r.ok ? r.json() : { regions: [] }; })
     .catch(function () { return { regions: [] }; })
@@ -660,7 +699,7 @@
     }, Promise.resolve(null));
   }
   $('live-world').addEventListener('change', function (e) {
-    if(nativeAndroid){e.target.checked=false;return;}
+    if(nativeAndroid||desktopWindows){e.target.checked=false;return;}
     if (!e.target.checked) { loadLocalRegion(regions[+$('region-select').value] || regions[0]); return; }
     statusEl.textContent = 'Finding the global map (needs internet)…';
     findLatestPlanet().then(function (url) {

@@ -31,7 +31,7 @@ app.whenReady().then(async()=>{
     wc.on('will-attach-webview',e=>e.preventDefault());
   });
   win=new BrowserWindow({title:'Last Light Survival — Windows Preview',width:1200,height:800,minWidth:420,minHeight:380,show:!smoke,backgroundColor:'#101815',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}});
-  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{label:'Offline maps',accelerator:'Ctrl+Shift+M',click:()=>win.loadURL('lastlight://desktop/maps.html')},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
   await win.loadURL(home);
   if(!smoke)return;
   await waitFor("document.querySelector('#windows-preview-notice') && typeof window.guideSearch==='function'");
@@ -63,7 +63,26 @@ app.whenReady().then(async()=>{
     await win.webContents.executeJavaScript("document.querySelector('[data-pdf-theme="+mode+"]').click()");
     assert.equal(await win.webContents.executeJavaScript("document.body.classList.contains("+JSON.stringify(cls)+")"),true,'PDF theme '+mode);
   }
-  record('PASS: local Windows shell, isolation, offline navigation, shared artwork, print action, PDF rendering, paging and three reading modes');
+  await win.loadURL('lastlight://desktop/maps.html');
+  await waitFor("!document.querySelector('#windows-map-panel').hidden && document.querySelector('#map-status').textContent.includes('Choose a local')");
+  assert.equal(await win.webContents.executeJavaScript("document.querySelector('#btn-locate').hidden && document.querySelector('#btn-add-region').hidden"),true,'unsupported map controls hidden');
+  const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6GQAAAAASUVORK5CYII=','base64');
+  const directory=Buffer.from([1,0,1,pixel.length,1]),meta=Buffer.from('{}'),hdr=Buffer.alloc(127);
+  hdr.write('PMTiles');hdr[7]=3;
+  const tileOffset=127+directory.length+meta.length;
+  for(const [pos,value] of [[8,127],[16,directory.length],[24,127+directory.length],[32,meta.length],[40,tileOffset],[48,0],[56,tileOffset],[64,pixel.length],[72,1],[80,1],[88,1]])hdr.writeBigUInt64LE(BigInt(value),pos);
+  hdr[96]=1;hdr[97]=1;hdr[98]=1;hdr[99]=2;
+  for(const [pos,value] of [[102,-1800000000],[106,-850000000],[110,1800000000],[114,850000000]])hdr.writeInt32LE(value,pos);
+  async function selectMap(bytes,name){
+    await win.webContents.executeJavaScript("(()=>{const f=document.querySelector('#windows-map-file'),dt=new DataTransfer();dt.items.add(new File([new Uint8Array("+JSON.stringify(Array.from(bytes))+")],"+JSON.stringify(name)+"));f.files=dt.files;f.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  }
+  await selectMap(Buffer.from('invalid'),'bad.pmtiles');
+  await waitFor("document.querySelector('#map-status').textContent.includes('Unable to open map')");
+  await selectMap(Buffer.concat([hdr,directory,meta,pixel]),'raster.pmtiles');
+  await waitFor("document.querySelector('#map-status').textContent.includes('raster.pmtiles · raster map') && !!document.querySelector('.leaflet-tile-loaded')");
+  await win.webContents.executeJavaScript("document.querySelector('#windows-map-close').click()");
+  await waitFor("document.querySelector('#map-status').textContent.includes('Map closed') && !document.querySelector('.leaflet-tile-loaded')");
+  record('PASS: local Windows shell, isolation, offline navigation, shared artwork, print action, PDF rendering, paging, three reading modes and local raster PMTiles');
   app.exit(0);
 }).catch(e=>{record('FAIL: '+(e.stack||e));app.exit(1);});
 app.on('window-all-closed',()=>app.quit());
