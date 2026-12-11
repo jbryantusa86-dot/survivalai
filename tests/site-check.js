@@ -880,6 +880,14 @@ async function browserChecks() {
   if(await pHome.locator('.sec-art .sa-ring').count()&&await pHome.locator('.sec-art .sa-ring').first().evaluate(e=>getComputedStyle(e).animationName)!=='none')fail('personal-art','Decorative animations still running');
   await pHome.goto('http://last-light.reference.local/about.html');
   if(!await pHome.locator('#personal-about').isVisible()||!await pHome.locator('#personal-about').innerText().then(v=>v.includes('What we built')&&v.includes('Bunker Bot')))fail('personal-about','Personal About missing');
+  const drill=pHome.locator('#ll-offline-drill');
+  if(await drill.count()!==1||await drill.evaluate(e=>e.open))fail('offline-drill','Missing collapsed readiness drill');
+  await drill.locator('summary').click();
+  if(!await drill.locator('ol').isVisible()||await drill.locator('li').count()!==6)fail('offline-drill','Incomplete manual check');
+  for(const href of ['quick-reference.html','skills.html','literature.html','maps.html']){
+    if(await drill.locator('a[href="'+href+'"]').count()!==1)fail('offline-drill','Missing local link '+href);
+  }
+  if(!await drill.innerText().then(t=>t.includes('An unavailable resource is not a pass')&&t.includes('Do not uninstall')))fail('offline-drill','Missing acceptance safeguards');
   if(await pHome.locator('#sidebar a[href="changelog.html"]').count())fail('personal-about','Changelog still in sidebar');
   if(await pHome.locator('#personal-about a[href="https://github.com/hamtechautomation/survivalai"]').count()!==1)fail('personal-about','Original attribution missing');
   await pHome.goto('http://last-light.reference.local/changelog.html');await pHome.waitForURL('**/about.html');

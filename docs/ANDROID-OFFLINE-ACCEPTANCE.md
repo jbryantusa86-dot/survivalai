@@ -1,10 +1,10 @@
 # Last Light Android — offline acceptance checklist
 
-Candidate: 1.1.43 / build 162. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
+Candidate: 1.1.44 / build 163. Record separately for each device: model, Android version, app version, date, pass/fail, notes. Automated checks are not substitutes for this test. Do not uninstall or clear data.
 
 ## Before testing
 - [ ] Verify signed package and site workflows passed. Save the APK, matching source archive and checksums outside expiring CI artifacts.
-- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.43 (Build 162).
+- [ ] Install over the existing app; confirm settings and linked resources survived. Home and About should report v1.1.44 (Build 163).
 - [ ] Confirm local PDF, ZIM, Memphis/Olive Branch PMTiles and compatible GGUF files are accessible. Record linked file counts.
 - [ ] Export recovery inventory; back up actual files and waypoints separately.
 
@@ -31,7 +31,7 @@ Pass only when all applicable items succeed on each intended device. Mark unavai
 
 ## Artifact retention and stable release procedure
 
-Designated release candidate: 1.1.43 (162). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
+Designated release candidate: 1.1.44 (163). Development builds request 7 days; the exact designated version requests 90 days. Existing artifacts are not retroactively extended. Verify the actual expiration date on the new artifact. Repository visibility was checked before release preparation and is public; no permanent release is authorized on a public repository. Owner must change visibility and confirm it is private before permanent personal release publishing. After acceptance, preserve the exact signed APK, matching source archive, checksum manifest, signature and package reports, and installation notes in a versioned private release and on the offline drive. Never include signing secrets or user files. This change does not change the application version or signing configuration; native cache may be rebuilt because the workflow file changed.
 
 ## Build 143 baseline and Build 144 consolidation
 
@@ -72,3 +72,7 @@ Combined with Build 160 archive contrast changes. PDF menu exposes distinct Ligh
 ## Build 162 release acceptance record
 
 Owner confirmed Build 157 emergency-card printing, wallet-card printing and formatting, quick-reference printing and individual skill printing. After further fixes, owner reported Build 161 Kiwix contrast and PDF Light/Dark/Red Night testing 'All good' on December 9, 2026. Treat these as user-reported acceptance, not an exhaustive test of every archive, print service or intended device. Build 161 signed APK run 48459919889 passed; browser workflow initially failed before executing tests because of missing runner dependencies. CI pin to Ubuntu 24.04 is commit b3e8a53ff4c1daca9853ebbe8348c8e6f143649c. Build 162 is a limited content update, not a change to printing, readers, models, maps or stored data. Retest practical skills display and verify both workflows before stable release. Eight specialist procedure visuals remain text-only. Full offline cold-start and tablet acceptance and comprehensive specialist content review are not documented as complete. Preserve Build 161 as working fallback; do not publish a permanent public release.
+
+## Build 163 offline readiness drill
+
+Build 162 signed package run 48460860283 and site checks 48460860290 both passed. Build 163 adds a collapsed manual offline readiness drill to the personal About page with local shortcuts, explicit offline cold-start steps, resource checks and safeguards. Browser tests verify the drill is initially collapsed, opens, and contains the expected links and warnings. It does not execute tests, persist results, modify storage or change the readers, maps, model or signing. Repeat the full checklist on each intended device before permanent release; the repository remains public and no permanent release is authorized. Windows remains on its separately validated Build 162 preview until synchronized.
