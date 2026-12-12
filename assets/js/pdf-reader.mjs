@@ -253,6 +253,7 @@ $('zoom-in').onclick=()=>resize(zoom*1.25);$('zoom-out').onclick=()=>resize(zoom
 $('pdf-file').onchange=()=>{const f=$('pdf-file').files[0];if(!f)return;if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){status('Choose a PDF file.');return;}open(f,f.name,'last-light:pdf:local:'+f.name+':'+f.size+':'+f.lastModified,true);};
 const params=new URLSearchParams(location.search),file=params.get('file'),native=params.get('native'),zim=params.get('zim'),entry=params.get('entry');
 const embedded=nativeHost&&zim&&params.get('embedded')==='1';
+const linked=location.protocol==='lastlight:'&&location.hostname==='desktop'?params.get('linked'):null;
 const pdfThemes=['original','dark','night'];
 let theme=pdfThemes.includes(params.get('theme'))?params.get('theme'):'original';
 try{
@@ -271,7 +272,8 @@ setPdfTheme(theme);
 document.querySelectorAll('[data-pdf-theme]').forEach(button=>button.onclick=()=>{const value=button.dataset.pdfTheme;setPdfTheme(value);try{localStorage.setItem('ll-pdf-theme',value);}catch{}});
 if(nativeHost){$('native-library-link').hidden=false;$('reader-back').href='../literature.html';}
 if(embedded){$('reader-back').href='/native/return-to-kiwix';$('reader-back').setAttribute('aria-label','Back to Kiwix');$('native-library-link').href='/native/return-to-kiwix';$('native-library-link').textContent='Return to Kiwix';$('reader-menu').querySelector('a[href="../index.html"]').hidden=true;$('pdf-file').closest('.reader-bar').hidden=true;$('personal-library').hidden=true;}
-if(!native&&!file&&!zim)menu(true);
+if(linked){$('reader-back').href='../linked-library.html';$('native-library-link').hidden=false;$('native-library-link').href='../linked-library.html';$('native-library-link').textContent='Linked PDF library';}
+if(!native&&!file&&!zim&&!linked)menu(true);
 if(zim&&nativeHost){
  try{
   if(!/^[a-f0-9-]{36}$/.test(zim)||!entry||entry.length>4096)throw Error('Invalid embedded PDF');
@@ -287,6 +289,9 @@ if(zim&&nativeHost){
    open(null,item.name,'last-light:pdf:native:'+native,false,false,item.size,native);
   }catch(e){status('Unable to open linked PDF: '+e.message);}
  }
+}else if(linked){
+ if(/^[a-f0-9-]{36}$/.test(linked))open(new URL('/linked-pdf/'+linked+'.pdf',location.href).href,params.get('name')||'Linked PDF','last-light:pdf:windows:'+linked,false,false);
+ else status('Invalid linked PDF. Return to the library.');
 }else if(file){
  if(/^[a-zA-Z0-9_-]+\.pdf$/.test(file))open(new URL(file,location.href).href,file,'last-light:pdf:bundled:'+file,false);
  else status('Invalid PDF name. Return to the library or select a local file.');

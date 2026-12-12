@@ -1,10 +1,11 @@
 'use strict';
-const {app,BrowserWindow,protocol,session,Menu}=require('electron');
+const {app,BrowserWindow,protocol,session,Menu,dialog}=require('electron');
 const path=require('node:path');
 const fs=require('node:fs');
 const os=require('node:os');
 const assert=require('node:assert/strict');
 const {isLocal,serve}=require('./local-files.cjs');
+const {LinkedPdfs}=require('./linked-pdfs.cjs');
 const smoke=process.argv.includes('--ll-smoke-test');
 const log=process.env.LL_SMOKE_LOG;
 const home='lastlight://desktop/index.html';
@@ -19,7 +20,29 @@ let win;
 async function waitFor(js,ms=20000){const end=Date.now()+ms;while(Date.now()<end){if(await win.webContents.executeJavaScript(js))return;await new Promise(r=>setTimeout(r,150));}throw Error('Timed out: '+js);}
 app.whenReady().then(async()=>{
   const ses=session.defaultSession;
-  ses.protocol.handle('lastlight',req=>serve(root,req));
+  const linked=new LinkedPdfs(data);
+  const libraryUrl='lastlight://desktop/linked-library.html';
+  ses.protocol.handle('lastlight',req=>{
+    const u=new URL(req.url);
+    if(isLocal(req.url)&&u.pathname==='/linked-library.html'&&req.method==='GET')return linked.html();
+    const match=/^\/linked-pdf\/([a-f0-9-]{36})\.pdf$/.exec(u.pathname);
+    if(isLocal(req.url)&&match)return linked.serve(match[1],req);
+    return serve(root,req);
+  });
+  async function linkPdfs(folder){
+    try{
+      const picked=await dialog.showOpenDialog(win,folder?{properties:['openDirectory']}:{properties:['openFile','multiSelections'],filters:[{name:'PDF documents',extensions:['pdf']}]});
+      if(picked.canceled)return;
+      const files=folder?(await fs.promises.readdir(picked.filePaths[0],{withFileTypes:true})).filter(x=>x.isFile()&&/\.pdf$/i.test(x.name)).map(x=>path.join(picked.filePaths[0],x.name)):picked.filePaths;
+      const result=await linked.link(files);
+      await win.loadURL(libraryUrl);
+      await dialog.showMessageBox(win,{type:'info',message:result.added+' PDF(s) linked; '+result.skipped+' unreadable or invalid. Existing links are retained.',detail:folder?'Only PDFs directly inside the selected folder are scanned.':'Original files were not copied or moved.'});
+    }catch(e){await dialog.showMessageBox(win,{type:'error',message:'Unable to link PDFs',detail:e.message});}
+  }
+  async function clearLinks(){
+    const result=await dialog.showMessageBox(win,{type:'warning',buttons:['Cancel','Clear links'],defaultId:0,cancelId:0,message:'Remove all saved PDF links?',detail:'Original PDFs will not be changed or deleted.'});
+    if(result.response===1){try{linked.clear();await win.loadURL(libraryUrl);}catch(e){await dialog.showMessageBox(win,{type:'error',message:'Unable to clear links',detail:e.message});}}
+  }
   ses.webRequest.onBeforeRequest((d,cb)=>cb({cancel:!isLocal(d.url)&&!/^blob:lastlight:\/\/desktop\/|^data:/.test(d.url)}));
   ses.setPermissionRequestHandler((_wc,_permission,cb)=>cb(false));
   ses.setPermissionCheckHandler(()=>false);
@@ -31,7 +54,7 @@ app.whenReady().then(async()=>{
     wc.on('will-attach-webview',e=>e.preventDefault());
   });
   win=new BrowserWindow({title:'Last Light Survival — Windows Preview',width:1200,height:800,minWidth:420,minHeight:380,show:!smoke,backgroundColor:'#101815',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}});
-  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{label:'Offline maps',accelerator:'Ctrl+Shift+M',click:()=>win.loadURL('lastlight://desktop/maps.html')},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{label:'Linked PDF library',accelerator:'Ctrl+Shift+L',click:()=>win.loadURL(libraryUrl)},{label:'Link PDFs…',click:()=>linkPdfs(false)},{label:'Link PDF folder…',click:()=>linkPdfs(true)},{label:'Clear PDF links…',click:()=>clearLinks()},{label:'Offline maps',accelerator:'Ctrl+Shift+M',click:()=>win.loadURL('lastlight://desktop/maps.html')},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
   await win.loadURL(home);
   if(!smoke)return;
   await waitFor("document.querySelector('#windows-preview-notice') && typeof window.guideSearch==='function'");
@@ -63,6 +86,16 @@ app.whenReady().then(async()=>{
     await win.webContents.executeJavaScript("document.querySelector('[data-pdf-theme="+mode+"]').click()");
     assert.equal(await win.webContents.executeJavaScript("document.body.classList.contains("+JSON.stringify(cls)+")"),true,'PDF theme '+mode);
   }
+  const linkedFile=path.join(data,'linked-smoke.pdf');
+  fs.writeFileSync(linkedFile,pdf);
+  assert.equal((await linked.link([linkedFile])).added,1,'link PDF');
+  const reopened=new LinkedPdfs(data);assert.equal(reopened.items.length,1,'persistent linked catalog');
+  await win.loadURL(libraryUrl);
+  await waitFor("!!document.querySelector('a[href*=\"?linked=\"]')");
+  await win.webContents.executeJavaScript("document.querySelector('a[href*=\"?linked=\"]').click()");
+  await waitFor("document.querySelector('#reader-status')?.textContent.startsWith('Page 1 of 2') && !!document.querySelector('.pdf-page[data-page=\"1\"] canvas')");
+  await win.webContents.executeJavaScript("document.querySelector('#next').click()");
+  await waitFor("document.querySelector('#reader-status')?.textContent.startsWith('Page 2 of 2')");
   await win.loadURL('lastlight://desktop/maps.html');
   await waitFor("!document.querySelector('#windows-map-panel').hidden && document.querySelector('#map-status').textContent.includes('Choose a local')");
   assert.equal(await win.webContents.executeJavaScript("document.querySelector('#btn-locate').hidden && document.querySelector('#btn-add-region').hidden"),true,'unsupported map controls hidden');
@@ -82,7 +115,7 @@ app.whenReady().then(async()=>{
   await waitFor("document.querySelector('#map-status').textContent.includes('raster.pmtiles · raster map') && !!document.querySelector('.leaflet-tile-loaded')");
   await win.webContents.executeJavaScript("document.querySelector('#windows-map-close').click()");
   await waitFor("document.querySelector('#map-status').textContent.includes('Map closed') && !document.querySelector('.leaflet-tile-loaded')");
-  record('PASS: local Windows shell, isolation, offline navigation, shared artwork, print action, PDF rendering, paging, three reading modes and local raster PMTiles');
+  record('PASS: local Windows shell, isolation, offline navigation, shared artwork, print action, PDF rendering, paging, three reading modes linked PDF reopen, and local raster PMTiles');
   app.exit(0);
 }).catch(e=>{record('FAIL: '+(e.stack||e));app.exit(1);});
 app.on('window-all-closed',()=>app.quit());
