@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const os=require('node:os');
 const assert=require('node:assert/strict');
 const {isLocal,serve}=require('./local-files.cjs');
-const {LinkedPdfs}=require('./linked-pdfs.cjs');
+const {LinkedPdfs,scanPdfs}=require('./linked-pdfs.cjs');
 const smoke=process.argv.includes('--ll-smoke-test');
 const log=process.env.LL_SMOKE_LOG;
 const home='lastlight://desktop/index.html';
@@ -24,24 +24,39 @@ app.whenReady().then(async()=>{
   const libraryUrl='lastlight://desktop/linked-library.html';
   ses.protocol.handle('lastlight',req=>{
     const u=new URL(req.url);
-    if(isLocal(req.url)&&u.pathname==='/linked-library.html'&&req.method==='GET')return linked.html();
+    if(isLocal(req.url)&&u.pathname==='/linked-library.html'&&req.method==='GET')return linked.html(u.searchParams.get('q')||'');
     const match=/^\/linked-pdf\/([a-f0-9-]{36})\.pdf$/.exec(u.pathname);
     if(isLocal(req.url)&&match)return linked.serve(match[1],req);
     return serve(root,req);
   });
+  let libraryBusy=false;
   async function linkPdfs(folder){
+    if(libraryBusy)return;
+    libraryBusy=true;
     try{
       const picked=await dialog.showOpenDialog(win,folder?{properties:['openDirectory']}:{properties:['openFile','multiSelections'],filters:[{name:'PDF documents',extensions:['pdf']}]});
       if(picked.canceled)return;
-      const files=folder?(await fs.promises.readdir(picked.filePaths[0],{withFileTypes:true})).filter(x=>x.isFile()&&/\.pdf$/i.test(x.name)).map(x=>path.join(picked.filePaths[0],x.name)):picked.filePaths;
-      const result=await linked.link(files);
+      const scan=folder?await scanPdfs(picked.filePaths[0]):{files:picked.filePaths,skipped:0,truncated:false};
+      const result=await linked.link(scan.files);
       await win.loadURL(libraryUrl);
-      await dialog.showMessageBox(win,{type:'info',message:result.added+' PDF(s) linked; '+result.skipped+' unreadable or invalid. Existing links are retained.',detail:folder?'Only PDFs directly inside the selected folder are scanned.':'Original files were not copied or moved.'});
-    }catch(e){await dialog.showMessageBox(win,{type:'error',message:'Unable to link PDFs',detail:e.message});}
+      await dialog.showMessageBox(win,{type:'info',message:result.added+' PDF(s) linked; '+result.skipped+' unreadable or invalid. Existing links are retained.',detail:(folder?'Subfolders included; '+scan.skipped+' unreadable folders. '+(scan.truncated?'Scan limit reached; select smaller folders for remaining files. ':''):'')+'Original files were not copied or moved.'});
+    }catch(e){await dialog.showMessageBox(win,{type:'error',message:'Unable to link PDFs',detail:e.message});}finally{libraryBusy=false;}
+  }
+  async function unlinkCurrent(){
+    if(libraryBusy)return;
+    const u=new URL(win.webContents.getURL());
+    const item=isLocal(u.href)&&u.pathname==='/pdfs/reader.html'&&linked.items.find(x=>x.id===u.searchParams.get('linked'));
+    if(!item){await dialog.showMessageBox(win,{message:'Open a linked PDF first.'});return;}
+    libraryBusy=true;
+    try{const r=await dialog.showMessageBox(win,{type:'warning',buttons:['Cancel','Unlink'],defaultId:0,cancelId:0,message:'Unlink '+path.basename(item.file)+'?',detail:'The original file will not be deleted.'});if(r.response===1){linked.unlink(item.id);await win.loadURL(libraryUrl);}}catch(e){await dialog.showMessageBox(win,{type:'error',message:'Unable to unlink PDF',detail:e.message});}finally{libraryBusy=false;}
   }
   async function clearLinks(){
+    if(libraryBusy)return;
+    libraryBusy=true;
+    try{
     const result=await dialog.showMessageBox(win,{type:'warning',buttons:['Cancel','Clear links'],defaultId:0,cancelId:0,message:'Remove all saved PDF links?',detail:'Original PDFs will not be changed or deleted.'});
     if(result.response===1){try{linked.clear();await win.loadURL(libraryUrl);}catch(e){await dialog.showMessageBox(win,{type:'error',message:'Unable to clear links',detail:e.message});}}
+    }finally{libraryBusy=false;}
   }
   ses.webRequest.onBeforeRequest((d,cb)=>cb({cancel:!isLocal(d.url)&&!/^blob:lastlight:\/\/desktop\/|^data:/.test(d.url)}));
   ses.setPermissionRequestHandler((_wc,_permission,cb)=>cb(false));
@@ -54,7 +69,7 @@ app.whenReady().then(async()=>{
     wc.on('will-attach-webview',e=>e.preventDefault());
   });
   win=new BrowserWindow({title:'Last Light Survival — Windows Preview',width:1200,height:800,minWidth:420,minHeight:380,show:!smoke,backgroundColor:'#101815',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}});
-  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{label:'Linked PDF library',accelerator:'Ctrl+Shift+L',click:()=>win.loadURL(libraryUrl)},{label:'Link PDFs…',click:()=>linkPdfs(false)},{label:'Link PDF folder…',click:()=>linkPdfs(true)},{label:'Clear PDF links…',click:()=>clearLinks()},{label:'Offline maps',accelerator:'Ctrl+Shift+M',click:()=>win.loadURL('lastlight://desktop/maps.html')},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{label:'Linked PDF library',accelerator:'Ctrl+Shift+L',click:()=>win.loadURL(libraryUrl)},{label:'Link PDFs…',click:()=>linkPdfs(false)},{label:'Link PDF folder…',click:()=>linkPdfs(true)},{label:'Unlink current PDF…',click:()=>unlinkCurrent()},{label:'Clear PDF links…',click:()=>clearLinks()},{label:'Offline maps',accelerator:'Ctrl+Shift+M',click:()=>win.loadURL('lastlight://desktop/maps.html')},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
   await win.loadURL(home);
   if(!smoke)return;
   await waitFor("document.querySelector('#windows-preview-notice') && typeof window.guideSearch==='function'");
@@ -90,7 +105,9 @@ app.whenReady().then(async()=>{
   fs.writeFileSync(linkedFile,pdf);
   assert.equal((await linked.link([linkedFile])).added,1,'link PDF');
   const reopened=new LinkedPdfs(data);assert.equal(reopened.items.length,1,'persistent linked catalog');
-  await win.loadURL(libraryUrl);
+  await win.loadURL(libraryUrl+'?q=nonexistent');
+  await waitFor("document.body.textContent.includes('0 of 1 linked PDF(s)')");
+  await win.loadURL(libraryUrl+'?q=linked-smoke');
   await waitFor("!!document.querySelector('a[href*=\"?linked=\"]')");
   await win.webContents.executeJavaScript("document.querySelector('a[href*=\"?linked=\"]').click()");
   await waitFor("document.querySelector('#reader-status')?.textContent.startsWith('Page 1 of 2') && !!document.querySelector('.pdf-page[data-page=\"1\"] canvas')");

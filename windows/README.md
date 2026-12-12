@@ -1,4 +1,4 @@
-# Last Light Survival — Windows 0.4.0 portable preview
+# Last Light Survival — Windows 0.5.0 portable preview
 
 Windows 10/11 x64 companion. Shared site baseline: Android Build 162 (1.1.43), commit 0f0514e6d40e2aa9fd3144d17b7403a1ea1a577c. Windows-specific shell remains separate; no change to Android branch. This is a preview pending this version's Windows executable smoke tests and owner acceptance.
 
@@ -8,6 +8,6 @@ Included: current local guide, US-oriented references, search index, 36 skills w
 
 Open Offline Maps from Home or Ctrl+Shift+M. Select a compatible local PMTiles v3 Protomaps vector or PNG/JPEG/WebP raster archive. The file is read by range without copying, and must be selected again after reopening. A synthetic raster file is exercised in CI; real regional vector maps need device testing. Maps are not bundled; no GPS or routing.
 
-Linked PDF library: Ctrl+Shift+L opens the saved catalog. Last Light > Link PDFs selects one or more originals; Link PDF folder scans only direct PDF children. Links are deduplicated and persisted in Data/linked-pdfs.json; files are not copied. Absolute paths require the same drive letter/path after moving the portable app. Clear PDF links removes only catalog entries. Back up the catalog and original files separately. Missing originals are reported; nested folder scanning, individual unlinking and automatic relocation are not yet supported.
+Linked PDF library: Ctrl+Shift+L opens the saved catalog. Last Light > Link PDFs selects one or more originals; Link PDF folder includes nested directories (skips symbolic links; bounded to 20,000 PDFs and 100,000 entries per scan). Search the catalog by filename. Links are deduplicated and persisted in Data/linked-pdfs.json; files are not copied. Newly linked PDFs under the portable app folder use relative paths, so moving that entire folder preserves links. Other paths and older links remain absolute; relink them if moved. Unlink current PDF and Clear PDF links remove only catalog entries. Back up the catalog and original files separately. Missing originals are reported. Full-text indexing is not included.
 
 Not implemented: native Windows Kiwix, ZIM linking and folder indexing, integrated GGUF inference, Android recovery import or GPS. Unsupported links are marked or blocked. Renderer isolation and offline protocol restrictions remain. Windows package is unsigned; verify hashes and source. ARM Windows not included. CI requests 14-day artifact retention. Do not delete the Android package or original references.
