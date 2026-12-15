@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
 const {isLocal,serve}=require('./local-files.cjs');
 const {LinkedPdfs,scanPdfs}=require('./linked-pdfs.cjs');
 const {LinkedZims,scanZims}=require('./linked-zims.cjs');
-const {startReader,allowed}=require('./kiwix-reader.cjs');
+const {startReader,allowed,resolveEngine}=require('./kiwix-reader.cjs');
 const smoke=process.argv.includes('--ll-smoke-test');
 const log=process.env.LL_SMOKE_LOG;
 const home='lastlight://desktop/index.html';
@@ -46,7 +46,7 @@ app.whenReady().then(async()=>{
     readerStarting=true;closeReader();
     let engine=null,window=null;
     try{
-      engine=await startReader(path.join(process.resourcesPath,'kiwix','kiwix-serve.exe'),zims.original(item));
+      engine=await startReader(await resolveEngine(process.resourcesPath),zims.original(item));
       if(closing||win.isDestroyed()){engine.stop();return;}
       const isolated=session.fromPartition('ll-zim-'+require('node:crypto').randomUUID(),{cache:false});
       await isolated.setProxy({mode:'direct'});
@@ -58,14 +58,14 @@ app.whenReady().then(async()=>{
       reader={engine,window};
       const wc=window.webContents;
       wc.setWindowOpenHandler(()=>({action:'deny'}));
-      const guard=(e,url)=>{if(!allowed(typeof url==='string'?url:url?.url,engine.base))e.preventDefault();};
+      const guard=(e,url)=>{if(!allowed(typeof url==='string'?url:(url?.url||e.url),engine.base))e.preventDefault();};
       wc.on('will-navigate',guard);wc.on('will-redirect',guard);wc.on('will-frame-navigate',guard);
       wc.on('will-attach-webview',e=>e.preventDefault());
       window.setMenu(Menu.buildFromTemplate([{label:'Reader',submenu:[{label:'Back',accelerator:'Alt+Left',click:()=>{if(wc.navigationHistory.canGoBack())wc.navigationHistory.goBack();}},{label:'Forward',accelerator:'Alt+Right',click:()=>{if(wc.navigationHistory.canGoForward())wc.navigationHistory.goForward();}},{label:'Library',accelerator:'Alt+Home',click:()=>wc.loadURL(engine.base).catch(()=>{})},{label:'Close reader',accelerator:'Ctrl+W',click:()=>window.close()}]},{label:'View',submenu:[{role:'reload'},{role:'zoomIn'},{role:'zoomOut'},{role:'resetZoom'},{role:'togglefullscreen'}]}]));
       window.on('closed',()=>{engine.stop();if(reader?.window===window)reader=null;});
       engine.child.once('exit',()=>{if(!window.isDestroyed())window.close();});
       await window.loadURL(engine.base);
-    }catch(e){if(engine)engine.stop();if(window&&!window.isDestroyed())window.destroy();if(!closing&&!win.isDestroyed())await dialog.showMessageBox(win,{type:'error',message:'Unable to open Kiwix archive',detail:e.message});}
+    }catch(e){if(engine)engine.stop();if(window&&!window.isDestroyed())window.destroy();if(smoke)throw e;if(!closing&&!win.isDestroyed())await dialog.showMessageBox(win,{type:'error',message:'Unable to open Kiwix archive',detail:e.message});}
     finally{readerStarting=false;}
   }
   async function linkPdfs(folder){
@@ -89,7 +89,7 @@ app.whenReady().then(async()=>{
       const scan=folder?await scanZims(picked.filePaths[0]):{files:picked.filePaths,skipped:0,truncated:false};
       const result=await zims.link(scan.files);
       await win.loadURL(zimUrl);
-      await dialog.showMessageBox(win,{type:'info',message:result.added+' ZIM(s) linked; '+result.skipped+' unreadable or invalid.',detail:(folder?'Subfolders included; '+scan.skipped+' unreadable folders. '+(scan.truncated?'Scan limit reached; select smaller folders for remaining files. ':''):'')+'Originals were not copied or moved. Select an archive in the catalog to open the reader when the portable engine is installed.'});
+      await dialog.showMessageBox(win,{type:'info',message:result.added+' ZIM(s) linked; '+result.skipped+' unreadable or invalid.',detail:(folder?'Subfolders included; '+scan.skipped+' unreadable folders. '+(scan.truncated?'Scan limit reached; select smaller folders for remaining files. ':''):'')+'Originals were not copied or moved. Select an archive in the catalog to open the reader using the included portable engine.'});
     }catch(e){await dialog.showMessageBox(win,{type:'error',message:'Unable to link ZIM archives',detail:e.message});}finally{libraryBusy=false;}
   }
   async function clearZims(){
@@ -129,7 +129,7 @@ app.whenReady().then(async()=>{
   });
   win=new BrowserWindow({title:'Last Light Survival — Windows Preview',width:1200,height:800,minWidth:420,minHeight:380,show:!smoke,backgroundColor:'#101815',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}});
   win.webContents.on('will-navigate',(e,url)=>{
-    try{const u=new URL(typeof url==='string'?url:url?.url),current=new URL(win.webContents.getURL());
+    try{const u=new URL(typeof url==='string'?url:(url?.url||e.url)),current=new URL(win.webContents.getURL());
       if(isLocal(u.href)&&u.pathname==='/open-zim.html'){
         e.preventDefault();
         if(isLocal(current.href)&&current.pathname==='/zim-library.html')void openZim(u.searchParams.get('id'));
@@ -189,6 +189,33 @@ app.whenReady().then(async()=>{
   await waitFor("document.body.textContent.includes('1 of 1 linked ZIM(s)') && document.body.textContent.includes('wikimed-smoke.zim') && !!document.querySelector('a[href*=open-zim]')");
   await win.loadURL(zimUrl+'?q=absent');
   await waitFor("document.body.textContent.includes('0 of 1 linked ZIM(s)')");
+  // Exercise the actual bundled engine and renderer with a generated indexed ZIM.
+  const fixture=process.env.LL_ZIM_FIXTURE;
+  assert(fixture&&fs.existsSync(fixture),'real ZIM fixture required');
+  assert.equal((await zims.link([fixture])).added,1,'link real archive');
+  const fixtureItem=zims.items.find(x=>path.basename(x.file)==='lastlight-test.zim');
+  assert(fixtureItem,'real archive catalog item');
+  await openZim(fixtureItem.id);
+  assert(reader,'Kiwix reader window created');
+  const active=reader,readerWc=active.window.webContents;
+  const catalogResponse=await fetch(active.engine.base+'catalog/v2/entries');
+  assert(catalogResponse.ok&&(await catalogResponse.text()).includes('Last Light test archive'),'real OPDS catalog');
+  await readerWc.loadURL(active.engine.base+'content/lastlight-test/home');
+  assert.equal(await readerWc.executeJavaScript("document.querySelector('#fixture')?.textContent"),'Last Light real ZIM fixture','actual ZIM HTML rendered');
+  assert.equal(await readerWc.executeJavaScript("typeof require==='undefined' && typeof process==='undefined'"),true,'ZIM renderer isolation');
+  assert.equal(await readerWc.executeJavaScript("fetch('https://example.com/').then(()=>false,()=>true)"),true,'ZIM external request blocked');
+  await readerWc.executeJavaScript("document.querySelector('#next-article').click()");
+  const deadline=Date.now()+12000;
+  let second=false;
+  while(Date.now()<deadline){try{second=await readerWc.executeJavaScript("!!document.querySelector('#second')");}catch{}if(second)break;await new Promise(r=>setTimeout(r,150));}
+  assert(second,'actual ZIM article navigation');
+  const searchResponse=await fetch(active.engine.base+'search?books.name=lastlight-test&pattern=orchard');
+  const searchText=await searchResponse.text();
+  assert(searchResponse.ok&&searchText.includes('Portable reference test'),'actual ZIM full-text search');
+  const stopped=new Promise(resolve=>active.engine.child.once('close',resolve));
+  closeReader();
+  await Promise.race([stopped,new Promise((_,reject)=>setTimeout(()=>reject(Error('Kiwix process did not stop')),8000))]);
+  record('PASS: bundled Kiwix engine, indexed ZIM rendering, internal article navigation, full-text search and shutdown');
   await win.loadURL('lastlight://desktop/maps.html');
   await waitFor("!document.querySelector('#windows-map-panel').hidden && document.querySelector('#map-status').textContent.includes('Choose a local')");
   assert.equal(await win.webContents.executeJavaScript("document.querySelector('#btn-locate').hidden && document.querySelector('#btn-add-region').hidden"),true,'unsupported map controls hidden');

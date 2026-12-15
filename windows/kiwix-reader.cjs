@@ -33,15 +33,25 @@ async function verifyArchive(file){
  }finally{await h.close();}
  return real;
 }
+async function resolveEngine(resources){
+ const dir=path.join(resources,'kiwix');
+ let relative='kiwix-serve.exe';
+ try{relative=(await fs.readFile(path.join(dir,'runtime-path.txt'),'utf8')).trim();}catch(e){if(e.code!=='ENOENT')throw e;}
+ if(!relative||path.isAbsolute(relative)||relative.includes(':')||relative.split(/[\\/]/).some(p=>!p||p==='.'||p==='..')||path.basename(relative).toLowerCase()!=='kiwix-serve.exe')throw Error('Invalid bundled Kiwix path');
+ const exe=path.join(dir,relative);
+ return exe;
+}
 async function startReader(exe,file,{timeout=25000}={}){
  const real=await verifyArchive(file);
- try{if(!(await fs.stat(exe)).isFile())throw Error('Missing executable');}catch{throw Error('Portable Kiwix engine missing. Follow READ-ME.md to place the official Windows kiwix-serve executable and its accompanying files in resources/kiwix.');}
+ try{if(!(await fs.stat(exe)).isFile())throw Error('Missing executable');}catch{throw Error('Portable Kiwix engine missing. Extract the complete portable package again; see READ-ME.md.');}
  const port=await freePort(),root='/ll-'+randomUUID(),base=localUrl(port,root);
  const child=spawn(exe,argsFor(port,root,real),{cwd:path.dirname(exe),shell:false,windowsHide:true,stdio:['ignore','ignore','pipe']});
  let error=null,diagnostic='',stopped=false;
  child.on('error',e=>{error=e;});
  child.stderr.on('data',b=>{diagnostic=(diagnostic+b.toString()).slice(-1500);});
  const stop=()=>{if(!stopped){stopped=true;if(child.exitCode===null&&!child.killed)child.kill();}};
+ process.once('exit',stop);
+ child.once('close',()=>process.removeListener('exit',stop));
  try{
   const end=Date.now()+timeout;
   while(Date.now()<end){
@@ -58,4 +68,4 @@ async function startReader(exe,file,{timeout=25000}={}){
   throw Error('Kiwix could not open this archive in time. '+diagnostic);
  }catch(e){stop();throw e;}
 }
-module.exports={allowed,argsFor,localUrl,startReader,verifyArchive};
+module.exports={allowed,argsFor,localUrl,startReader,verifyArchive,resolveEngine};
