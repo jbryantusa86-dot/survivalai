@@ -7,6 +7,7 @@ const assert=require('node:assert/strict');
 const {isLocal,serve}=require('./local-files.cjs');
 const {LinkedPdfs,scanPdfs}=require('./linked-pdfs.cjs');
 const {LinkedZims,scanZims}=require('./linked-zims.cjs');
+const {LinkedMaps,scanMaps}=require('./linked-maps.cjs');
 const {startReader,allowed,resolveEngine}=require('./kiwix-reader.cjs');
 const smoke=process.argv.includes('--ll-smoke-test');
 const log=process.env.LL_SMOKE_LOG;
@@ -24,12 +25,16 @@ app.whenReady().then(async()=>{
   const ses=session.defaultSession;
   const linked=new LinkedPdfs(data);
   const zims=new LinkedZims(data);
+  const linkedMaps=new LinkedMaps(data),mapsUrl='lastlight://desktop/maps.html';
   const zimUrl='lastlight://desktop/zim-library.html';
   const libraryUrl='lastlight://desktop/linked-library.html';
   ses.protocol.handle('lastlight',req=>{
     const u=new URL(req.url);
     if(isLocal(req.url)&&u.pathname==='/linked-library.html'&&req.method==='GET')return linked.html(u.searchParams.get('q')||'');
     if(isLocal(req.url)&&u.pathname==='/zim-library.html'&&req.method==='GET')return zims.html(u.searchParams.get('q')||'');
+    if(isLocal(req.url)&&u.pathname==='/windows/maps.json'&&req.method==='GET')return new Response(JSON.stringify(await linkedMaps.list()),{headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+    const mapMatch=/^\/windows\/map-bytes\/([a-f0-9-]{36})$/.exec(u.pathname);
+    if(isLocal(req.url)&&mapMatch)return linkedMaps.serve(mapMatch[1],req);
     const match=/^\/linked-pdf\/([a-f0-9-]{36})\.pdf$/.exec(u.pathname);
     if(isLocal(req.url)&&match)return linked.serve(match[1],req);
     return serve(root,req);
@@ -67,6 +72,29 @@ app.whenReady().then(async()=>{
       await window.loadURL(engine.base);
     }catch(e){if(engine)engine.stop();if(window&&!window.isDestroyed())window.destroy();if(smoke)throw e;if(!closing&&!win.isDestroyed())await dialog.showMessageBox(win,{type:'error',message:'Unable to open Kiwix archive',detail:e.message});}
     finally{readerStarting=false;}
+  }
+  async function linkMaps(folder){
+    if(libraryBusy)return;libraryBusy=true;
+    try{
+      const pick=await dialog.showOpenDialog(win,folder?{properties:['openDirectory']}:{properties:['openFile','multiSelections'],filters:[{name:'PMTiles maps',extensions:['pmtiles']}]});
+      if(pick.canceled)return;
+      const scan=folder?await scanMaps(pick.filePaths[0]):{files:pick.filePaths,skipped:0,truncated:false};
+      const result=await linkedMaps.link(scan.files);
+      await win.loadURL(mapsUrl);
+      await dialog.showMessageBox(win,{type:'info',message:result.added+' map(s) linked; '+result.skipped+' invalid or unreadable.',detail:(folder?'Subfolders included. '+scan.skipped+' unreadable folders. '+(scan.truncated?'Scan limit reached. ':''):'')+'Original files are unchanged.'});
+    }catch(e){await dialog.showMessageBox(win,{type:'error',message:'Unable to link maps',detail:e.message});}finally{libraryBusy=false;}
+  }
+  async function unlinkMap(){
+    if(libraryBusy)return;libraryBusy=true;
+    try{
+      const current=new URL(win.webContents.getURL());
+      if(!isLocal(current.href)||current.pathname!=='/maps.html'){await dialog.showMessageBox(win,{message:'Open Offline Maps and select a saved map first.'});return;}
+      const id=await win.webContents.executeJavaScript("document.querySelector('#windows-map-select')?.value");
+      const item=linkedMaps.items.find(x=>x.id===id);
+      if(!item){await dialog.showMessageBox(win,{message:'Select a saved map first.'});return;}
+      const r=await dialog.showMessageBox(win,{type:'warning',buttons:['Cancel','Unlink'],defaultId:0,cancelId:0,message:'Unlink '+path.basename(item.file)+'?',detail:'The original map will not be deleted.'});
+      if(r.response===1){linkedMaps.unlink(item.id);await win.loadURL(mapsUrl);}
+    }catch(e){await dialog.showMessageBox(win,{type:'error',message:'Unable to unlink map',detail:e.message});}finally{libraryBusy=false;}
   }
   async function linkPdfs(folder){
     if(libraryBusy)return;
@@ -137,7 +165,7 @@ app.whenReady().then(async()=>{
     }catch{}
   });
   win.on('closed',()=>{closing=true;closeReader();});
-  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{label:'Linked PDF library',accelerator:'Ctrl+Shift+L',click:()=>win.loadURL(libraryUrl)},{label:'Link PDFs…',click:()=>linkPdfs(false)},{label:'Link PDF folder…',click:()=>linkPdfs(true)},{label:'Unlink current PDF…',click:()=>unlinkCurrent()},{label:'Clear PDF links…',click:()=>clearLinks()},{type:'separator'},{label:'Kiwix / ZIM catalog',accelerator:'Ctrl+Shift+K',click:()=>win.loadURL(zimUrl)},{label:'Link ZIM archives…',click:()=>linkZims(false)},{label:'Link ZIM folder…',click:()=>linkZims(true)},{label:'Clear ZIM links…',click:()=>clearZims()},{type:'separator'},{label:'Offline maps',accelerator:'Ctrl+Shift+M',click:()=>win.loadURL('lastlight://desktop/maps.html')},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{label:'Linked PDF library',accelerator:'Ctrl+Shift+L',click:()=>win.loadURL(libraryUrl)},{label:'Link PDFs…',click:()=>linkPdfs(false)},{label:'Link PDF folder…',click:()=>linkPdfs(true)},{label:'Unlink current PDF…',click:()=>unlinkCurrent()},{label:'Clear PDF links…',click:()=>clearLinks()},{type:'separator'},{label:'Kiwix / ZIM catalog',accelerator:'Ctrl+Shift+K',click:()=>win.loadURL(zimUrl)},{label:'Link ZIM archives…',click:()=>linkZims(false)},{label:'Link ZIM folder…',click:()=>linkZims(true)},{label:'Clear ZIM links…',click:()=>clearZims()},{type:'separator'},{label:'Offline maps',accelerator:'Ctrl+Shift+M',click:()=>win.loadURL(mapsUrl)},{label:'Link map files…',click:()=>linkMaps(false)},{label:'Link map folder…',click:()=>linkMaps(true)},{label:'Unlink selected map…',click:()=>unlinkMap()},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
   await win.loadURL(home);
   if(!smoke)return;
   await waitFor("document.querySelector('#windows-preview-notice') && typeof window.guideSearch==='function'");
@@ -235,6 +263,17 @@ app.whenReady().then(async()=>{
   await waitFor("document.querySelector('#map-status').textContent.includes('raster.pmtiles · raster map') && !!document.querySelector('.leaflet-tile-loaded')");
   await win.webContents.executeJavaScript("document.querySelector('#windows-map-close').click()");
   await waitFor("document.querySelector('#map-status').textContent.includes('Map closed') && !document.querySelector('.leaflet-tile-loaded')");
+  const mapFile=path.join(data,'linked-raster.pmtiles'),secondMap=path.join(data,'second-raster.pmtiles');
+  fs.writeFileSync(mapFile,Buffer.concat([hdr,directory,meta,pixel]));fs.copyFileSync(mapFile,secondMap);
+  assert.equal((await linkedMaps.link([mapFile,secondMap])).added,2,'persist two maps');
+  assert.equal(new LinkedMaps(data).items.length,2,'reload saved map catalog');
+  await win.loadURL(mapsUrl);
+  await waitFor("document.querySelector('#windows-map-select').options.length===3 && document.querySelector('#map-status').textContent.includes('linked-raster.pmtiles · raster map') && !!document.querySelector('.leaflet-tile-loaded')");
+  await win.webContents.executeJavaScript("(()=>{const s=document.querySelector('#windows-map-select');s.selectedIndex=2;s.dispatchEvent(new Event('change'));})()");
+  await waitFor("document.querySelector('#map-status').textContent.includes('second-raster.pmtiles · raster map') && !!document.querySelector('.leaflet-tile-loaded')");
+  await win.loadURL(home);await win.loadURL(mapsUrl);
+  await waitFor("document.querySelector('#map-status').textContent.includes('second-raster.pmtiles · raster map') && !!document.querySelector('.leaflet-tile-loaded')");
+  record('PASS: saved maps catalog, multiple archives and selected map restored');
   record('PASS: local Windows shell, isolation, offline navigation, shared artwork, print action, PDF rendering, paging, three reading modes linked PDF reopen, ZIM catalog, and local raster PMTiles');
   app.exit(0);
 }).catch(e=>{record('FAIL: '+(e.stack||e));app.exit(1);});

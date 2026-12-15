@@ -1,4 +1,4 @@
-# Last Light Survival — Windows 0.8.0 portable preview
+# Last Light Survival — Windows 0.9.0 portable preview
 
 Windows 10/11 x64 companion. Shared site baseline: Android Build 162 (1.1.43), commit 0f0514e6d40e2aa9fd3144d17b7403a1ea1a577c. Windows-specific shell remains separate; no change to Android branch. This is a preview pending this version's Windows executable smoke tests and owner acceptance.
 
@@ -6,7 +6,7 @@ Extract the whole ZIP to a writable folder on the computer or external SSD. Run 
 
 Included: current local guide, US-oriented references, search index, 36 skills with 196/204 step-associated visuals (including conceptual safety aids), updated wallet and emergency print layouts, calculators, local PDF reader with scrolling, zoom, bookmarks, and Light/Dark/Red Night modes. Ctrl+O opens the PDF reader; use its menu to choose a local original. Browser print action is tested; actual printer/Save as PDF needs device verification. No full professional content audit.
 
-Open Offline Maps from Home or Ctrl+Shift+M. Select a compatible local PMTiles v3 Protomaps vector or PNG/JPEG/WebP raster archive. The file is read by range without copying, and must be selected again after reopening. A synthetic raster file is exercised in CI; real regional vector maps need device testing. Maps are not bundled; no GPS or routing.
+Open Offline Maps from Home or Ctrl+Shift+M. Use Last Light > Link map files or Link map folder (recursive) to save compatible PMTiles v3 Protomaps vector or PNG/JPEG/WebP raster archives. Select a saved map from the dropdown; the last saved selection reopens automatically. The temporary file picker remains available. Data/linked-maps.json preserves links, and archives within the portable folder use relative paths. Range reads are bounded to 8 MiB per request; files are never copied. Refresh detects disconnected drives; Unlink selected map removes only the catalog entry. CI covers catalog persistence, relocation, bounded reads, switching and reopening synthetic raster archives; real regional vector maps need device testing. Maps are not bundled; no GPS or routing.
 
 Linked PDF library: Ctrl+Shift+L opens the saved catalog. Last Light > Link PDFs selects one or more originals; Link PDF folder includes nested directories (skips symbolic links; bounded to 20,000 PDFs and 100,000 entries per scan). Search the catalog by filename. Links are deduplicated and persisted in Data/linked-pdfs.json; files are not copied. Newly linked PDFs under the portable app folder use relative paths, so moving that entire folder preserves links. Other paths and older links remain absolute; relink them if moved. Unlink current PDF and Clear PDF links remove only catalog entries. Back up the catalog and original files separately. Missing originals are reported. Full-text indexing is not included.
 
