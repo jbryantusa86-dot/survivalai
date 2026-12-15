@@ -6,6 +6,7 @@ const os=require('node:os');
 const assert=require('node:assert/strict');
 const {isLocal,serve}=require('./local-files.cjs');
 const {LinkedPdfs,scanPdfs}=require('./linked-pdfs.cjs');
+const {LinkedZims,scanZims}=require('./linked-zims.cjs');
 const smoke=process.argv.includes('--ll-smoke-test');
 const log=process.env.LL_SMOKE_LOG;
 const home='lastlight://desktop/index.html';
@@ -21,10 +22,13 @@ async function waitFor(js,ms=20000){const end=Date.now()+ms;while(Date.now()<end
 app.whenReady().then(async()=>{
   const ses=session.defaultSession;
   const linked=new LinkedPdfs(data);
+  const zims=new LinkedZims(data);
+  const zimUrl='lastlight://desktop/zim-library.html';
   const libraryUrl='lastlight://desktop/linked-library.html';
   ses.protocol.handle('lastlight',req=>{
     const u=new URL(req.url);
     if(isLocal(req.url)&&u.pathname==='/linked-library.html'&&req.method==='GET')return linked.html(u.searchParams.get('q')||'');
+    if(isLocal(req.url)&&u.pathname==='/zim-library.html'&&req.method==='GET')return zims.html(u.searchParams.get('q')||'');
     const match=/^\/linked-pdf\/([a-f0-9-]{36})\.pdf$/.exec(u.pathname);
     if(isLocal(req.url)&&match)return linked.serve(match[1],req);
     return serve(root,req);
@@ -41,6 +45,26 @@ app.whenReady().then(async()=>{
       await win.loadURL(libraryUrl);
       await dialog.showMessageBox(win,{type:'info',message:result.added+' PDF(s) linked; '+result.skipped+' unreadable or invalid. Existing links are retained.',detail:(folder?'Subfolders included; '+scan.skipped+' unreadable folders. '+(scan.truncated?'Scan limit reached; select smaller folders for remaining files. ':''):'')+'Original files were not copied or moved.'});
     }catch(e){await dialog.showMessageBox(win,{type:'error',message:'Unable to link PDFs',detail:e.message});}finally{libraryBusy=false;}
+  }
+  async function linkZims(folder){
+    if(libraryBusy)return;
+    libraryBusy=true;
+    try{
+      const picked=await dialog.showOpenDialog(win,folder?{properties:['openDirectory']}:{properties:['openFile','multiSelections'],filters:[{name:'ZIM archives',extensions:['zim']}]});
+      if(picked.canceled)return;
+      const scan=folder?await scanZims(picked.filePaths[0]):{files:picked.filePaths,skipped:0,truncated:false};
+      const result=await zims.link(scan.files);
+      await win.loadURL(zimUrl);
+      await dialog.showMessageBox(win,{type:'info',message:result.added+' ZIM(s) linked; '+result.skipped+' unreadable or invalid.',detail:(folder?'Subfolders included; '+scan.skipped+' unreadable folders. '+(scan.truncated?'Scan limit reached; select smaller folders for remaining files. ':''):'')+'Originals were not copied or moved. Reader integration is pending.'});
+    }catch(e){await dialog.showMessageBox(win,{type:'error',message:'Unable to link ZIM archives',detail:e.message});}finally{libraryBusy=false;}
+  }
+  async function clearZims(){
+    if(libraryBusy)return;
+    libraryBusy=true;
+    try{
+      const r=await dialog.showMessageBox(win,{type:'warning',buttons:['Cancel','Clear links'],defaultId:0,cancelId:0,message:'Remove all saved ZIM links?',detail:'Original ZIM files will not be changed or deleted.'});
+      if(r.response===1){zims.clear();await win.loadURL(zimUrl);}
+    }catch(e){await dialog.showMessageBox(win,{type:'error',message:'Unable to clear ZIM links',detail:e.message});}finally{libraryBusy=false;}
   }
   async function unlinkCurrent(){
     if(libraryBusy)return;
@@ -69,7 +93,7 @@ app.whenReady().then(async()=>{
     wc.on('will-attach-webview',e=>e.preventDefault());
   });
   win=new BrowserWindow({title:'Last Light Survival — Windows Preview',width:1200,height:800,minWidth:420,minHeight:380,show:!smoke,backgroundColor:'#101815',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}});
-  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{label:'Linked PDF library',accelerator:'Ctrl+Shift+L',click:()=>win.loadURL(libraryUrl)},{label:'Link PDFs…',click:()=>linkPdfs(false)},{label:'Link PDF folder…',click:()=>linkPdfs(true)},{label:'Unlink current PDF…',click:()=>unlinkCurrent()},{label:'Clear PDF links…',click:()=>clearLinks()},{label:'Offline maps',accelerator:'Ctrl+Shift+M',click:()=>win.loadURL('lastlight://desktop/maps.html')},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{label:'Linked PDF library',accelerator:'Ctrl+Shift+L',click:()=>win.loadURL(libraryUrl)},{label:'Link PDFs…',click:()=>linkPdfs(false)},{label:'Link PDF folder…',click:()=>linkPdfs(true)},{label:'Unlink current PDF…',click:()=>unlinkCurrent()},{label:'Clear PDF links…',click:()=>clearLinks()},{type:'separator'},{label:'Kiwix / ZIM catalog',accelerator:'Ctrl+Shift+K',click:()=>win.loadURL(zimUrl)},{label:'Link ZIM archives…',click:()=>linkZims(false)},{label:'Link ZIM folder…',click:()=>linkZims(true)},{label:'Clear ZIM links…',click:()=>clearZims()},{type:'separator'},{label:'Offline maps',accelerator:'Ctrl+Shift+M',click:()=>win.loadURL('lastlight://desktop/maps.html')},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
   await win.loadURL(home);
   if(!smoke)return;
   await waitFor("document.querySelector('#windows-preview-notice') && typeof window.guideSearch==='function'");
@@ -113,6 +137,14 @@ app.whenReady().then(async()=>{
   await waitFor("document.querySelector('#reader-status')?.textContent.startsWith('Page 1 of 2') && !!document.querySelector('.pdf-page[data-page=\"1\"] canvas')");
   await win.webContents.executeJavaScript("document.querySelector('#next').click()");
   await waitFor("document.querySelector('#reader-status')?.textContent.startsWith('Page 2 of 2')");
+  const zimFile=path.join(data,'wikimed-smoke.zim'),zimHeader=Buffer.alloc(80);
+  zimHeader.writeUInt32LE(0x044d495a);fs.writeFileSync(zimFile,zimHeader);
+  assert.equal((await zims.link([zimFile])).added,1,'link ZIM');
+  assert.equal(new LinkedZims(data).items.length,1,'persistent ZIM catalog');
+  await win.loadURL(zimUrl+'?q=wikimed');
+  await waitFor("document.body.textContent.includes('1 of 1 linked ZIM(s)') && document.body.textContent.includes('wikimed-smoke.zim')");
+  await win.loadURL(zimUrl+'?q=absent');
+  await waitFor("document.body.textContent.includes('0 of 1 linked ZIM(s)')");
   await win.loadURL('lastlight://desktop/maps.html');
   await waitFor("!document.querySelector('#windows-map-panel').hidden && document.querySelector('#map-status').textContent.includes('Choose a local')");
   assert.equal(await win.webContents.executeJavaScript("document.querySelector('#btn-locate').hidden && document.querySelector('#btn-add-region').hidden"),true,'unsupported map controls hidden');
@@ -132,7 +164,7 @@ app.whenReady().then(async()=>{
   await waitFor("document.querySelector('#map-status').textContent.includes('raster.pmtiles · raster map') && !!document.querySelector('.leaflet-tile-loaded')");
   await win.webContents.executeJavaScript("document.querySelector('#windows-map-close').click()");
   await waitFor("document.querySelector('#map-status').textContent.includes('Map closed') && !document.querySelector('.leaflet-tile-loaded')");
-  record('PASS: local Windows shell, isolation, offline navigation, shared artwork, print action, PDF rendering, paging, three reading modes linked PDF reopen, and local raster PMTiles');
+  record('PASS: local Windows shell, isolation, offline navigation, shared artwork, print action, PDF rendering, paging, three reading modes linked PDF reopen, ZIM catalog, and local raster PMTiles');
   app.exit(0);
 }).catch(e=>{record('FAIL: '+(e.stack||e));app.exit(1);});
 app.on('window-all-closed',()=>app.quit());

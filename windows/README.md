@@ -1,4 +1,4 @@
-# Last Light Survival — Windows 0.5.0 portable preview
+# Last Light Survival — Windows 0.6.0 portable preview
 
 Windows 10/11 x64 companion. Shared site baseline: Android Build 162 (1.1.43), commit 0f0514e6d40e2aa9fd3144d17b7403a1ea1a577c. Windows-specific shell remains separate; no change to Android branch. This is a preview pending this version's Windows executable smoke tests and owner acceptance.
 
@@ -10,4 +10,6 @@ Open Offline Maps from Home or Ctrl+Shift+M. Select a compatible local PMTiles v
 
 Linked PDF library: Ctrl+Shift+L opens the saved catalog. Last Light > Link PDFs selects one or more originals; Link PDF folder includes nested directories (skips symbolic links; bounded to 20,000 PDFs and 100,000 entries per scan). Search the catalog by filename. Links are deduplicated and persisted in Data/linked-pdfs.json; files are not copied. Newly linked PDFs under the portable app folder use relative paths, so moving that entire folder preserves links. Other paths and older links remain absolute; relink them if moved. Unlink current PDF and Clear PDF links remove only catalog entries. Back up the catalog and original files separately. Missing originals are reported. Full-text indexing is not included.
 
-Not implemented: native Windows Kiwix, ZIM linking and folder indexing, integrated GGUF inference, Android recovery import or GPS. Unsupported links are marked or blocked. Renderer isolation and offline protocol restrictions remain. Windows package is unsigned; verify hashes and source. ARM Windows not included. CI requests 14-day artifact retention. Do not delete the Android package or original references.
+ZIM catalog (first Kiwix integration stage): Ctrl+Shift+K opens the saved catalog. Link ZIM archives or Link ZIM folder from the Last Light menu. Recursively scans ordinary .zim files, checks the 80-byte header magic, deduplicates originals and saves links in Data/linked-zims.json. No archives are copied. Links inside the portable folder survive moving the entire folder. Missing originals are reported; Clear ZIM links leaves originals untouched. Split archives, full integrity validation, article reading and article search are not supported yet.
+
+Not implemented: native Windows Kiwix reading, ZIM article indexing, integrated GGUF inference, Android recovery import or GPS. Unsupported links are marked or blocked. Renderer isolation and offline protocol restrictions remain. Windows package is unsigned; verify hashes and source. ARM Windows not included. CI requests 14-day artifact retention. Do not delete the Android package or original references.
