@@ -7,6 +7,7 @@ const assert=require('node:assert/strict');
 const {isLocal,serve}=require('./local-files.cjs');
 const {LinkedPdfs,scanPdfs}=require('./linked-pdfs.cjs');
 const {LinkedZims,scanZims}=require('./linked-zims.cjs');
+const {startReader,allowed}=require('./kiwix-reader.cjs');
 const smoke=process.argv.includes('--ll-smoke-test');
 const log=process.env.LL_SMOKE_LOG;
 const home='lastlight://desktop/index.html';
@@ -33,7 +34,40 @@ app.whenReady().then(async()=>{
     if(isLocal(req.url)&&match)return linked.serve(match[1],req);
     return serve(root,req);
   });
-  let libraryBusy=false;
+  let libraryBusy=false,reader=null,readerStarting=false,closing=false;
+  function closeReader(){
+    if(reader){const active=reader;reader=null;active.engine.stop();if(!active.window.isDestroyed())active.window.destroy();}
+  }
+  app.on('before-quit',()=>{closing=true;closeReader();});
+  async function openZim(id){
+    if(readerStarting||closing||libraryBusy)return;
+    const item=zims.items.find(x=>x.id===id);
+    if(!item)return;
+    readerStarting=true;closeReader();
+    let engine=null,window=null;
+    try{
+      engine=await startReader(path.join(process.resourcesPath,'kiwix','kiwix-serve.exe'),zims.original(item));
+      if(closing||win.isDestroyed()){engine.stop();return;}
+      const isolated=session.fromPartition('ll-zim-'+require('node:crypto').randomUUID(),{cache:false});
+      await isolated.setProxy({mode:'direct'});
+      isolated.webRequest.onBeforeRequest((d,cb)=>cb({cancel:!['GET','HEAD'].includes(d.method)||!allowed(d.url,engine.base,!['mainFrame','subFrame'].includes(d.resourceType))}));
+      isolated.setPermissionRequestHandler((_wc,_p,cb)=>cb(false));
+      isolated.setPermissionCheckHandler(()=>false);
+      isolated.on('will-download',(_e,d)=>d.cancel());
+      window=new BrowserWindow({title:'Last Light — Kiwix',parent:win,width:1100,height:800,backgroundColor:'#101815',webPreferences:{session:isolated,nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}});
+      reader={engine,window};
+      const wc=window.webContents;
+      wc.setWindowOpenHandler(()=>({action:'deny'}));
+      const guard=(e,url)=>{if(!allowed(typeof url==='string'?url:url?.url,engine.base))e.preventDefault();};
+      wc.on('will-navigate',guard);wc.on('will-redirect',guard);wc.on('will-frame-navigate',guard);
+      wc.on('will-attach-webview',e=>e.preventDefault());
+      window.setMenu(Menu.buildFromTemplate([{label:'Reader',submenu:[{label:'Back',accelerator:'Alt+Left',click:()=>{if(wc.navigationHistory.canGoBack())wc.navigationHistory.goBack();}},{label:'Forward',accelerator:'Alt+Right',click:()=>{if(wc.navigationHistory.canGoForward())wc.navigationHistory.goForward();}},{label:'Library',accelerator:'Alt+Home',click:()=>wc.loadURL(engine.base).catch(()=>{})},{label:'Close reader',accelerator:'Ctrl+W',click:()=>window.close()}]},{label:'View',submenu:[{role:'reload'},{role:'zoomIn'},{role:'zoomOut'},{role:'resetZoom'},{role:'togglefullscreen'}]}]));
+      window.on('closed',()=>{engine.stop();if(reader?.window===window)reader=null;});
+      engine.child.once('exit',()=>{if(!window.isDestroyed())window.close();});
+      await window.loadURL(engine.base);
+    }catch(e){if(engine)engine.stop();if(window&&!window.isDestroyed())window.destroy();if(!closing&&!win.isDestroyed())await dialog.showMessageBox(win,{type:'error',message:'Unable to open Kiwix archive',detail:e.message});}
+    finally{readerStarting=false;}
+  }
   async function linkPdfs(folder){
     if(libraryBusy)return;
     libraryBusy=true;
@@ -55,7 +89,7 @@ app.whenReady().then(async()=>{
       const scan=folder?await scanZims(picked.filePaths[0]):{files:picked.filePaths,skipped:0,truncated:false};
       const result=await zims.link(scan.files);
       await win.loadURL(zimUrl);
-      await dialog.showMessageBox(win,{type:'info',message:result.added+' ZIM(s) linked; '+result.skipped+' unreadable or invalid.',detail:(folder?'Subfolders included; '+scan.skipped+' unreadable folders. '+(scan.truncated?'Scan limit reached; select smaller folders for remaining files. ':''):'')+'Originals were not copied or moved. Reader integration is pending.'});
+      await dialog.showMessageBox(win,{type:'info',message:result.added+' ZIM(s) linked; '+result.skipped+' unreadable or invalid.',detail:(folder?'Subfolders included; '+scan.skipped+' unreadable folders. '+(scan.truncated?'Scan limit reached; select smaller folders for remaining files. ':''):'')+'Originals were not copied or moved. Select an archive in the catalog to open the reader when the portable engine is installed.'});
     }catch(e){await dialog.showMessageBox(win,{type:'error',message:'Unable to link ZIM archives',detail:e.message});}finally{libraryBusy=false;}
   }
   async function clearZims(){
@@ -87,12 +121,22 @@ app.whenReady().then(async()=>{
   ses.setPermissionCheckHandler(()=>false);
   ses.on('will-download',(_e,item)=>item.cancel());
   app.on('web-contents-created',(_e,wc)=>{
+    if(wc.session!==ses)return;
     wc.setWindowOpenHandler(()=>({action:'deny'}));
     wc.on('will-navigate',(e,url)=>{if(!isLocal(url))e.preventDefault();});
     wc.on('will-redirect',(e,url)=>{if(!isLocal(url))e.preventDefault();});
     wc.on('will-attach-webview',e=>e.preventDefault());
   });
   win=new BrowserWindow({title:'Last Light Survival — Windows Preview',width:1200,height:800,minWidth:420,minHeight:380,show:!smoke,backgroundColor:'#101815',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}});
+  win.webContents.on('will-navigate',(e,url)=>{
+    try{const u=new URL(typeof url==='string'?url:url?.url),current=new URL(win.webContents.getURL());
+      if(isLocal(u.href)&&u.pathname==='/open-zim.html'){
+        e.preventDefault();
+        if(isLocal(current.href)&&current.pathname==='/zim-library.html')void openZim(u.searchParams.get('id'));
+      }
+    }catch{}
+  });
+  win.on('closed',()=>{closing=true;closeReader();});
   Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{label:'Linked PDF library',accelerator:'Ctrl+Shift+L',click:()=>win.loadURL(libraryUrl)},{label:'Link PDFs…',click:()=>linkPdfs(false)},{label:'Link PDF folder…',click:()=>linkPdfs(true)},{label:'Unlink current PDF…',click:()=>unlinkCurrent()},{label:'Clear PDF links…',click:()=>clearLinks()},{type:'separator'},{label:'Kiwix / ZIM catalog',accelerator:'Ctrl+Shift+K',click:()=>win.loadURL(zimUrl)},{label:'Link ZIM archives…',click:()=>linkZims(false)},{label:'Link ZIM folder…',click:()=>linkZims(true)},{label:'Clear ZIM links…',click:()=>clearZims()},{type:'separator'},{label:'Offline maps',accelerator:'Ctrl+Shift+M',click:()=>win.loadURL('lastlight://desktop/maps.html')},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
   await win.loadURL(home);
   if(!smoke)return;
@@ -142,7 +186,7 @@ app.whenReady().then(async()=>{
   assert.equal((await zims.link([zimFile])).added,1,'link ZIM');
   assert.equal(new LinkedZims(data).items.length,1,'persistent ZIM catalog');
   await win.loadURL(zimUrl+'?q=wikimed');
-  await waitFor("document.body.textContent.includes('1 of 1 linked ZIM(s)') && document.body.textContent.includes('wikimed-smoke.zim')");
+  await waitFor("document.body.textContent.includes('1 of 1 linked ZIM(s)') && document.body.textContent.includes('wikimed-smoke.zim') && !!document.querySelector('a[href*=open-zim]')");
   await win.loadURL(zimUrl+'?q=absent');
   await waitFor("document.body.textContent.includes('0 of 1 linked ZIM(s)')");
   await win.loadURL('lastlight://desktop/maps.html');

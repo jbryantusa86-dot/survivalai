@@ -1,0 +1,61 @@
+'use strict';
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const net=require('node:net');
+const {spawn}=require('node:child_process');
+const {randomUUID}=require('node:crypto');
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+function localUrl(port,root){return 'http://127.0.0.1:'+port+root+'/';}
+function allowed(url,base,resource=false){
+ try{
+  const u=new URL(url),b=new URL(base);
+  if(u.protocol==='http:'&&u.origin===b.origin&&!u.username&&!u.password&&u.pathname.startsWith(b.pathname))return true;
+  return resource&&(u.protocol==='data:'||(u.protocol==='blob:'&&u.origin===b.origin));
+ }catch{return false;}
+}
+function argsFor(port,root,file){
+ if(!Number.isInteger(port)||port<1024||port>65535||!/^\/ll-[a-f0-9-]{36}$/.test(root)||!path.isAbsolute(file)||!/\.zim$/i.test(file))throw Error('Invalid local archive or server configuration');
+ return ['--address=127.0.0.1','--port='+port,'--urlRootLocation='+root,'--blockexternal',file];
+}
+async function freePort(){
+ const server=net.createServer();
+ return new Promise((resolve,reject)=>{
+  server.once('error',reject);
+  server.listen(0,'127.0.0.1',()=>{const port=server.address().port;server.close(err=>err?reject(err):resolve(port));});
+ });
+}
+async function verifyArchive(file){
+ const real=await fs.realpath(file);
+ if(real!==file||!/\.zim$/i.test(real))throw Error('Original archive path changed; relink it.');
+ const h=await fs.open(real,'r');
+ try{const s=await h.stat(),b=Buffer.alloc(80);
+  if(!s.isFile()||s.size<80||(await h.read(b,0,80,0)).bytesRead!==80||b.readUInt32LE(0)!==0x044d495a)throw Error('Not a readable ZIM archive.');
+ }finally{await h.close();}
+ return real;
+}
+async function startReader(exe,file,{timeout=25000}={}){
+ const real=await verifyArchive(file);
+ try{if(!(await fs.stat(exe)).isFile())throw Error('Missing executable');}catch{throw Error('Portable Kiwix engine missing. Follow READ-ME.md to place the official Windows kiwix-serve executable and its accompanying files in resources/kiwix.');}
+ const port=await freePort(),root='/ll-'+randomUUID(),base=localUrl(port,root);
+ const child=spawn(exe,argsFor(port,root,real),{cwd:path.dirname(exe),shell:false,windowsHide:true,stdio:['ignore','ignore','pipe']});
+ let error=null,diagnostic='',stopped=false;
+ child.on('error',e=>{error=e;});
+ child.stderr.on('data',b=>{diagnostic=(diagnostic+b.toString()).slice(-1500);});
+ const stop=()=>{if(!stopped){stopped=true;if(child.exitCode===null&&!child.killed)child.kill();}};
+ try{
+  const end=Date.now()+timeout;
+  while(Date.now()<end){
+   if(error)throw error;
+   if(child.exitCode!==null||child.signalCode!==null)throw Error('Kiwix exited before opening the archive. '+diagnostic);
+   try{
+    const response=await fetch(base+'catalog/v2/entries',{redirect:'error',signal:AbortSignal.timeout(900)});
+    const type=response.headers.get('content-type')||'';
+    await response.body?.cancel();
+    if(response.ok&&/xml|atom/i.test(type)&&child.exitCode===null&&!error)return {base,child,stop};
+   }catch{}
+   await pause(200);
+  }
+  throw Error('Kiwix could not open this archive in time. '+diagnostic);
+ }catch(e){stop();throw e;}
+}
+module.exports={allowed,argsFor,localUrl,startReader,verifyArchive};
