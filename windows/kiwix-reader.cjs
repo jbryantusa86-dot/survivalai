@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs/promises');
 const path=require('node:path');
+const {realPath,samePath}=require('./portable-paths.cjs');
 const net=require('node:net');
 const {spawn}=require('node:child_process');
 const {randomUUID}=require('node:crypto');
@@ -25,8 +26,8 @@ async function freePort(){
  });
 }
 async function verifyArchive(file){
- const real=await fs.realpath(file);
- if(real!==file||!/\.zim$/i.test(real))throw Error('Original archive path changed; relink it.');
+ const real=await realPath(file);
+ if(!samePath(real,file)||!/\.zim$/i.test(real))throw Error('Original archive path changed; relink it.');
  const h=await fs.open(real,'r');
  try{const s=await h.stat(),b=Buffer.alloc(80);
   if(!s.isFile()||s.size<80||(await h.read(b,0,80,0)).bytesRead!==80||b.readUInt32LE(0)!==0x044d495a)throw Error('Not a readable ZIM archive.');

@@ -2,17 +2,18 @@
 const fs=require('node:fs');
 const fsp=require('node:fs/promises');
 const path=require('node:path');
+const {realPath,realPathSync,samePath,relativeInside}=require('./portable-paths.cjs');
 const {randomUUID}=require('node:crypto');
 const validId=id=>/^[a-f0-9-]{36}$/.test(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function safeRelative(rel){return typeof rel==='string'&&rel.length>0&&!path.isAbsolute(rel)&&!rel.includes(':')&&!rel.includes('\0')&&rel.split(/[\\/]/).every(p=>p&&p!=='.'&&p!=='..')&&/\.zim$/i.test(rel);}
-function inside(root,file){const rel=path.relative(root,file);return safeRelative(rel)?rel:null;}
+function inside(root,file){const rel=relativeInside(root,file);return safeRelative(rel)?rel:null;}
 async function scanZims(root,{maxFiles=20000,maxEntries=100000}={}){
  const files=[],stack=[root];let skipped=0,entries=0,truncated=false;
  const seen=new Set();
  while(stack.length){
   const dir=stack.pop();let list;
-  try{const real=await fsp.realpath(dir);if(seen.has(real))continue;seen.add(real);list=await fsp.readdir(dir,{withFileTypes:true});}catch{skipped++;continue;}
+  try{const real=await realPath(dir);if(seen.has(real))continue;seen.add(real);list=await fsp.readdir(dir,{withFileTypes:true});}catch{skipped++;continue;}
   for(const e of list){
    if(++entries>maxEntries){truncated=true;break;}
    if(e.isSymbolicLink())continue;
@@ -26,7 +27,7 @@ async function scanZims(root,{maxFiles=20000,maxEntries=100000}={}){
 }
 class LinkedZims{
  constructor(data){
-  this.file=path.join(data,'linked-zims.json');this.items=[];this.portableRoot=fs.realpathSync(path.dirname(data));
+  this.file=path.join(data,'linked-zims.json');this.items=[];this.portableRoot=realPathSync(path.dirname(data));
   if(fs.existsSync(this.file)){
    const raw=JSON.parse(fs.readFileSync(this.file,'utf8'));
    if(!Array.isArray(raw)||raw.some(x=>!validId(x.id)||typeof x.file!=='string'||!path.isAbsolute(x.file)||!/\.zim$/i.test(x.file)||(x.relative!==undefined&&!safeRelative(x.relative))))throw Error('Invalid linked ZIM catalog; restore linked-zims.json from backup.');
@@ -43,11 +44,11 @@ class LinkedZims{
   for(const file of files){
    try{
     if(!/\.zim$/i.test(file))throw Error('Not ZIM');
-    const real=await fsp.realpath(file);
+    const real=await realPath(file);
     if(!/\.zim$/i.test(real))throw Error('Not ZIM');
     const h=await fsp.open(real,'r');
     try{const stat=await h.stat();const b=Buffer.alloc(80);if(!stat.isFile()||stat.size<80||(await h.read(b,0,80,0)).bytesRead!==80||b.readUInt32LE(0)!==0x044d495a)throw Error('Not ZIM');}finally{await h.close();}
-    if(items.some(x=>process.platform==='win32'?this.original(x).toLowerCase()===real.toLowerCase():this.original(x)===real))continue;
+    if(items.some(x=>samePath(this.original(x),real)))continue;
     const relative=inside(this.portableRoot,real);
     items.push({id:randomUUID(),file:real,...(relative?{relative}:{})});added++;
    }catch{skipped++;}

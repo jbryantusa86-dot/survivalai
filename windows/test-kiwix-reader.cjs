@@ -19,7 +19,7 @@ const {argsFor,allowed,localUrl,verifyArchive,startReader}=require('./kiwix-read
   const file=path.join(dir,'my archive & name.zim'),bad=path.join(dir,'bad.zim');
   const header=Buffer.alloc(80);header.writeUInt32LE(0x044d495a);
   await fs.writeFile(file,header);await fs.writeFile(bad,Buffer.alloc(80));
-  const real=await fs.realpath(file);
+  const real=await require('./portable-paths.cjs').realPath(file);
   assert.deepEqual(argsFor(34567,root,real),['--address=127.0.0.1','--port=34567','--urlRootLocation='+root,'--blockexternal',real]);
   assert.throws(()=>argsFor(80,root,real));assert.throws(()=>argsFor(34567,'/bad',real));
   assert.equal(await verifyArchive(real),real);

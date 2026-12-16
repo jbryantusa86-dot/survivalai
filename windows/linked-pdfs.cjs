@@ -2,18 +2,19 @@
 const fs=require('node:fs');
 const fsp=require('node:fs/promises');
 const path=require('node:path');
+const {realPath,realPathSync,samePath,relativeInside}=require('./portable-paths.cjs');
 const {randomUUID}=require('node:crypto');
 const {Readable}=require('node:stream');
 const validId=id=>/^[a-f0-9-]{36}$/.test(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function safeRelative(rel){return typeof rel==='string'&&rel.length>0&&!path.isAbsolute(rel)&&!rel.includes(':')&&!rel.includes('\0')&&rel.split(/[\\/]/).every(p=>p&&p!=='.'&&p!=='..')&&/\.pdf$/i.test(rel);}
-function inside(root,file){const rel=path.relative(root,file);return safeRelative(rel)?rel:null;}
+function inside(root,file){const rel=relativeInside(root,file);return safeRelative(rel)?rel:null;}
 async function scanPdfs(root,{maxFiles=20000,maxEntries=100000}={}){
  const files=[],stack=[root];let skipped=0,entries=0,truncated=false;
  const seen=new Set();
  while(stack.length){
   const dir=stack.pop();let list;
-  try{const real=await fsp.realpath(dir);if(seen.has(real))continue;seen.add(real);list=await fsp.readdir(dir,{withFileTypes:true});}catch{skipped++;continue;}
+  try{const real=await realPath(dir);if(seen.has(real))continue;seen.add(real);list=await fsp.readdir(dir,{withFileTypes:true});}catch{skipped++;continue;}
   for(const e of list){
    if(++entries>maxEntries){truncated=true;break;}
    if(e.isSymbolicLink())continue;
@@ -27,7 +28,7 @@ async function scanPdfs(root,{maxFiles=20000,maxEntries=100000}={}){
 }
 class LinkedPdfs{
  constructor(data){
-  this.file=path.join(data,'linked-pdfs.json');this.items=[];this.portableRoot=fs.realpathSync(path.dirname(data));
+  this.file=path.join(data,'linked-pdfs.json');this.items=[];this.portableRoot=realPathSync(path.dirname(data));
   if(fs.existsSync(this.file)){
    const raw=JSON.parse(fs.readFileSync(this.file,'utf8'));
    if(!Array.isArray(raw)||raw.some(x=>!validId(x.id)||typeof x.file!=='string'||!path.isAbsolute(x.file)||!/\.pdf$/i.test(x.file)||(x.relative!==undefined&&!safeRelative(x.relative))))throw Error('Invalid linked PDF catalog; restore linked-pdfs.json from backup.');
@@ -44,11 +45,11 @@ class LinkedPdfs{
   for(const file of files){
    try{
     if(!/\.pdf$/i.test(file))throw Error('Not PDF');
-    const real=await fsp.realpath(file);
+    const real=await realPath(file);
     if(!/\.pdf$/i.test(real))throw Error('Not PDF');
     const h=await fsp.open(real,'r');
     try{const stat=await h.stat();const b=Buffer.alloc(5);if(!stat.isFile()||stat.size<5||(await h.read(b,0,5,0)).bytesRead!==5||b.toString()!=='%PDF-')throw Error('Not PDF');}finally{await h.close();}
-    if(items.some(x=>process.platform==='win32'?this.original(x).toLowerCase()===real.toLowerCase():this.original(x)===real))continue;
+    if(items.some(x=>samePath(this.original(x),real)))continue;
     const relative=inside(this.portableRoot,real);
     items.push({id:randomUUID(),file:real,...(relative?{relative}:{})});added++;
    }catch{skipped++;}
@@ -70,8 +71,8 @@ class LinkedPdfs{
   if(!item)return new Response('Unknown linked PDF',{status:404});
   let h;
   try{
-   const original=this.original(item),real=await fsp.realpath(original);
-   if(real!==original)throw Error('Original path changed');
+   const original=this.original(item),real=await realPath(original);
+   if(!samePath(real,original))throw Error('Original path changed');
    h=await fsp.open(real,'r');const stat=await h.stat(),size=stat.size,b=Buffer.alloc(5);
    if(!stat.isFile()||size<5||(await h.read(b,0,5,0)).bytesRead!==5||b.toString()!=='%PDF-')throw Error('Not PDF');
    const headers={'Content-Type':'application/pdf','Accept-Ranges':'bytes','X-Content-Type-Options':'nosniff','Cache-Control':'no-store','Access-Control-Expose-Headers':'Accept-Ranges, Content-Length, Content-Range'};

@@ -22,13 +22,14 @@ protocol.registerSchemesAsPrivileged([{scheme:'lastlight',privileges:{standard:t
 let win;
 async function waitFor(js,ms=20000){const end=Date.now()+ms;while(Date.now()<end){if(await win.webContents.executeJavaScript(js))return;await new Promise(r=>setTimeout(r,150));}throw Error('Timed out: '+js);}
 app.whenReady().then(async()=>{
+  if(smoke)record('START: Windows executable smoke test');
   const ses=session.defaultSession;
   const linked=new LinkedPdfs(data);
   const zims=new LinkedZims(data);
   const linkedMaps=new LinkedMaps(data),mapsUrl='lastlight://desktop/maps.html';
   const zimUrl='lastlight://desktop/zim-library.html';
   const libraryUrl='lastlight://desktop/linked-library.html';
-  ses.protocol.handle('lastlight',req=>{
+  ses.protocol.handle('lastlight',async req=>{
     const u=new URL(req.url);
     if(isLocal(req.url)&&u.pathname==='/linked-library.html'&&req.method==='GET')return linked.html(u.searchParams.get('q')||'');
     if(isLocal(req.url)&&u.pathname==='/zim-library.html'&&req.method==='GET')return zims.html(u.searchParams.get('q')||'');

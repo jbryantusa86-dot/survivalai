@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {samePath,relativeInside}=require('./portable-paths.cjs');
+assert(samePath('\\\\?\\C:\\Last Light\\Maps\\x.pmtiles','c:\\last light\\Maps\\x.pmtiles','win32'));
+assert(samePath('\\\\?\\UNC\\server\\share\\a.pdf','\\\\server\\share\\a.pdf','win32'));
+assert.equal(relativeInside('\\\\?\\C:\\Last Light','c:\\last light\\Maps\\x.pmtiles','win32'),'Maps\\x.pmtiles');
+assert.equal(relativeInside('C:\\Last Light','C:\\Last Light Other\\x.pdf','win32'),null);
+assert.equal(relativeInside('C:\\Last Light','D:\\Last Light\\x.pdf','win32'),null);
+assert.equal(relativeInside('/portable','/portable/ref/a.pdf','linux'),'ref/a.pdf');
+assert.equal(relativeInside('/portable','/portable-other/a.pdf','linux'),null);
+console.log('Portable path boundary checks passed');

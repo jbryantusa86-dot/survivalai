@@ -1,4 +1,4 @@
-# Last Light Survival — Windows 0.9.0 portable preview
+# Last Light Survival — Windows 0.9.1 portable preview
 
 Windows 10/11 x64 companion. Shared site baseline: Android Build 162 (1.1.43), commit 0f0514e6d40e2aa9fd3144d17b7403a1ea1a577c. Windows-specific shell remains separate; no change to Android branch. This is a preview pending this version's Windows executable smoke tests and owner acceptance.
 
@@ -14,4 +14,6 @@ ZIM catalog (first Kiwix integration stage): Ctrl+Shift+K opens the saved catalo
 
 Experimental Kiwix reader: select a linked archive to launch a separate sandboxed reader window using the official kiwix-serve engine on a random localhost port and URL prefix. No external network access is allowed by the reader session; the engine listens only on 127.0.0.1 and is stopped when the reader closes. Local processes on the same computer can still access that loopback service while it runs. One archive at a time; search availability depends on its index. Back/forward and zoom are provided. The Windows build is configured to bundle the unmodified Kiwix Tools 3.8.1 x64 distribution under resources/kiwix. The build requires the official and FAU mirror archive SHA256 values to agree, records the digest and upstream source locations, and optionally checks a separately approved digest via LL_KIWIX_EXPECTED_SHA256. This is not publisher signature verification. Preserve all upstream notices and runtime files. No system installation is required. The new CI gate requires real indexed ZIM catalog, HTML rendering, internal navigation, full-text search and engine shutdown tests; large third-party archives still need device validation. Do not replace a working Kiwix setup yet.
 
-Not implemented: embedded PDF handling inside ZIMs, cross-archive article indexing, integrated GGUF inference, Android recovery import or GPS. Unsupported links are marked or blocked. Renderer isolation and offline protocol restrictions remain. Windows package is unsigned; verify hashes and source. ARM Windows not included. CI requests 14-day artifact retention. Do not delete the Android package or original references.
+Not implemented: embedded PDF handling inside ZIMs, cross-archive article indexing, integrated GGUF inference, Android recovery import or GPS. Unsupported links are marked or blocked. Renderer isolation and offline protocol restrictions remain. Windows package is unsigned; verify hashes and source. ARM Windows not included. CI requests 3-day artifact retention. Do not delete the Android package or original references.
+
+Maintenance v0.9.1: canonical Windows path normalization across PDF, ZIM and map catalogs, asynchronous map protocol handler, fail-fast build tests and improved timeout diagnostics.
