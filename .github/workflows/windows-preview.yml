@@ -110,5 +110,5 @@ jobs:
         with:
           name: Last-Light-Windows-0.9.1-x64-portable
           path: dist/Last-Light-Windows-0.9.1/
-          retention-days: 3
+          retention-days: 14
           if-no-files-found: error
