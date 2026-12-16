@@ -57,10 +57,11 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
 class OfflineAI{
  constructor(resources,models){this.resources=resources;this.models=models;this.active=null;this.busy=false;this.cancelled=false;}
  stop(){this.cancelled=true;if(this.active){const a=this.active;this.active=null;a.controller.abort();if(a.child.exitCode===null&&!a.child.killed)a.child.kill();}}
- async ask(question,profile){
+ async ask(question,profile,sources){
   if(this.busy)throw Error('One answer at a time.');
   if(typeof question!=='string'||!question.trim()||question.length>1800)throw Error('Enter a question of up to 1800 characters.');
   if(!Object.hasOwn(profiles,profile))throw Error('Unknown performance profile.');
+  const messages=require('./guide-grounding.cjs').prompt(question,sources);
   this.busy=true;this.cancelled=false;
   let child;
   try{
@@ -81,7 +82,7 @@ class OfflineAI{
     await delay(250);
    }
    if(!ready)throw Error(controller.signal.aborted?'Cancelled.':'Model startup timed out. Try a smaller model.');
-   const messages=[{role:'system',content:'You are Last Light, an offline general information assistant. You do not have access to live conditions or the user’s reference library. Be concise and clear about uncertainty. Do not invent citations. For serious medical, electrical, fire, or other safety issues prioritize established safety guidance, qualified assistance and emergency services when available. Do not give instructions for harming people or constructing weapons.'},{role:'user',content:question.trim()}];
+
    const r=await fetch(base+'/v1/chat/completions',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({messages,stream:false,max_tokens:384,temperature:0.2}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(240000)]),redirect:'error'});
    if(!r.ok){await r.body?.cancel();throw Error('Local inference failed (HTTP '+r.status+').');}
    const result=await r.json();const answer=result.choices?.[0]?.message?.content;

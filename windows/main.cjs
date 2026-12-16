@@ -9,7 +9,8 @@ const {LinkedPdfs,scanPdfs}=require('./linked-pdfs.cjs');
 const {LinkedZims,scanZims}=require('./linked-zims.cjs');
 const {LinkedMaps,scanMaps}=require('./linked-maps.cjs');
 const {startReader,allowed,resolveEngine}=require('./kiwix-reader.cjs');
-const {ModelLink,OfflineAI,references}=require('./offline-ai.cjs');
+const {ModelLink,OfflineAI}=require('./offline-ai.cjs');
+const {retrieve}=require('./guide-grounding.cjs');
 const smoke=process.argv.includes('--ll-smoke-test');
 const log=process.env.LL_SMOKE_LOG;
 const home='lastlight://desktop/index.html';
@@ -28,6 +29,7 @@ app.whenReady().then(async()=>{
   const linked=new LinkedPdfs(data);
   const zims=new LinkedZims(data);
   const models=new ModelLink(data),ai=new OfflineAI(process.resourcesPath,models),aiUrl='lastlight://desktop/windows-ai.html';
+  const guideIndex=JSON.parse(fs.readFileSync(path.join(root,'search','search-index.json'),'utf8'));
   const aiToken=require('node:crypto').randomBytes(32).toString('hex');
   const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
   const linkedMaps=new LinkedMaps(data),mapsUrl='lastlight://desktop/maps.html';
@@ -44,12 +46,14 @@ app.whenReady().then(async()=>{
         if(u.pathname==='/windows/ai/status'&&req.method==='GET'){
           const model=await models.get();return json({token:aiToken,model:model?{name:model.name,size:model.size,available:model.available,portable:model.portable}:null});
         }
-        if(u.pathname==='/windows/ai/references'&&req.method==='GET')return json(references(JSON.parse(fs.readFileSync(path.join(root,'search','search-index.json'),'utf8')),(u.searchParams.get('q')||'').slice(0,1800)));
+        if(u.pathname==='/windows/ai/references'&&req.method==='GET')return json(await retrieve(root,guideIndex,(u.searchParams.get('q')||'').slice(0,1800),u.searchParams.get('profile')||'balanced'));
         if(req.method!=='POST'||req.headers.get('X-LL-Token')!==aiToken)return json({error:'Forbidden'},403);
         if(u.pathname==='/windows/ai/stop'){ai.stop();return json({ok:true});}
         if(u.pathname==='/windows/ai/ask'){
           const text=await req.text();if(text.length>8000)return json({error:'Request too long'},400);
-          const b=JSON.parse(text);return json({answer:await ai.ask(b.question,b.profile)});
+          const b=JSON.parse(text);if(typeof b.question!=='string'||b.question.length>1800||!b.question.trim()||!['battery','balanced','performance'].includes(b.profile))return json({error:'Invalid question or profile'},400);
+          const sources=await retrieve(root,guideIndex,b.question,b.profile);if(!sources.length)return json({error:'No matching guide passages. Try another question or search the library.'},400);
+          return json({answer:await ai.ask(b.question,b.profile,sources),sources});
         }
         return json({error:'Unknown AI request'},404);
       }catch(e){return json({error:String(e.message||e).slice(0,240)},400);}
@@ -316,8 +320,9 @@ app.whenReady().then(async()=>{
   await waitFor("document.querySelector('#model').textContent==='No model selected'");
   assert.equal(await win.webContents.executeJavaScript("document.querySelector('#ask').disabled"),true,'no model no generation');
   await win.webContents.executeJavaScript("document.querySelector('#question').value='water storage';document.querySelector('#search').click()");
-  await waitFor("!!document.querySelector('#refs a')");
-  record('PASS: Offline AI page, model-required check and local guide links; real model inference not tested');
+  await waitFor("!!document.querySelector('#refs a') && !!document.querySelector('#refs .excerpt')");
+  assert.equal(await win.webContents.executeJavaScript("document.querySelector('#refs .excerpt').textContent.length>24"),true,'guide excerpt displayed');
+  record('PASS: Offline AI page, model-required check and local guide excerpts; real model inference not tested');
   record('PASS: local Windows shell, isolation, offline navigation, shared artwork, print action, PDF rendering, paging, three reading modes linked PDF reopen, ZIM catalog, and local raster PMTiles');
   app.exit(0);
 }).catch(e=>{record('FAIL: '+(e.stack||e));app.exit(1);});
