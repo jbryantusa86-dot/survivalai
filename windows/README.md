@@ -1,4 +1,4 @@
-# Last Light Survival — Windows 0.9.1 portable preview
+# Last Light Survival — Windows 0.9.2 portable preview
 
 Windows 10/11 x64 companion. Shared site baseline: Android Build 162 (1.1.43), commit 0f0514e6d40e2aa9fd3144d17b7403a1ea1a577c. Windows-specific shell remains separate; no change to Android branch. This is a preview pending this version's Windows executable smoke tests and owner acceptance.
 
@@ -17,3 +17,5 @@ Experimental Kiwix reader: select a linked archive to launch a separate sandboxe
 Not implemented: embedded PDF handling inside ZIMs, cross-archive article indexing, integrated GGUF inference, Android recovery import or GPS. Unsupported links are marked or blocked. Renderer isolation and offline protocol restrictions remain. Windows package is unsigned; verify hashes and source. ARM Windows not included. CI requests 14-day artifact retention. Do not delete the Android package or original references.
 
 Maintenance v0.9.1: canonical Windows path normalization across PDF, ZIM and map catalogs, asynchronous map protocol handler, fail-fast build tests and improved timeout diagnostics.
+
+Maintenance v0.9.2: explicit POSIX path rules for non-Windows path simulations; keep 14-day artifact retention and fail-fast testing.

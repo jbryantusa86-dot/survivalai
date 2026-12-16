@@ -9,7 +9,7 @@ function normalize(p,platform=process.platform){
   else if(/^\\\\\?\\[a-z]:\\/i.test(p))p=p.slice(4);
   return path.win32.normalize(p);
  }
- return path.normalize(p);
+ return path.posix.normalize(p);
 }
 function samePath(a,b,platform=process.platform){
  const x=normalize(a,platform),y=normalize(b,platform);
@@ -18,7 +18,7 @@ function samePath(a,b,platform=process.platform){
 const realPath=async p=>normalize(await nativeRealpath(p));
 const realPathSync=p=>normalize(fs.realpathSync.native(p));
 function relativeInside(root,file,platform=process.platform){
- const p=platform==='win32'?path.win32:path;
+ const p=platform==='win32'?path.win32:path.posix;
  const rel=p.relative(normalize(root,platform),normalize(file,platform));
  if(!rel||p.isAbsolute(rel)||rel.split(/[\\/]/).some(x=>!x||x==='.'||x==='..')||rel.includes(':')||rel.includes('\0'))return null;
  return rel;

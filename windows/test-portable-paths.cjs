@@ -8,4 +8,7 @@ assert.equal(relativeInside('C:\\Last Light','C:\\Last Light Other\\x.pdf','win3
 assert.equal(relativeInside('C:\\Last Light','D:\\Last Light\\x.pdf','win32'),null);
 assert.equal(relativeInside('/portable','/portable/ref/a.pdf','linux'),'ref/a.pdf');
 assert.equal(relativeInside('/portable','/portable-other/a.pdf','linux'),null);
+assert.equal(relativeInside('/portable','/portable/ref/a.pdf','darwin'),'ref/a.pdf');
+assert(!samePath('/portable/REF.pdf','/portable/ref.pdf','linux'));
+assert(samePath('/portable/./ref.pdf','/portable/ref.pdf','linux'));
 console.log('Portable path boundary checks passed');
