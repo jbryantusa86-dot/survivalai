@@ -273,22 +273,30 @@
     const home=document.getElementById('personal-home');
     if(home){
       home.querySelector('h1').textContent='Last Light · Windows';
-      home.querySelector('p').textContent='Portable offline reference · Windows 0.3 preview · US / Mid-South';
+      home.querySelector('p').textContent='Portable offline reference · Windows 1.0.0 · US / Mid-South';
       const lib=home.querySelector('a[href="literature.html"]');
-      if(lib){lib.href='pdfs/reader.html';lib.querySelector('strong').textContent='Open PDF';lib.querySelector('small').textContent='Read a local document';}
+      if(lib){lib.href='linked-library.html';lib.querySelector('strong').textContent='PDF Library';lib.querySelector('small').textContent='Open linked documents';}
+      const shortcuts=home.querySelector('.personal-shortcuts');
+      if(shortcuts){
+        for(const [href,title,detail,icon] of [['pdfs/reader.html','Open PDF','Read a local document','books'],['zim-library.html','Kiwix Library','Open linked ZIM archives','books'],['windows-ai.html','Offline AI','Search and ask local references','search'],['windows-backup.html','Backup and Recovery','Save or restore configuration','wrench']]){
+          const a=document.createElement('a');a.className='personal-shortcut';a.href=href;
+          if(ICONS[icon])a.appendChild(iconSpan(icon,false));
+          const label=document.createElement('span'),strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=title;small.textContent=detail;label.append(strong,small);a.append(label);shortcuts.append(a);
+        }
+      }
       const maps=home.querySelector('a[href="maps.html"]');if(maps)maps.querySelector('small').textContent='Open local PMTiles';
-      const notice=document.createElement('p');notice.id='windows-preview-notice';notice.textContent='Build 162 guide baseline · PDF reading, local PMTiles maps, practical skills and print layouts. Native Windows AI, Kiwix, library indexing and recovery are not connected yet.';home.append(notice);
+      const notice=document.createElement('p');notice.id='windows-preview-notice';notice.textContent='Use the Last Light menu to link your existing PDFs, ZIMs and maps, choose a local AI model, or back up your configuration. Your original files stay in place.';home.append(notice);
     }
-    document.querySelectorAll('[data-personal-build]').forEach(e=>{e.textContent='Last Light · Windows 0.3 preview';});
+    document.querySelectorAll('[data-personal-build]').forEach(e=>{e.textContent='Last Light · Windows 1.0.0';});
     document.querySelectorAll('a[href]').forEach(el=>{
       let url;try{url=new URL(el.getAttribute('href'),location.href);}catch{return;}
       if(url.protocol==='lastlight:'&&url.hostname==='desktop'&&/^\/native\/print-(?:page|emergency-card)$/.test(url.pathname))return; // shared print controls use browser fallback
       if(url.protocol!=='lastlight:'||url.hostname!=='desktop'||url.pathname.startsWith('/native/')||unavailable.has(url.pathname.split('/').pop())||url.pathname.startsWith('/sections/region-')){
-        el.title='Not available in Windows offline preview';
-        el.addEventListener('click',e=>{e.preventDefault();alert('This link is not available in the Windows offline preview. Use the local guide or Open PDF.');});
+        el.title='Not available in Windows offline mode';
+        el.addEventListener('click',e=>{e.preventDefault();alert('This link is not available in Windows offline mode. Use the local guide or linked library.');});
       }
     });
-    const stat=document.querySelector('.sidebar-live-label');if(stat)stat.textContent='Windows offline preview';
+    const stat=document.querySelector('.sidebar-live-label');if(stat)stat.textContent='Windows offline';
   }
 
   function personalizeAndroid() {

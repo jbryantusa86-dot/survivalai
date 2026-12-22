@@ -273,7 +273,7 @@ app.whenReady().then(async()=>{
     wc.on('will-redirect',(e,url)=>{if(!isLocal(url))e.preventDefault();});
     wc.on('will-attach-webview',e=>e.preventDefault());
   });
-  win=new BrowserWindow({title:'Last Light Survival — Windows Preview',width:1200,height:800,minWidth:420,minHeight:380,show:!smoke,backgroundColor:'#101815',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}});
+  win=new BrowserWindow({title:'Last Light Survival — Windows 1.0.0',width:1200,height:800,minWidth:420,minHeight:380,show:!smoke,backgroundColor:'#101815',webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}});
   win.webContents.on('will-navigate',(e,url)=>{
     try{const u=new URL(typeof url==='string'?url:(url?.url||e.url)),current=new URL(win.webContents.getURL());
       if(isLocal(u.href)&&['/windows/select-model','/windows/unlink-model'].includes(u.pathname)){
@@ -299,6 +299,7 @@ app.whenReady().then(async()=>{
   await waitFor("document.querySelector('#windows-preview-notice') && typeof window.guideSearch==='function'");
   assert.equal(await win.webContents.executeJavaScript("typeof require==='undefined' && typeof process==='undefined'"),true,'renderer isolation');
   assert.equal(await win.webContents.executeJavaScript("document.querySelector('#personal-home').hidden===false"),true,'personal home');
+  assert.equal(await win.webContents.executeJavaScript("document.querySelector('#personal-home p').textContent.includes('Windows 1.0.0') && ['linked-library.html','zim-library.html','windows-ai.html','windows-backup.html'].every(h=>!!document.querySelector('#personal-home a[href='+JSON.stringify(h)+']'))"),true,'Windows 1.0.0 home shortcuts');
   assert.equal(await win.webContents.executeJavaScript("fetch('search/search-index.json').then(r=>r.ok)"),true,'local JSON fetch');
   assert.equal(await win.webContents.executeJavaScript("fetch('https://example.com/').then(()=>false,()=>true)"),true,'remote request blocked');
   assert.equal(await win.webContents.executeJavaScript("fetch('lastlight://desktop/%2e%2e%2fpackage.json').then(r=>!r.ok,()=>true)"),true,'path traversal blocked');
@@ -488,6 +489,7 @@ app.whenReady().then(async()=>{
   app.exit(0);
 }).catch(e=>{record('FAIL: '+(e.stack||e));if(!smoke)dialog.showErrorBox('Last Light could not start',String(e.message||e)+'\nKeep your Data folder and backup files. If necessary, extract a fresh Windows build and restore a saved configuration.');app.exit(1);});
 app.on('window-all-closed',()=>app.quit());
+
 
 
 
