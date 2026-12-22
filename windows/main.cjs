@@ -13,6 +13,7 @@ const {ModelLink,OfflineAI}=require('./offline-ai.cjs');
 const {retrieve}=require('./guide-grounding.cjs');
 const {retrieveZim,articlePath}=require('./zim-grounding.cjs');
 const {createPdfExtractor}=require('./pdf-extractor.cjs');
+const backup=require('./backup.cjs');
 const smoke=process.argv.includes('--ll-smoke-test');
 const log=process.env.LL_SMOKE_LOG;
 const home='lastlight://desktop/index.html';
@@ -27,7 +28,11 @@ let win;
 async function waitFor(js,ms=20000){const end=Date.now()+ms;while(Date.now()<end){if(await win.webContents.executeJavaScript(js))return;await new Promise(r=>setTimeout(r,150));}throw Error('Timed out: '+js);}
 app.whenReady().then(async()=>{
   if(smoke)record('START: Windows executable smoke test');
-  const ses=session.defaultSession;
+  const ses=session.defaultSession,backupUrl='lastlight://desktop/windows-backup.html';
+  // A committed restore journal is replayed before catalogs open, including
+  // after a power loss between metadata writes and browser-storage recovery.
+  const pendingBoot=backup.pending(data);
+  if(pendingBoot)backup.applyCatalogs(data,pendingBoot);
   const linked=new LinkedPdfs(data);
   const searchPdf=await createPdfExtractor(BrowserWindow,session,root,linked);
   const zims=new LinkedZims(data);
@@ -36,7 +41,7 @@ app.whenReady().then(async()=>{
   let retrieval=null;
   function stopAI(){retrieval?.abort();ai.stop();}
   async function getSources(question,profile,source,startPage=1){
-    if(retrieval||ai.busy)throw Error('One reference request at a time.');
+    if(retrieval||ai.busy||libraryBusy)throw Error('One reference request at a time. Finish the current library operation first.');
     if(typeof question!=='string'||!question.trim()||question.length>1800||!['battery','balanced','performance'].includes(profile))throw Error('Invalid question or profile.');
     const controller=new AbortController();retrieval=controller;
     try{
@@ -114,6 +119,64 @@ app.whenReady().then(async()=>{
       await window.loadURL(article?new URL(article,engine.base).href:engine.base);
     }catch(e){if(engine)engine.stop();if(window&&!window.isDestroyed())window.destroy();if(smoke)throw e;if(!closing&&!win.isDestroyed())await dialog.showMessageBox(win,{type:'error',message:'Unable to open Kiwix archive',detail:e.message});}
     finally{readerStarting=false;}
+  }
+  async function storageSnapshot(){
+    await win.loadURL(backupUrl);
+    if(win.webContents.getURL()!==backupUrl)throw Error('Backup page was interrupted.');
+    return win.webContents.executeJavaScript("Array.from({length:localStorage.length},(_,i)=>{const k=localStorage.key(i);return [k,localStorage.getItem(k)];})");
+  }
+  async function restoreStorage(entries){
+    if(win.webContents.getURL()!==backupUrl)await win.loadURL(backupUrl);
+    if(win.webContents.getURL()!==backupUrl)throw Error('Recovery page was interrupted.');
+    // Data is JSON encoded, not executed as imported JavaScript. Restore only
+    // the desktop origin's localStorage; leave IndexedDB and caches alone.
+    await win.webContents.executeJavaScript("(()=>{const incoming="+JSON.stringify(entries)+",old=Array.from({length:localStorage.length},(_,i)=>{const k=localStorage.key(i);return [k,localStorage.getItem(k)];});try{localStorage.clear();for(const [k,v] of incoming)localStorage.setItem(k,v);}catch(e){localStorage.clear();for(const [k,v] of old)localStorage.setItem(k,v);throw e;}})()");
+    ses.flushStorageData();
+  }
+  async function restoreSnapshot(incoming,previous){
+    // The old state is saved before any current data is changed.
+    const safetyCopy=backup.stageRestore(data,incoming,previous);
+    const catalogs=backup.applyCatalogs(data,incoming);
+    linked.items=catalogs.pdfs;zims.items=catalogs.zims;linkedMaps.items=catalogs.maps;
+    await restoreStorage(incoming.payload.storage);
+    backup.finishRestore(data);return safetyCopy;
+  }
+  async function backupAction(restore=false){
+    if(libraryBusy||retrieval||ai.busy||ai.active||readerStarting){
+      await dialog.showMessageBox(win,{message:'Finish or stop the current operation before making or restoring a backup.'});return;
+    }
+    libraryBusy=true;
+    let menuDisabled=false,restoring=false;
+    try{
+      if(!restore){
+        const pick=await dialog.showSaveDialog(win,{title:'Export Last Light configuration backup',defaultPath:path.join(app.getPath('documents'),'Last-Light-'+new Date().toISOString().slice(0,10)+'.llbackup.json'),filters:[{name:'Last Light backup',extensions:['json']}]});
+        if(pick.canceled)return;
+        let file=pick.filePath;if(!file.toLowerCase().endsWith('.llbackup.json'))file=file.replace(/\.json$/i,'')+'.llbackup.json';
+        const current=backup.capture(data,await storageSnapshot());
+        backup.saveBackup(file,current);
+        await dialog.showMessageBox(win,{type:'info',message:'Configuration backup saved',detail:'Keep this file private. It contains local settings and file paths, not the original PDF, ZIM, map or GGUF files. Keep those and the closed Data folder backed up separately.'});
+      }else{
+        const pick=await dialog.showOpenDialog(win,{title:'Restore Last Light configuration',properties:['openFile'],filters:[{name:'Last Light backup',extensions:['json']}]});
+        if(pick.canceled)return;
+        const incoming=backup.readBackup(pick.filePaths[0]),info=backup.summary(incoming);
+        const confirm=await dialog.showMessageBox(win,{type:'warning',buttons:['Cancel','Restore configuration'],defaultId:0,cancelId:0,message:'Replace current configuration?',detail:'Backup: '+info.createdAt+'\n'+info.pdfs+' PDFs, '+info.zims+' ZIMs, '+info.maps+' maps, '+(info.model?'1':'0')+' AI model link and '+info.settings+' saved settings.\n\nYour current configuration will be backed up automatically. Originals and browser-saved PDF copies are not deleted. Only use a backup you trust; it can contain private information and local file paths.'});
+        if(confirm.response!==1)return;
+        closeReader();
+        win.setMenu(null);menuDisabled=true;
+        const previous=backup.capture(data,await storageSnapshot());
+        restoring=true;
+        const recovery=await restoreSnapshot(incoming,previous);
+        restoring=false;
+        await dialog.showMessageBox(win,{type:'info',message:'Configuration restored',detail:'Previous configuration saved to '+recovery+'\nReconnect any external drives. Relative links work when the original files retain the same folder layout.'});
+      }
+      await win.loadURL(home);
+    }catch(e){
+      if(restoring&&fs.existsSync(path.join(data,'backup-pending.json'))){
+        await dialog.showMessageBox(win,{type:'error',message:'Recovery is pending',detail:e.message+'\nYour previous configuration is in Data/Recovery. Close and restart Last Light to resume the journal; keep both backup files.'});
+        app.quit();return;
+      }
+      await dialog.showMessageBox(win,{type:'error',message:restore?'Unable to restore configuration':'Unable to export configuration',detail:e.message});
+    }finally{if(menuDisabled&&win&&!win.isDestroyed())win.setMenu(Menu.getApplicationMenu());libraryBusy=false;}
   }
   async function chooseModel(unlink=false){
     if(libraryBusy||ai.busy||retrieval)return;libraryBusy=true;
@@ -225,7 +288,12 @@ app.whenReady().then(async()=>{
   });
   win.webContents.on('did-start-navigation',(_e,url,_inPlace,isMainFrame)=>{if(isMainFrame&&url!==aiUrl)stopAI();});
   win.on('closed',()=>{closing=true;closeReader();stopAI();});
-  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{label:'Linked PDF library',accelerator:'Ctrl+Shift+L',click:()=>win.loadURL(libraryUrl)},{label:'Link PDFs…',click:()=>linkPdfs(false)},{label:'Link PDF folder…',click:()=>linkPdfs(true)},{label:'Unlink current PDF…',click:()=>unlinkCurrent()},{label:'Clear PDF links…',click:()=>clearLinks()},{type:'separator'},{label:'Kiwix / ZIM catalog',accelerator:'Ctrl+Shift+K',click:()=>win.loadURL(zimUrl)},{label:'Link ZIM archives…',click:()=>linkZims(false)},{label:'Link ZIM folder…',click:()=>linkZims(true)},{label:'Clear ZIM links…',click:()=>clearZims()},{type:'separator'},{label:'Offline AI',accelerator:'Ctrl+Shift+A',click:()=>win.loadURL(aiUrl)},{label:'Choose AI model…',click:()=>chooseModel(false)},{type:'separator'},{label:'Offline maps',accelerator:'Ctrl+Shift+M',click:()=>win.loadURL(mapsUrl)},{label:'Link map files…',click:()=>linkMaps(false)},{label:'Link map folder…',click:()=>linkMaps(true)},{label:'Unlink selected map…',click:()=>unlinkMap()},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{label:'Linked PDF library',accelerator:'Ctrl+Shift+L',click:()=>win.loadURL(libraryUrl)},{label:'Link PDFs…',click:()=>linkPdfs(false)},{label:'Link PDF folder…',click:()=>linkPdfs(true)},{label:'Unlink current PDF…',click:()=>unlinkCurrent()},{label:'Clear PDF links…',click:()=>clearLinks()},{type:'separator'},{label:'Kiwix / ZIM catalog',accelerator:'Ctrl+Shift+K',click:()=>win.loadURL(zimUrl)},{label:'Link ZIM archives…',click:()=>linkZims(false)},{label:'Link ZIM folder…',click:()=>linkZims(true)},{label:'Clear ZIM links…',click:()=>clearZims()},{type:'separator'},{label:'Offline AI',accelerator:'Ctrl+Shift+A',click:()=>win.loadURL(aiUrl)},{label:'Choose AI model…',click:()=>chooseModel(false)},{type:'separator'},{label:'Offline maps',accelerator:'Ctrl+Shift+M',click:()=>win.loadURL(mapsUrl)},{label:'Link map files…',click:()=>linkMaps(false)},{label:'Link map folder…',click:()=>linkMaps(true)},{label:'Unlink selected map…',click:()=>unlinkMap()},{type:'separator'},{label:'Backup and recovery',submenu:[{label:'Export configuration backup…',click:()=>backupAction(false)},{label:'Restore configuration backup…',click:()=>backupAction(true)}]},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
+  if(pendingBoot){
+    await restoreStorage(pendingBoot.payload.storage);
+    backup.finishRestore(data);
+    if(!smoke)await dialog.showMessageBox(win,{type:'info',message:'Interrupted configuration recovery completed',detail:'Your previous configuration remains in Data/Recovery.'});
+  }
   await win.loadURL(home);
   if(!smoke)return;
   await waitFor("document.querySelector('#windows-preview-notice') && typeof window.guideSearch==='function'");
@@ -396,11 +464,31 @@ app.whenReady().then(async()=>{
   await askFixture('pdf:'+pdfItem.id,'cedar lantern',2,'/pdfs/reader.html','Cedar lantern');
   await models.clear();assert.equal(await models.get(),null);assert(fs.existsSync(aiFixture),'unlink preserved original GGUF');
   record('PASS: real GGUF inference across all three reference sources, cancellation, restart, and unlink');
+  await models.select(aiFixture);
+  await win.loadURL(backupUrl);
+  await win.webContents.executeJavaScript("localStorage.setItem('ll-backup-smoke','saved marker')");
+  const snapshot=backup.capture(data,await storageSnapshot());
+  const exported=path.join(data,'smoke.llbackup.json');backup.saveBackup(exported,snapshot);
+  const imported=backup.readBackup(exported);
+  assert.equal(backup.summary(imported).pdfs,1);assert.equal(backup.summary(imported).zims,2);assert.equal(backup.summary(imported).maps,2);assert(backup.summary(imported).model);
+  linked.clear();zims.clear();linkedMaps.clear();await models.clear();
+  await win.webContents.executeJavaScript("localStorage.setItem('ll-backup-smoke','changed marker')");
+  const old=backup.capture(data,await storageSnapshot());
+  const safetyCopy=await restoreSnapshot(imported,old);
+  assert(fs.existsSync(safetyCopy)&&!backup.pending(data),'previous config saved and journal completed');
+  assert.equal(new LinkedPdfs(data).items.length,1);assert.equal(new LinkedZims(data).items.length,2);assert.equal(new LinkedMaps(data).items.length,2);
+  assert((await models.get()).available,'model link restored');
+  assert.equal(await win.webContents.executeJavaScript("localStorage.getItem('ll-backup-smoke')"),'saved marker');
+  assert(fs.existsSync(linkedFile)&&fs.existsSync(fixture)&&fs.existsSync(mapFile)&&fs.existsSync(aiFixture),'original files unchanged');
+  await models.clear();
+  record('PASS: configuration backup export, catalog and local setting restore, rollback copy and preservation of original files');
+
 
   record('PASS: local Windows shell, isolation, offline navigation, shared artwork, print action, PDF rendering, paging, three reading modes linked PDF reopen, ZIM catalog, and local raster PMTiles');
   app.exit(0);
-}).catch(e=>{record('FAIL: '+(e.stack||e));app.exit(1);});
+}).catch(e=>{record('FAIL: '+(e.stack||e));if(!smoke)dialog.showErrorBox('Last Light could not start',String(e.message||e)+'\nKeep your Data folder and backup files. If necessary, extract a fresh Windows build and restore a saved configuration.');app.exit(1);});
 app.on('window-all-closed',()=>app.quit());
+
 
 
 

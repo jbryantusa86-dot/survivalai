@@ -1,4 +1,4 @@
-# Last Light Survival — Windows 0.10.4 portable preview
+# Last Light Survival — Windows 0.11.0 portable preview
 
 Windows 10/11 x64 companion. Shared site baseline: Android Build 162 (1.1.43), commit 0f0514e6d40e2aa9fd3144d17b7403a1ea1a577c. Windows-specific shell remains separate; no change to Android branch. This is a preview pending this version's Windows executable smoke tests and owner acceptance.
 
@@ -24,3 +24,6 @@ Offline AI preview (Ctrl+Shift+A or Last Light > Offline AI): bundles llama.cpp 
 
 
 
+
+
+Configuration backup and recovery: Last Light > Backup and recovery > Export configuration backup creates a private, checksum-validated .llbackup.json file containing linked PDF, ZIM, PMTiles and selected model catalog records plus desktop-origin localStorage settings (including bookmarks and reading positions). Export does not overwrite an existing backup. Keep this file private; it contains personal settings and absolute/relative file locations. Restore previews catalog counts and replaces configuration only after confirmation; automatically saves the previous snapshot to Data/Recovery, writes a restore journal before changing catalog files, and replays committed recovery on next launch if interrupted. Restore does not delete or embed originals or modify browser-saved PDF copies in IndexedDB. Copy original references, models and the entire closed Data folder separately for a complete backup. Keep the same relative folder layout for portable links, and relink external originals if drive letters change. Local-drive paths only; network and device paths, traversal paths, malformed checksums and unsupported backup versions are rejected. The configuration backup is limited to 32 MiB, including up to 8 MiB of localStorage settings. A checksum detects accidental corruption, not malicious changes; only restore backups you trust. If corrupt configuration prevents launch (and no valid pending recovery exists), preserve the entire old Data folder, extract a fresh Windows build and restore a saved configuration. This is Windows-only; Android backup formats are not imported.

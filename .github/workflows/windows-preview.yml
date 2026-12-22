@@ -44,6 +44,8 @@ jobs:
           node --check windows/pdf-grounding.cjs
           node windows/test-pdf-grounding.cjs
           node --check windows/windows-pdf-extract.mjs
+          node --check windows/backup.cjs
+          node windows/test-backup.cjs
           node --check windows/windows-ai.js
           node --check assets/js/app.js
           node --check assets/js/search.js
@@ -61,34 +63,34 @@ jobs:
           if ($lines.Count -ne 1) { throw "Missing or ambiguous Electron checksum" }
           $expected = ($lines[0] -split '\s+')[0]
           if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) { throw "Electron checksum mismatch" }
-          Expand-Archive $zip -DestinationPath "$env:GITHUB_WORKSPACE\dist\Last-Light-Windows-0.10.4"
+          Expand-Archive $zip -DestinationPath "$env:GITHUB_WORKSPACE\dist\Last-Light-Windows-0.11.0"
       - name: Assemble portable folder
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $out = "$env:GITHUB_WORKSPACE\dist\Last-Light-Windows-0.10.4"
+          $out = "$env:GITHUB_WORKSPACE\dist\Last-Light-Windows-0.11.0"
           Rename-Item "$out\electron.exe" 'Last Light Survival.exe'
           $app = Join-Path $out 'resources\app'
           $site = Join-Path $app 'site'
           New-Item -ItemType Directory -Force $site | Out-Null
-          Copy-Item windows/package.json,windows/main.cjs,windows/local-files.cjs,windows/linked-pdfs.cjs,windows/linked-zims.cjs,windows/kiwix-reader.cjs,windows/linked-maps.cjs,windows/portable-paths.cjs,windows/offline-ai.cjs,windows/guide-grounding.cjs,windows/zim-grounding.cjs,windows/pdf-grounding.cjs,windows/pdf-extractor.cjs $app
+          Copy-Item windows/package.json,windows/main.cjs,windows/local-files.cjs,windows/linked-pdfs.cjs,windows/linked-zims.cjs,windows/kiwix-reader.cjs,windows/linked-maps.cjs,windows/portable-paths.cjs,windows/offline-ai.cjs,windows/guide-grounding.cjs,windows/zim-grounding.cjs,windows/pdf-grounding.cjs,windows/pdf-extractor.cjs,windows/backup.cjs $app
           Copy-Item *.html,manifest.json,LICENSE,LICENSE-CODE $site
-          Copy-Item windows/windows-ai.html,windows/windows-ai.js,windows/windows-pdf-extract.html,windows/windows-pdf-extract.mjs $site
+          Copy-Item windows/windows-ai.html,windows/windows-ai.js,windows/windows-pdf-extract.html,windows/windows-pdf-extract.mjs,windows/windows-backup.html $site
           foreach ($dir in @('assets','sections','maps','pdfs')) { Copy-Item $dir $site -Recurse }
           New-Item -ItemType Directory -Force "$site\search" | Out-Null
           Copy-Item search/search-index.json,search/pdf-chunks.json "$site\search"
           Copy-Item windows/README.md "$out\READ-ME.md"
-          Set-Content "$out\BUILD-INFO.txt" "Windows 0.10.4 x64; Electron $env:ELECTRON_VERSION; source $env:GITHUB_SHA"
+          Set-Content "$out\BUILD-INFO.txt" "Windows 0.11.0 x64; Electron $env:ELECTRON_VERSION; source $env:GITHUB_SHA"
       - name: Bundle Kiwix Tools Windows x64
         shell: pwsh
         env:
           LL_KIWIX_EXPECTED_SHA256: ${{ vars.LL_KIWIX_EXPECTED_SHA256 }}
         run: |
-          ./windows/bundle-kiwix.ps1 -Out "$env:GITHUB_WORKSPACE\dist\Last-Light-Windows-0.10.4"
+          ./windows/bundle-kiwix.ps1 -Out "$env:GITHUB_WORKSPACE\dist\Last-Light-Windows-0.11.0"
       - name: Bundle pinned llama.cpp Windows CPU runtime
         shell: pwsh
         run: |
-          ./windows/bundle-llama.ps1 -Out "$env:GITHUB_WORKSPACE\dist\Last-Light-Windows-0.10.4"
+          ./windows/bundle-llama.ps1 -Out "$env:GITHUB_WORKSPACE\dist\Last-Light-Windows-0.11.0"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -116,17 +118,17 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $out = "$env:GITHUB_WORKSPACE\dist\Last-Light-Windows-0.10.4"
+          $out = "$env:GITHUB_WORKSPACE\dist\Last-Light-Windows-0.11.0"
           $env:LL_SMOKE_LOG = "$env:RUNNER_TEMP\last-light-smoke.log"
           $p = Start-Process -FilePath "$out\Last Light Survival.exe" -ArgumentList '--ll-smoke-test' -PassThru
           if (-not $p.WaitForExit(780000)) { Stop-Process -Id $p.Id -Force; if (Test-Path $env:LL_SMOKE_LOG) { Get-Content $env:LL_SMOKE_LOG }; throw 'Desktop smoke test timed out' }
           if (Test-Path $env:LL_SMOKE_LOG) { Get-Content $env:LL_SMOKE_LOG }
-          if ($p.ExitCode -ne 0 -or -not (Test-Path $env:LL_SMOKE_LOG) -or -not (Select-String -Path $env:LL_SMOKE_LOG -Pattern '^PASS: local Windows shell' -Quiet) -or -not (Select-String -Path $env:LL_SMOKE_LOG -Pattern '^PASS: real GGUF inference across all three reference sources' -Quiet)) { throw 'Windows smoke test failed' }
+          if ($p.ExitCode -ne 0 -or -not (Test-Path $env:LL_SMOKE_LOG) -or -not (Select-String -Path $env:LL_SMOKE_LOG -Pattern '^PASS: local Windows shell' -Quiet) -or -not (Select-String -Path $env:LL_SMOKE_LOG -Pattern '^PASS: real GGUF inference across all three reference sources' -Quiet) -or -not (Select-String -Path $env:LL_SMOKE_LOG -Pattern '^PASS: configuration backup export' -Quiet)) { throw 'Windows smoke test failed' }
           Copy-Item $env:LL_SMOKE_LOG "$out\SMOKE-TEST.txt"
       - name: Add package checksums
         shell: pwsh
         run: |
-          $out = "$env:GITHUB_WORKSPACE\dist\Last-Light-Windows-0.10.4"
+          $out = "$env:GITHUB_WORKSPACE\dist\Last-Light-Windows-0.11.0"
           $lines = Get-ChildItem $out -Recurse -File | Sort-Object FullName | ForEach-Object {
             $name = $_.FullName.Substring($out.Length+1).Replace('\','/')
             "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $name"
@@ -134,10 +136,11 @@ jobs:
           $lines | Set-Content "$out\SHA256SUMS.txt" -Encoding utf8
       - uses: actions/upload-artifact@v4
         with:
-          name: Last-Light-Windows-0.10.4-x64-portable
-          path: dist/Last-Light-Windows-0.10.4/
+          name: Last-Light-Windows-0.11.0-x64-portable
+          path: dist/Last-Light-Windows-0.11.0/
           retention-days: 14
           if-no-files-found: error
+
 
 
 
