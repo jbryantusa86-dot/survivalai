@@ -199,7 +199,7 @@ async function open(source,name,storageKey,isLocal,allowSave=isLocal,nativeSize=
   }else if(nativeSize!==null){
    throw Error('Android file reader unavailable. Install the current APK.');
   }else task=pdfjs.getDocument({...opts,url:source});
-  doc=await (failure?Promise.race([task.promise,failure]):task.promise);loadMarks();const cited=nativeId?Number(new URLSearchParams(location.search).get('page')):0;page=Math.min(doc.numPages,Math.max(1,Number.isInteger(cited)&&cited>0?cited:savedPage()));await draw();localFile=selected;
+  doc=await (failure?Promise.race([task.promise,failure]):task.promise);loadMarks();const cited=(nativeId||linked)?Number(new URLSearchParams(location.search).get('page')):0;page=Math.min(doc.numPages,Math.max(1,Number.isInteger(cited)&&cited>0?cited:savedPage()));await draw();localFile=selected;
  });
 }
 function move(n){if(!doc||busy)return;menu(false);run(async()=>{page=Math.max(1,Math.min(doc.numPages,Math.round(n)||1));await draw();});}
@@ -296,3 +296,4 @@ if(zim&&nativeHost){
  if(/^[a-zA-Z0-9_-]+\.pdf$/.test(file))open(new URL(file,location.href).href,file,'last-light:pdf:bundled:'+file,false);
  else status('Invalid PDF name. Return to the library or select a local file.');
 }
+

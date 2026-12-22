@@ -12,6 +12,7 @@ const {startReader,allowed,resolveEngine}=require('./kiwix-reader.cjs');
 const {ModelLink,OfflineAI}=require('./offline-ai.cjs');
 const {retrieve}=require('./guide-grounding.cjs');
 const {retrieveZim,articlePath}=require('./zim-grounding.cjs');
+const {createPdfExtractor}=require('./pdf-extractor.cjs');
 const smoke=process.argv.includes('--ll-smoke-test');
 const log=process.env.LL_SMOKE_LOG;
 const home='lastlight://desktop/index.html';
@@ -28,18 +29,20 @@ app.whenReady().then(async()=>{
   if(smoke)record('START: Windows executable smoke test');
   const ses=session.defaultSession;
   const linked=new LinkedPdfs(data);
+  const searchPdf=await createPdfExtractor(BrowserWindow,session,root,linked);
   const zims=new LinkedZims(data);
   const models=new ModelLink(data),ai=new OfflineAI(process.resourcesPath,models),aiUrl='lastlight://desktop/windows-ai.html';
   const guideIndex=JSON.parse(fs.readFileSync(path.join(root,'search','search-index.json'),'utf8'));
   let retrieval=null;
   function stopAI(){retrieval?.abort();ai.stop();}
-  async function getSources(question,profile,source){
+  async function getSources(question,profile,source,startPage=1){
     if(retrieval||ai.busy)throw Error('One reference request at a time.');
     if(typeof question!=='string'||!question.trim()||question.length>1800||!['battery','balanced','performance'].includes(profile))throw Error('Invalid question or profile.');
     const controller=new AbortController();retrieval=controller;
     try{
-      const sources=source==='guide'?await retrieve(root,guideIndex,question,profile):await retrieveZim(process.resourcesPath,zims,source,question,profile,controller.signal);
-      controller.signal.throwIfAborted();return sources;
+      if(typeof source!=='string')throw Error('Invalid reference source.');
+      const result=source.startsWith('pdf:')?await searchPdf(source.slice(4),question,profile,startPage,controller.signal):{sources:source==='guide'?await retrieve(root,guideIndex,question,profile):await retrieveZim(process.resourcesPath,zims,source,question,profile,controller.signal),coverage:''};
+      controller.signal.throwIfAborted();return result;
     }finally{retrieval=null;}
   }
   const aiToken=require('node:crypto').randomBytes(32).toString('hex');
@@ -56,16 +59,16 @@ app.whenReady().then(async()=>{
       if(!win||win.isDestroyed()||win.webContents.getURL()!==aiUrl)return json({error:'Open Offline AI first'},403);
       try{
         if(u.pathname==='/windows/ai/status'&&req.method==='GET'){
-          const model=await models.get();return json({token:aiToken,model:model?{name:model.name,size:model.size,available:model.available,portable:model.portable}:null,zims:zims.items.map(x=>({id:x.id,name:path.basename(x.file),available:fs.existsSync(zims.original(x))}))});
+          const model=await models.get();return json({token:aiToken,model:model?{name:model.name,size:model.size,available:model.available,portable:model.portable}:null,zims:zims.items.map(x=>({id:x.id,name:path.basename(x.file),available:fs.existsSync(zims.original(x))})),pdfs:linked.items.map(x=>({id:x.id,name:path.basename(x.file),available:fs.existsSync(linked.original(x))}))});
         }
-        if(u.pathname==='/windows/ai/references'&&req.method==='GET')return json(await getSources(u.searchParams.get('q')||'',u.searchParams.get('profile')||'balanced',u.searchParams.get('source')||'guide'));
+        if(u.pathname==='/windows/ai/references'&&req.method==='GET')return json(await getSources(u.searchParams.get('q')||'',u.searchParams.get('profile')||'balanced',u.searchParams.get('source')||'guide',Number(u.searchParams.get('startPage')||'1')));
         if(req.method!=='POST'||req.headers.get('X-LL-Token')!==aiToken)return json({error:'Forbidden'},403);
         if(u.pathname==='/windows/ai/stop'){stopAI();return json({ok:true});}
         if(u.pathname==='/windows/ai/ask'){
           const text=await req.text();if(text.length>8000)return json({error:'Request too long'},400);
           const b=JSON.parse(text);if(typeof b.question!=='string'||b.question.length>1800||!b.question.trim()||!['battery','balanced','performance'].includes(b.profile))return json({error:'Invalid question or profile'},400);
-          const sources=await getSources(b.question,b.profile,b.source||'guide');if(!sources.length)return json({error:'No matching reference passages. Try different search terms or another source.'},400);
-          return json({answer:await ai.ask(b.question,b.profile,sources),sources});
+          const {sources,coverage}=await getSources(b.question,b.profile,b.source||'guide',b.startPage??1);if(!sources.length)return json({error:'No matching reference passages. '+(coverage||'Try different search terms or another source.')},400);
+          return json({answer:await ai.ask(b.question,b.profile,sources),sources,coverage});
         }
         return json({error:'Unknown AI request'},404);
       }catch(e){return json({error:String(e.message||e).slice(0,240)},400);}
@@ -241,8 +244,10 @@ app.whenReady().then(async()=>{
   await waitFor("!!document.querySelector('#sm-body .sm-svg-wrap svg')");
   await win.loadURL('lastlight://desktop/pdfs/reader.html');
   await waitFor("!!document.querySelector('#pdf-file')");
-  let pdf='%PDF-1.4\n',offsets=[0];const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>','<< /Length 15 >>\nstream\n0 0 50 50 re f\nendstream'];
-  objects.forEach((v,i)=>{offsets.push(Buffer.byteLength(pdf));pdf+=(i+1)+' 0 obj\n'+v+'\nendobj\n';});const x=Buffer.byteLength(pdf);pdf+='xref\n0 6\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF\n';
+  const testText='BT /F1 12 Tf 10 150 Td (Cedar lantern reference marker.) Tj ET';
+  let pdf='%PDF-1.4\n',offsets=[0];
+  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 5 0 R >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Resources << /Font << /F1 7 0 R >> >> /Contents 6 0 R >>','<< /Length 15 >>\nstream\n0 0 50 50 re f\nendstream','<< /Length '+Buffer.byteLength(testText)+' >>\nstream\n'+testText+'\nendstream','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  objects.forEach((v,i)=>{offsets.push(Buffer.byteLength(pdf));pdf+=(i+1)+' 0 obj\n'+v+'\nendobj\n';});const x=Buffer.byteLength(pdf);pdf+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF\n';
   await win.webContents.executeJavaScript("(()=>{const f=document.querySelector('#pdf-file'),dt=new DataTransfer();dt.items.add(new File(["+JSON.stringify(pdf)+"],'smoke.pdf',{type:'application/pdf'}));f.files=dt.files;f.dispatchEvent(new Event('change',{bubbles:true}));})()");
   await waitFor("document.querySelector('#reader-status')?.textContent.startsWith('Page 1 of 2') && !!document.querySelector('.pdf-page[data-page=\"1\"] canvas')");
   await win.webContents.executeJavaScript("document.querySelector('#next').click()");
@@ -344,8 +349,21 @@ app.whenReady().then(async()=>{
   assert(reader&&await reader.window.webContents.executeJavaScript("!!document.querySelector('#second')"),'AI source link opens the actual article');
   closeReader();
   record('PASS: Offline AI source selector, actual indexed ZIM excerpts and article link; real model inference not tested');
+  const pdfItem=linked.items.find(x=>path.basename(x.file)==='linked-smoke.pdf');
+  assert(pdfItem,'linked PDF fixture');
+  // Reset saved reader position first, so this proves the citation sets the page.
+  await win.loadURL('lastlight://desktop/pdfs/reader.html?linked='+pdfItem.id+'&page=1');
+  await waitFor("document.querySelector('#reader-status')?.textContent.startsWith('Page 1 of 2')");
+  await win.loadURL(aiUrl);
+  await waitFor("document.querySelector('#model').textContent==='No model selected'");
+  await win.webContents.executeJavaScript("document.querySelector('#source').value="+JSON.stringify('pdf:'+pdfItem.id)+";document.querySelector('#source').dispatchEvent(new Event('change'));document.querySelector('#start-page').value='2';document.querySelector('#question').value='cedar lantern';document.querySelector('#search').click()");
+  await waitFor("!!document.querySelector('#refs a[href*=linked]') && document.querySelector('#refs .excerpt')?.textContent.includes('Cedar lantern') && document.querySelector('#coverage').textContent.includes('2–2 of 2')",75000);
+  await win.webContents.executeJavaScript("document.querySelector('#refs a').click()");
+  await waitFor("document.querySelector('#reader-status')?.textContent.startsWith('Page 2 of 2')");
+  record('PASS: actual linked PDF text extraction, page-range coverage, reference passage and exact page link');
   record('PASS: local Windows shell, isolation, offline navigation, shared artwork, print action, PDF rendering, paging, three reading modes linked PDF reopen, ZIM catalog, and local raster PMTiles');
   app.exit(0);
 }).catch(e=>{record('FAIL: '+(e.stack||e));app.exit(1);});
 app.on('window-all-closed',()=>app.quit());
+
 
