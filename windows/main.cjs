@@ -68,7 +68,8 @@ app.whenReady().then(async()=>{
           const text=await req.text();if(text.length>8000)return json({error:'Request too long'},400);
           const b=JSON.parse(text);if(typeof b.question!=='string'||b.question.length>1800||!b.question.trim()||!['battery','balanced','performance'].includes(b.profile))return json({error:'Invalid question or profile'},400);
           const {sources,coverage}=await getSources(b.question,b.profile,b.source||'guide',b.startPage??1);if(!sources.length)return json({error:'No matching reference passages. '+(coverage||'Try different search terms or another source.')},400);
-          return json({answer:await ai.ask(b.question,b.profile,sources),sources,coverage});
+          const started=performance.now(),answer=await ai.ask(b.question,b.profile,sources);
+          return json({answer,sources,coverage,generationMs:Math.round(performance.now()-started)});
         }
         return json({error:'Unknown AI request'},404);
       }catch(e){return json({error:String(e.message||e).slice(0,240)},400);}
@@ -348,7 +349,7 @@ app.whenReady().then(async()=>{
   while(Date.now()<linkDeadline){if(reader&&!reader.window.isDestroyed()&&await reader.window.webContents.executeJavaScript("!!document.querySelector('#second')").catch(()=>false))break;await new Promise(r=>setTimeout(r,200));}
   assert(reader&&await reader.window.webContents.executeJavaScript("!!document.querySelector('#second')"),'AI source link opens the actual article');
   closeReader();
-  record('PASS: Offline AI source selector, actual indexed ZIM excerpts and article link; real model inference not tested');
+  record('PASS: Offline AI source selector, actual indexed ZIM excerpts and article link');
   const pdfItem=linked.items.find(x=>path.basename(x.file)==='linked-smoke.pdf');
   assert(pdfItem,'linked PDF fixture');
   // Reset saved reader position first, so this proves the citation sets the page.
@@ -361,9 +362,45 @@ app.whenReady().then(async()=>{
   await win.webContents.executeJavaScript("document.querySelector('#refs a').click()");
   await waitFor("document.querySelector('#reader-status')?.textContent.startsWith('Page 2 of 2')");
   record('PASS: actual linked PDF text extraction, page-range coverage, reference passage and exact page link');
+  // Use a checksum-pinned real instruction GGUF stored in CI runner temp, never in the portable artifact.
+  const aiFixture=process.env.LL_AI_FIXTURE;
+  assert(aiFixture&&fs.existsSync(aiFixture),'real instruction GGUF fixture required');
+  const model=await models.select(aiFixture);assert(model.available,'real GGUF linked');
+  await win.loadURL(aiUrl);
+  await waitFor("!document.querySelector('#ask').disabled");
+  await win.webContents.executeJavaScript("document.querySelector('#profile').value='battery'");
+  async function askFixture(source,question,startPage,expectedHref,expectedPassage){
+    await win.webContents.executeJavaScript("document.querySelector('#source').value="+JSON.stringify(source)+";document.querySelector('#source').dispatchEvent(new Event('change'));document.querySelector('#question').value="+JSON.stringify(question)+";document.querySelector('#start-page').value="+JSON.stringify(String(startPage))+";document.querySelector('#ask').click()");
+    await waitFor("!document.querySelector('#ask').disabled && document.querySelector('#stop').disabled",360000);
+    const result=await win.webContents.executeJavaScript("({status:document.querySelector('#status').textContent,answer:document.querySelector('#answer').textContent,sources:[...document.querySelectorAll('#refs a')].map(a=>a.getAttribute('href')),excerpts:document.querySelector('#refs').textContent})");
+    assert(result.status.startsWith('Local answer complete'),result.status);
+    assert(result.answer.trim().length>0,'real model produced visible text');
+    assert(result.sources.some(x=>x.includes(expectedHref)),'source link survives real inference');
+    if(expectedPassage)assert(result.excerpts.includes(expectedPassage),'actual source excerpt displayed');
+    assert(!ai.active&&!ai.busy,'model process closed after answer');
+    record('PASS: actual Windows CPU inference from '+(source==='guide'?'built-in guide':source.startsWith('pdf:')?'linked PDF':'linked ZIM')+'; '+result.status.split('. Check')[0]+'; '+result.answer.length+' visible characters');
+  }
+  await askFixture('guide','water storage',1,'/sections/',null);
+  await askFixture(fixtureItem.id,'orchard',1,'/open-zim.html','Orchard');
+  // Cancel a real in-flight process, then generate again from the linked PDF.
+  await win.webContents.executeJavaScript("document.querySelector('#source').value='guide';document.querySelector('#question').value='water storage';document.querySelector('#ask').click()");
+  const spawnDeadline=Date.now()+20000;
+  while(!ai.active&&Date.now()<spawnDeadline)await new Promise(r=>setTimeout(r,20));
+  assert(ai.active,'real model process spawned for cancellation');
+  const cancelledChild=ai.active.child;
+  await win.webContents.executeJavaScript("document.querySelector('#stop').click()");
+  await waitFor("!document.querySelector('#ask').disabled && document.querySelector('#stop').disabled",30000);
+  assert(!ai.active&&!ai.busy&&(cancelledChild.exitCode!==null||cancelledChild.signalCode!==null),'cancelled engine actually exited');
+  assert((await win.webContents.executeJavaScript("document.querySelector('#status').textContent")).includes('Cancelled'),'cancellation shown in UI');
+  record('PASS: real model cancellation and process shutdown');
+  await askFixture('pdf:'+pdfItem.id,'cedar lantern',2,'/pdfs/reader.html','Cedar lantern');
+  await models.clear();assert.equal(await models.get(),null);assert(fs.existsSync(aiFixture),'unlink preserved original GGUF');
+  record('PASS: real GGUF inference across all three reference sources, cancellation, restart, and unlink');
+
   record('PASS: local Windows shell, isolation, offline navigation, shared artwork, print action, PDF rendering, paging, three reading modes linked PDF reopen, ZIM catalog, and local raster PMTiles');
   app.exit(0);
 }).catch(e=>{record('FAIL: '+(e.stack||e));app.exit(1);});
 app.on('window-all-closed',()=>app.quit());
+
 
 

@@ -34,11 +34,12 @@ $('search').addEventListener('click',references);
 $('ask').addEventListener('click',async()=>{
  const q=$('question').value.trim();if(!q||busy||!available)return;
  setBusy(true);$('coverage').textContent='';$('answer').textContent='';$('status').textContent='Searching references, then loading model and generating locally…';$('refs').replaceChildren();
- try{const d=await post('ask',{question:q,profile:$('profile').value,source:$('source').value,startPage:Number($('start-page').value)});$('answer').textContent=d.answer;showSources(d.sources);$('coverage').textContent=d.coverage||'';$('status').textContent='Local answer complete. Check the excerpts and original source; citations can be wrong.';}
+ try{const d=await post('ask',{question:q,profile:$('profile').value,source:$('source').value,startPage:Number($('start-page').value)});$('answer').textContent=d.answer;showSources(d.sources);$('coverage').textContent=d.coverage||'';$('status').textContent='Local answer complete'+(Number.isFinite(d.generationMs)?' in '+(d.generationMs/1000).toFixed(1)+' seconds':'')+'. Check the excerpts and original source; citations can be wrong.';}
  catch(e){$('status').textContent=e.message;}
  finally{setBusy(false);}
 });
-$('stop').addEventListener('click',async()=>{try{await post('stop',{});$('status').textContent='Stopping local request…';}catch(e){$('status').textContent=e.message;}});
+$('stop').addEventListener('click',async()=>{try{$('status').textContent='Stopping local request…';await post('stop',{});}catch(e){$('status').textContent=e.message;}});
 init();
+
 
 

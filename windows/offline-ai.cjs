@@ -54,16 +54,21 @@ function serverArgs(file,p,key,profile){
  return ['--model',file,'--host','127.0.0.1','--port',String(p),'--api-key',key,'--threads',String(s.threads),'--ctx-size',String(s.context),'--n-gpu-layers','0','--parallel','1'];
 }
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
+async function waitForChildClose(closed,timeout=8000){
+ let timer;
+ try{await Promise.race([closed,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('AI engine did not shut down. Close and reopen Last Light.')),timeout);})]);}
+ finally{clearTimeout(timer);}
+}
 class OfflineAI{
  constructor(resources,models){this.resources=resources;this.models=models;this.active=null;this.busy=false;this.cancelled=false;}
- stop(){this.cancelled=true;if(this.active){const a=this.active;this.active=null;a.controller.abort();if(a.child.exitCode===null&&!a.child.killed)a.child.kill();}}
+ stop(){this.cancelled=true;if(this.active){const a=this.active;a.controller.abort();if(a.child.exitCode===null&&a.child.signalCode===null&&!a.child.killed)a.child.kill();}}
  async ask(question,profile,sources){
-  if(this.busy)throw Error('One answer at a time.');
+  if(this.busy||this.active)throw Error('One answer at a time.');
   if(typeof question!=='string'||!question.trim()||question.length>1800)throw Error('Enter a question of up to 1800 characters.');
   if(!Object.hasOwn(profiles,profile))throw Error('Unknown performance profile.');
   const messages=require('./guide-grounding.cjs').prompt(question,sources);
   this.busy=true;this.cancelled=false;
-  let child;
+  let child,closed;
   try{
    const model=await this.models.get();if(!model?.available)throw Error('Choose an available GGUF model first.');
    const exe=await resolveRuntime(this.resources),p=await port(),key=randomBytes(32).toString('hex');
@@ -71,6 +76,7 @@ class OfflineAI{
    const base='http://127.0.0.1:'+p,controller=new AbortController();
    const env={...process.env};for(const k of Object.keys(env))if(/^LLAMA_|^GGML_|^HF_TOKEN$|^HUGGING_FACE_HUB_TOKEN$/i.test(k))delete env[k];
    child=spawn(exe,serverArgs(model.file,p,key,profile),{cwd:path.dirname(exe),env,shell:false,windowsHide:true,stdio:['ignore','ignore','ignore']});
+   closed=new Promise(resolve=>child.once('close',resolve));
    this.active={child,controller};let spawnError=null;
    child.on('error',e=>{spawnError=e;});
    const cleanup=()=>{if(child.exitCode===null&&!child.killed)child.kill();};process.once('exit',cleanup);child.once('close',()=>process.removeListener('exit',cleanup));
@@ -88,7 +94,12 @@ class OfflineAI{
    const result=await r.json();const answer=result.choices?.[0]?.message?.content;
    if(typeof answer!=='string'||!answer.trim())throw Error('Model produced no visible answer.');
    return answer.slice(0,24000);
-  }finally{this.stop();this.busy=false;}
+  }catch(e){if(this.cancelled)throw Error('Cancelled.');throw e;}
+  finally{
+   this.stop();
+   try{if(closed)await waitForChildClose(closed);this.active=null;}
+   finally{this.busy=false;}
+  }
  }
 }
 function references(index,question){
@@ -98,4 +109,5 @@ function references(index,question){
  .map(e=>{const title=e.title.toLowerCase(),hay=String(e.content||'').toLowerCase();return {e,score:words.reduce((n,w)=>n+(title.includes(w)?3:0)+(hay.includes(w)?1:0),0)};})
  .filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5).map(({e})=>({title:e.title,href:'/'+e.file+(/^#[a-z0-9_-]+$/i.test(e.anchor||'')?e.anchor:'')}));
 }
-module.exports={ModelLink,OfflineAI,checkModel,resolveRuntime,serverArgs,references,settings};
+module.exports={ModelLink,OfflineAI,checkModel,resolveRuntime,serverArgs,references,settings,waitForChildClose};
+

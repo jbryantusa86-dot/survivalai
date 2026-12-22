@@ -1,9 +1,10 @@
 {
   "name": "last-light-survival",
-  "version": "0.10.3",
+  "version": "0.10.4",
   "private": true,
   "description": "Portable Last Light Windows reference preview",
   "main": "main.cjs"
 }
+
 
 

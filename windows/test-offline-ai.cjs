@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
-const {ModelLink,checkModel,serverArgs,references,settings}=require('./offline-ai.cjs');
+const {ModelLink,checkModel,serverArgs,references,settings,waitForChildClose}=require('./offline-ai.cjs');
 (async()=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'ll-ai-'));
  try{
@@ -17,6 +17,8 @@ const {ModelLink,checkModel,serverArgs,references,settings}=require('./offline-a
   const relink=new ModelLink(path.join(moved,'Data'));assert((await relink.get()).available);
   await relink.clear();assert.equal(await relink.get(),null);assert.deepEqual(await fs.readFile(path.join(moved,'Models','tiny test.gguf')),header);
   assert.deepEqual(references({entries:[{title:'Water storage',file:'sections/prep-home.html',anchor:'#water',content:'drinking water'},{title:'Water',file:'../bad.html'}]},'water'),[{title:'Water storage',href:'/sections/prep-home.html#water'}]);
-  console.log('Offline AI model catalog, profiles and reference checks passed');
+  await waitForChildClose(Promise.resolve(),20);await assert.rejects(waitForChildClose(new Promise(()=>{}),15),/did not shut down/);
+  console.log('Offline AI model catalog, profiles, reference checks and process-close timeout passed');
  }finally{await fs.rm(root,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
