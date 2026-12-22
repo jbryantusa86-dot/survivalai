@@ -42,7 +42,8 @@ async function resolveEngine(resources){
  const exe=path.join(dir,relative);
  return exe;
 }
-async function startReader(exe,file,{timeout=25000}={}){
+async function startReader(exe,file,{timeout=25000,signal}={}){
+ signal?.throwIfAborted();
  const real=await verifyArchive(file);
  try{if(!(await fs.stat(exe)).isFile())throw Error('Missing executable');}catch{throw Error('Portable Kiwix engine missing. Extract the complete portable package again; see READ-ME.md.');}
  const port=await freePort(),root='/ll-'+randomUUID(),base=localUrl(port,root);
@@ -56,10 +57,11 @@ async function startReader(exe,file,{timeout=25000}={}){
  try{
   const end=Date.now()+timeout;
   while(Date.now()<end){
+   signal?.throwIfAborted();
    if(error)throw error;
    if(child.exitCode!==null||child.signalCode!==null)throw Error('Kiwix exited before opening the archive. '+diagnostic);
    try{
-    const response=await fetch(base+'catalog/v2/entries',{redirect:'error',signal:AbortSignal.timeout(900)});
+    const response=await fetch(base+'catalog/v2/entries',{redirect:'error',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(900)]):AbortSignal.timeout(900)});
     const type=response.headers.get('content-type')||'';
     await response.body?.cancel();
     if(response.ok&&/xml|atom/i.test(type)&&child.exitCode===null&&!error)return {base,child,stop};
@@ -70,3 +72,4 @@ async function startReader(exe,file,{timeout=25000}={}){
  }catch(e){stop();throw e;}
 }
 module.exports={allowed,argsFor,localUrl,startReader,verifyArchive,resolveEngine};
+

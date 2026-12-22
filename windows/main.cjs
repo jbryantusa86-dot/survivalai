@@ -11,6 +11,7 @@ const {LinkedMaps,scanMaps}=require('./linked-maps.cjs');
 const {startReader,allowed,resolveEngine}=require('./kiwix-reader.cjs');
 const {ModelLink,OfflineAI}=require('./offline-ai.cjs');
 const {retrieve}=require('./guide-grounding.cjs');
+const {retrieveZim,articlePath}=require('./zim-grounding.cjs');
 const smoke=process.argv.includes('--ll-smoke-test');
 const log=process.env.LL_SMOKE_LOG;
 const home='lastlight://desktop/index.html';
@@ -30,6 +31,17 @@ app.whenReady().then(async()=>{
   const zims=new LinkedZims(data);
   const models=new ModelLink(data),ai=new OfflineAI(process.resourcesPath,models),aiUrl='lastlight://desktop/windows-ai.html';
   const guideIndex=JSON.parse(fs.readFileSync(path.join(root,'search','search-index.json'),'utf8'));
+  let retrieval=null;
+  function stopAI(){retrieval?.abort();ai.stop();}
+  async function getSources(question,profile,source){
+    if(retrieval||ai.busy)throw Error('One reference request at a time.');
+    if(typeof question!=='string'||!question.trim()||question.length>1800||!['battery','balanced','performance'].includes(profile))throw Error('Invalid question or profile.');
+    const controller=new AbortController();retrieval=controller;
+    try{
+      const sources=source==='guide'?await retrieve(root,guideIndex,question,profile):await retrieveZim(process.resourcesPath,zims,source,question,profile,controller.signal);
+      controller.signal.throwIfAborted();return sources;
+    }finally{retrieval=null;}
+  }
   const aiToken=require('node:crypto').randomBytes(32).toString('hex');
   const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
   const linkedMaps=new LinkedMaps(data),mapsUrl='lastlight://desktop/maps.html';
@@ -44,15 +56,15 @@ app.whenReady().then(async()=>{
       if(!win||win.isDestroyed()||win.webContents.getURL()!==aiUrl)return json({error:'Open Offline AI first'},403);
       try{
         if(u.pathname==='/windows/ai/status'&&req.method==='GET'){
-          const model=await models.get();return json({token:aiToken,model:model?{name:model.name,size:model.size,available:model.available,portable:model.portable}:null});
+          const model=await models.get();return json({token:aiToken,model:model?{name:model.name,size:model.size,available:model.available,portable:model.portable}:null,zims:zims.items.map(x=>({id:x.id,name:path.basename(x.file),available:fs.existsSync(zims.original(x))}))});
         }
-        if(u.pathname==='/windows/ai/references'&&req.method==='GET')return json(await retrieve(root,guideIndex,(u.searchParams.get('q')||'').slice(0,1800),u.searchParams.get('profile')||'balanced'));
+        if(u.pathname==='/windows/ai/references'&&req.method==='GET')return json(await getSources(u.searchParams.get('q')||'',u.searchParams.get('profile')||'balanced',u.searchParams.get('source')||'guide'));
         if(req.method!=='POST'||req.headers.get('X-LL-Token')!==aiToken)return json({error:'Forbidden'},403);
-        if(u.pathname==='/windows/ai/stop'){ai.stop();return json({ok:true});}
+        if(u.pathname==='/windows/ai/stop'){stopAI();return json({ok:true});}
         if(u.pathname==='/windows/ai/ask'){
           const text=await req.text();if(text.length>8000)return json({error:'Request too long'},400);
           const b=JSON.parse(text);if(typeof b.question!=='string'||b.question.length>1800||!b.question.trim()||!['battery','balanced','performance'].includes(b.profile))return json({error:'Invalid question or profile'},400);
-          const sources=await retrieve(root,guideIndex,b.question,b.profile);if(!sources.length)return json({error:'No matching guide passages. Try another question or search the library.'},400);
+          const sources=await getSources(b.question,b.profile,b.source||'guide');if(!sources.length)return json({error:'No matching reference passages. Try different search terms or another source.'},400);
           return json({answer:await ai.ask(b.question,b.profile,sources),sources});
         }
         return json({error:'Unknown AI request'},404);
@@ -68,8 +80,9 @@ app.whenReady().then(async()=>{
   function closeReader(){
     if(reader){const active=reader;reader=null;active.engine.stop();if(!active.window.isDestroyed())active.window.destroy();}
   }
-  app.on('before-quit',()=>{closing=true;closeReader();ai.stop();});
-  async function openZim(id){
+  app.on('before-quit',()=>{closing=true;closeReader();stopAI();});
+  async function openZim(id,article=null){
+    if(article!==null&&!articlePath(article))return;
     if(readerStarting||closing||libraryBusy)return;
     const item=zims.items.find(x=>x.id===id);
     if(!item)return;
@@ -94,12 +107,12 @@ app.whenReady().then(async()=>{
       window.setMenu(Menu.buildFromTemplate([{label:'Reader',submenu:[{label:'Back',accelerator:'Alt+Left',click:()=>{if(wc.navigationHistory.canGoBack())wc.navigationHistory.goBack();}},{label:'Forward',accelerator:'Alt+Right',click:()=>{if(wc.navigationHistory.canGoForward())wc.navigationHistory.goForward();}},{label:'Library',accelerator:'Alt+Home',click:()=>wc.loadURL(engine.base).catch(()=>{})},{label:'Close reader',accelerator:'Ctrl+W',click:()=>window.close()}]},{label:'View',submenu:[{role:'reload'},{role:'zoomIn'},{role:'zoomOut'},{role:'resetZoom'},{role:'togglefullscreen'}]}]));
       window.on('closed',()=>{engine.stop();if(reader?.window===window)reader=null;});
       engine.child.once('exit',()=>{if(!window.isDestroyed())window.close();});
-      await window.loadURL(engine.base);
+      await window.loadURL(article?new URL(article,engine.base).href:engine.base);
     }catch(e){if(engine)engine.stop();if(window&&!window.isDestroyed())window.destroy();if(smoke)throw e;if(!closing&&!win.isDestroyed())await dialog.showMessageBox(win,{type:'error',message:'Unable to open Kiwix archive',detail:e.message});}
     finally{readerStarting=false;}
   }
   async function chooseModel(unlink=false){
-    if(libraryBusy||ai.busy)return;libraryBusy=true;
+    if(libraryBusy||ai.busy||retrieval)return;libraryBusy=true;
     try{
       if(unlink){
         const result=await dialog.showMessageBox(win,{type:'warning',buttons:['Cancel','Unlink'],defaultId:0,cancelId:0,message:'Unlink saved AI model?',detail:'The original GGUF is not deleted.'});
@@ -202,11 +215,12 @@ app.whenReady().then(async()=>{
       if(isLocal(u.href)&&u.pathname==='/open-zim.html'){
         e.preventDefault();
         if(isLocal(current.href)&&current.pathname==='/zim-library.html')void openZim(u.searchParams.get('id'));
+        else if(current.href===aiUrl&&articlePath(u.searchParams.get('article')))void openZim(u.searchParams.get('id'),u.searchParams.get('article'));
       }
     }catch{}
   });
-  win.webContents.on('did-start-navigation',(_e,url,_inPlace,isMainFrame)=>{if(isMainFrame&&url!==aiUrl)ai.stop();});
-  win.on('closed',()=>{closing=true;closeReader();ai.stop();});
+  win.webContents.on('did-start-navigation',(_e,url,_inPlace,isMainFrame)=>{if(isMainFrame&&url!==aiUrl)stopAI();});
+  win.on('closed',()=>{closing=true;closeReader();stopAI();});
   Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Last Light',submenu:[{label:'Home',accelerator:'Alt+Home',click:()=>win.loadURL(home)},{label:'Open PDF reader',accelerator:'Ctrl+O',click:()=>win.loadURL('lastlight://desktop/pdfs/reader.html')},{label:'Linked PDF library',accelerator:'Ctrl+Shift+L',click:()=>win.loadURL(libraryUrl)},{label:'Link PDFs…',click:()=>linkPdfs(false)},{label:'Link PDF folder…',click:()=>linkPdfs(true)},{label:'Unlink current PDF…',click:()=>unlinkCurrent()},{label:'Clear PDF links…',click:()=>clearLinks()},{type:'separator'},{label:'Kiwix / ZIM catalog',accelerator:'Ctrl+Shift+K',click:()=>win.loadURL(zimUrl)},{label:'Link ZIM archives…',click:()=>linkZims(false)},{label:'Link ZIM folder…',click:()=>linkZims(true)},{label:'Clear ZIM links…',click:()=>clearZims()},{type:'separator'},{label:'Offline AI',accelerator:'Ctrl+Shift+A',click:()=>win.loadURL(aiUrl)},{label:'Choose AI model…',click:()=>chooseModel(false)},{type:'separator'},{label:'Offline maps',accelerator:'Ctrl+Shift+M',click:()=>win.loadURL(mapsUrl)},{label:'Link map files…',click:()=>linkMaps(false)},{label:'Link map folder…',click:()=>linkMaps(true)},{label:'Unlink selected map…',click:()=>unlinkMap()},{type:'separator'},{role:'quit'}]},{label:'View',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}]));
   await win.loadURL(home);
   if(!smoke)return;
@@ -322,8 +336,16 @@ app.whenReady().then(async()=>{
   await win.webContents.executeJavaScript("document.querySelector('#question').value='water storage';document.querySelector('#search').click()");
   await waitFor("!!document.querySelector('#refs a') && !!document.querySelector('#refs .excerpt')");
   assert.equal(await win.webContents.executeJavaScript("document.querySelector('#refs .excerpt').textContent.length>24"),true,'guide excerpt displayed');
-  record('PASS: Offline AI page, model-required check and local guide excerpts; real model inference not tested');
+  await win.webContents.executeJavaScript("document.querySelector('#source').value="+JSON.stringify(fixtureItem.id)+";document.querySelector('#question').value='orchard';document.querySelector('#search').click()");
+  await waitFor("!!document.querySelector('#refs a[href*=open-zim]') && document.querySelector('#refs .excerpt')?.textContent.toLowerCase().includes('orchard')",45000);
+  await win.webContents.executeJavaScript("document.querySelector('#refs a').click()");
+  const linkDeadline=Date.now()+35000;
+  while(Date.now()<linkDeadline){if(reader&&!reader.window.isDestroyed()&&await reader.window.webContents.executeJavaScript("!!document.querySelector('#second')").catch(()=>false))break;await new Promise(r=>setTimeout(r,200));}
+  assert(reader&&await reader.window.webContents.executeJavaScript("!!document.querySelector('#second')"),'AI source link opens the actual article');
+  closeReader();
+  record('PASS: Offline AI source selector, actual indexed ZIM excerpts and article link; real model inference not tested');
   record('PASS: local Windows shell, isolation, offline navigation, shared artwork, print action, PDF rendering, paging, three reading modes linked PDF reopen, ZIM catalog, and local raster PMTiles');
   app.exit(0);
 }).catch(e=>{record('FAIL: '+(e.stack||e));app.exit(1);});
 app.on('window-all-closed',()=>app.quit());
+
